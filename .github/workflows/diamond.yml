@@ -1,15 +1,14 @@
-# Truck & Coach Hub Diamond (prototype Tauri / Rust) : construit l'installeur Windows
-# sur la branche diamond et le garde comme artefact (onglet Actions → ce run → « Artifacts »).
+# Truck & Coach Hub Diamond (Tauri / Rust) : construit l'installeur Windows
+# sur la branche main et le garde comme artefact (onglet Actions → ce run → « Artifacts »).
 # Release : SEULEMENT sur décision de Charles, soit avec le bouton « Run workflow » (onglet Actions →
-# Diamond (prototype) → branche diamond → cocher « Publier »), soit en poussant une étiquette « vX.Y.Z-diamond.N ».
+# Diamond → branche main → cocher « Publier »), soit en poussant une étiquette « vX.Y.Z-diamond.N ».
 # Elle est publiée en pré-version, jamais « latest ». Le mot « diamond » dans l'étiquette est un
-# canal à part : la bêta (canal beta) et l'officielle (latest) ne la prennent jamais pour une mise à jour.
-# Ne touche ni à main ni à beta.
-name: Diamond (prototype)
+# canal à part. La version officielle et la bêta (Electron) vivent sur le dépôt telemetrie-entreprise.
+name: Diamond
 
 on:
   push:
-    branches: [diamond]
+    branches: [main]
     tags: ['v*-diamond.*']
     paths: ['diamond/**', 'app/**', 'tch-map/**', 'tch-mods/**', 'resources/**', '.github/workflows/diamond.yml']
   workflow_dispatch:
@@ -32,7 +31,7 @@ concurrency:
 
 jobs:
   windows:
-    if: github.ref == 'refs/heads/diamond' || (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-diamond.'))
+    if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-diamond.'))
     runs-on: windows-latest
     permissions:
       contents: write
@@ -134,7 +133,7 @@ jobs:
             "Benchmark $mode : $(Get-Content $sortie -Raw)"
           }
       - name: Release Diamond (pré-version, seulement sur décision de Charles)
-        if: (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-diamond.')) || (github.event_name == 'workflow_dispatch' && inputs.publier && github.ref == 'refs/heads/diamond')
+        if: (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-diamond.')) || (github.event_name == 'workflow_dispatch' && inputs.publier && github.ref == 'refs/heads/main')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -164,35 +163,3 @@ jobs:
           if (-not (Test-Path $notes)) { $notes = 'NOTES-VERSION.md' }
           gh release create $tag $nom diamond-latest.json Truck-and-Coach-Hub-Launcher.exe --repo "${{ github.repository }}" --title $titre --notes-file $notes --target "${{ github.sha }}" --prerelease --latest=false
 
-  # Même mesure pour la version classique (Electron), construite depuis la même branche, pour comparer.
-  electron:
-    if: github.ref == 'refs/heads/diamond'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Construction Electron (dossier, sans installateur ni publication)
-        run: npx electron-builder --win dir --x64 --publish never
-      - name: Mesure au démarrage (mémoire de tous les processus après 15 s)
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          $exe = Get-ChildItem dist/win-unpacked/*.exe | Where-Object { $_.Name -notmatch 'Uninstall' } | Select-Object -First 1
-          $p = Start-Process -FilePath $exe.FullName -PassThru
-          Start-Sleep -Seconds 15
-          $all = Get-CimInstance Win32_Process
-          $ids = @($p.Id); $n = 0
-          while ($n -ne $ids.Count) { $n = $ids.Count; $ids = @($ids + ($all | Where-Object { $ids -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) | Select-Object -Unique) }
-          $mo = [math]::Round((($all | Where-Object { $ids -contains $_.ProcessId } | Measure-Object -Property WorkingSetSize -Sum).Sum) / 1MB)
-          $taille = [math]::Round(((Get-ChildItem dist/win-unpacked -Recurse -File | Measure-Object -Property Length -Sum).Sum) / 1MB)
-          "Electron · processus : $($ids.Count) · mémoire (working set) : $mo Mo · dossier installé : $taille Mo" | Tee-Object -FilePath mesure-electron.txt
-          Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mesure-electron-windows
-          path: mesure-electron.txt
-          retention-days: 30

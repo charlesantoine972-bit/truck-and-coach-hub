@@ -1,6 +1,6 @@
 # Truck & Coach Hub Diamond
 
-**Diamond** est la future version de Truck & Coach Hub, construite **en parallèle** de la version classique (Electron), fonctionnalité par fonctionnalité, en **Tauri 2 / Rust**. Elle vit uniquement sur la branche `diamond`, dans ce dossier.
+**Diamond** est la future version de Truck & Coach Hub, construite **en parallèle** de la version classique (Electron), fonctionnalité par fonctionnalité, en **Tauri 2 / Rust**. Elle vit sur son propre dépôt, `truck-and-coach-hub` (branche `main`), depuis Diamond 1.1.4 ; la version officielle et la bêta (Electron) restent sur le dépôt `telemetrie-entreprise`.
 
 - **Numéro actuel : Diamond 1.0** (1er décembre 2026). Elle regroupe les préversions 0.1 à 0.7 (28 novembre – 1er décembre). Retouches : 1.0.1, 1.0.2… ; prochaine étape : Diamond 1.1. Historique : `NOTES-VERSION.md`.
 - **Tableau de bord jusqu'à la 1.0** (refonte, audits, fonctionnalités, avancement par lot) : `TABLEAU-DE-BORD.md`.
@@ -102,7 +102,7 @@ Le 29 novembre 2026, deux audits ont été faits : un test complet de l'appli (Q
 | 8 | Direction artistique unifiée, styles en tokens, launcher (Diamond 1.1) | à faire |
 | 9 | Contrôle final de toutes les pages (Diamond 1.1) | à faire |
 
-**À vérifier avec le vrai jeu** : seuils du Mode réaliste, carburant d'un trajet, modification d'une vraie sauvegarde (`node tools/edition-reference.cjs --sauvegarde …` puis le test `vraie_sauvegarde`), côtes de la carte.
+**À vérifier avec le vrai jeu** : seuils du Mode réaliste, carburant d'un trajet, modification d'une vraie sauvegarde (`node tools/edition-reference.cjs --sauvegarde …` sur le dépôt `telemetrie-entreprise`, qui garde la référence JS, puis le test `vraie_sauvegarde`), côtes de la carte.
 
 **Plus tard** : options « Bientôt » des paramètres, compte en ligne (serveur avec connexion Steam), mises à jour signées, pays des amendes lu dans les fichiers du jeu.
 
@@ -110,9 +110,9 @@ Autres documents : `INVENTAIRE.md` (chaque fonctionnalité de la version classiq
 
 ## Pour travailler sur Diamond
 
-- Branche `diamond` seulement ; rien sur `main` ni `beta`.
-- L'interface est partagée avec la version classique (`../app/`) : ce qui est propre à Diamond passe par les accroches (`html[data-edition="diamond"]`, classe `.seulement-diamond`, événements `tch:*`) ou par `fonctionnalites/*/ecran/`.
-- Tests : `cargo test --workspace` (dans `diamond/`) et `npm test` (à la racine : vérifications, parcours des pages, contrastes). Un lot = un commit, tests verts.
+- Dépôt `truck-and-coach-hub`, branche `main` (une branche de travail par lot, fusionnée ensuite). La version classique ne se modifie plus d'ici : elle est sur `telemetrie-entreprise`.
+- L'interface (`../app/`) vient de la version classique, copiée ici au déménagement : ce qui est propre à Diamond passe par les accroches (`html[data-edition="diamond"]`, classe `.seulement-diamond`, événements `tch:*`) ou par `fonctionnalites/*/ecran/`.
+- Tests : `cargo test --workspace` (dans `diamond/`) et `npm test` (à la racine : parcours des pages, modes, paramètres locaux, tableau de bord). Un lot = un commit, tests verts.
 - Ne changer que ce qui est demandé : pas de modification de l'existant sans l'accord de Charles.
 
 ## Arborescence
@@ -171,6 +171,6 @@ npx tauri dev               # lancer en mode développement
 npm run build -- --bundles nsis   # installateur Windows (sous Windows)
 ```
 
-Le workflow `.github/workflows/diamond.yml` construit l'installeur Windows à chaque push sur la branche `diamond` et le garde comme **artefact** (onglet Actions).
+Le workflow `.github/workflows/diamond.yml` construit l'installeur Windows à chaque push sur la branche `main` et le garde comme **artefact** (onglet Actions).
 
-**Release (téléchargement direct)** : seulement sur décision de Charles. Onglet Actions → « Diamond (prototype) » → « Run workflow » → branche `diamond`, cocher « Publier », garder ou changer l'étiquette `vX.Y.Z-diamond.N` (ex. `v0.5.0-diamond.1`). Pousser une étiquette de ce format marche aussi. Le workflow publie alors une **pré-version** « Truck & Coach Hub Diamond X.Y (prototype) » avec l'installateur, jamais marquée « dernière version ». Le mot `diamond` dans l'étiquette est indispensable : c'est lui qui empêche la bêta (canal `beta`) de prendre Diamond pour une mise à jour ; l'officielle ne lit que la « dernière version », jamais les pré-versions.
+**Release (téléchargement direct)** : seulement sur décision de Charles. Onglet Actions → « Diamond » → « Run workflow » → branche `main`, cocher « Publier », garder ou changer l'étiquette `vX.Y.Z-diamond.N` (ex. `v0.5.0-diamond.1`). Pousser une étiquette de ce format marche aussi. Le workflow publie alors une **pré-version** « Truck & Coach Hub Diamond X.Y (prototype) » avec l'installateur, jamais marquée « dernière version ». Le mot `diamond` dans l'étiquette est indispensable : c'est lui qui empêche la bêta (canal `beta`) de prendre Diamond pour une mise à jour ; l'officielle ne lit que la « dernière version », jamais les pré-versions.

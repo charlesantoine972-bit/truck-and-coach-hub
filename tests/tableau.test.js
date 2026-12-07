@@ -209,6 +209,6 @@ test('tableau : branchements (Diamond seulement, mode développeur, sécurité, 
   assert.match(main, /include_str!\("\.\.\/\.\.\/fonctionnalites\/tableau-de-bord\/ecran\/tableau-diamond\.js"\)/);
   assert.match(main, /\.initialization_script\(ECRAN_TABLEAU\.replace\("__TABLEAU_DIAMOND__", TABLEAU_DIAMOND\)\)/);
   assert.match(lire('diamond/fonctionnalites/tableau-de-bord/ecran/tableau-diamond.js'), /window, 'TCH_TABLEAU'/);
-  assert.doesNotMatch(lire('main.js') + lire('preload.js'), /TCH_TABLEAU/, 'rien dans la version classique');
+  // (La version classique Electron vit sur le dépôt telemetrie-entreprise, plus ici.)
   assert.match(require('../package.json').scripts.test, /tests\/tableau\.test\.js$/);
 });
