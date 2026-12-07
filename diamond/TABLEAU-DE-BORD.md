@@ -7,14 +7,29 @@ Fil conducteur de Diamond jusqu'à la 1.0 : la refonte et les deux audits du 29 
 - Ne faire que ce que Charles a demandé ; ne pas changer ce qui existe déjà dans l'appli sans son accord.
 - Refonte de l'interface : l'espace **Entreprise** (Vue d'ensemble, Feuille de route, Flotte & chauffeurs, Garages, Finances, Suivi de flotte) ne bouge pas. Ni déplacement, ni réorganisation ; seulement des corrections si Charles le demande.
 
-- Branche `diamond` seulement. Rien sur `main` ni `beta`, pas de PR.
-- Un lot = un commit poussé, avec `cargo test --workspace` et `npm test` verts. Chaque point fait est coché ici, avec le commit.
-- Une version n'est publiée que sur demande de Charles.
-- Quand Charles dit « fais les fonctionnalités pas encore faites », partir de la section « État complet » ci-dessous (cases non cochées, dans l'ordre de priorité).
-- Corrections faites dans `app/` (interface partagée) : à reporter ensuite dans la version classique (bêta), elles la concernent aussi.
+- **Ce fichier est la référence pour travailler sur Diamond.** Quand Charles dit « base-toi sur le tableau de bord », partir d'ici : règles, puis « Prochaines tâches », puis « État complet ».
+- **Demande absente du tableau → l'ajouter ici, tout de suite**, avant de coder : dans la bonne section, au format « Pourquoi / Comment / Où », avec la date. Puis dire à Charles si elle est **faisable maintenant** ou **quelles étapes viennent avant** (et les noter comme prérequis sous la tâche).
+- Dépôt `truck-and-coach-hub`, branche `main` (depuis Diamond 1.1.4, 7 décembre 2026). Le dépôt `telemetrie-entreprise` (officielle et bêta Electron) ne se modifie pas depuis ici, sauf demande de Charles.
+- Un lot = un commit poussé, avec `cargo test --workspace` (dans `diamond/`) et `npm test` (à la racine) verts. Chaque point fait est coché ici, avec le commit.
+- Une version n'est publiée que sur demande de Charles (étiquette `vX.Y.Z-diamond.N`, message dans `diamond/notes-release/<étiquette>.md`).
+- Quand Charles dit « fais les fonctionnalités pas encore faites », partir de « Prochaines tâches » puis de « État complet » (cases non cochées, dans l'ordre de priorité).
+- `app/` n'est plus partagée avec la version classique : une correction faite ici ne s'y reporte que si Charles le demande.
+- Noyau et socle d'interface (dès qu'ils existent) : ils ne doivent jamais dépendre d'ETS2 / ATS, pour pouvoir être exportés tels quels vers une autre appli.
 - Repères : **Q** = test (QA), **U** = interface (front-end), **D** = direction artistique, **A** = accessibilité, **N** = navigation et textes, **F** = fonctionnalité, **T** = technique Diamond.
 
 Décision de Charles (1er décembre) : tout ce qui est fait jusqu'ici, préversions 0.1 à 0.7 comprises, est publié comme **Diamond 1.0** ; les lots 8 et 9 deviennent Diamond 1.1.
+
+## Prochaines tâches (mises à jour le 7 décembre 2026)
+
+Ordre décidé avec Charles : d'abord le rangement noyau / interface, puis le plugin Rust.
+
+- [x] **Déménagement vers le dépôt `truck-and-coach-hub`** (7 décembre, Diamond 1.1.4) : historique gardé, version Electron retirée, liens et mises à jour repointés, passerelle publiée sur les deux dépôts. Commits `3fd7bee`, `efa60a6` ; passerelle `b2a5af0` sur `telemetrie-entreprise` (branche `diamond`).
+- [ ] **Vérifier la passerelle 1.1.3 → 1.1.4 sur le PC de Charles.** Pourquoi : seul un vrai poste prouve que les Diamond installées suivent le nouveau dépôt. Comment : Mises à jour dans la 1.1.3 → 1.1.4 proposée, installée, réglages intacts, bouton GitHub vers `truck-and-coach-hub`. Faisable maintenant (Charles).
+- [ ] **Noyau et socle d'interface génériques** (demande de Charles, 7 décembre). Pourquoi : pouvoir exporter plus tard « le noyau et l'interface » vers une autre appli sans tout refaire, et rendre la Diamond plus simple à faire évoluer. Comment : `diamond/noyau/` (fenêtre, launcher, paramètres, copies, mises à jour, notifications, pont interface ↔ Rust) et `app/socle/` (tokens, composants, mise en page, menu, thèmes, accessibilité) séparés de `fonctionnalites/` (tout ce qui est ETS2 / ATS) ; un test refuse toute dépendance du noyau ou du socle vers ETS ; un test ouvre une « appli vide » (noyau + socle, sans fonctionnalité). Rien ne change à l'écran. Ne rendre générique que ce qui est déjà commun, rien « au cas où ». Où : `diamond/coquille/`, `diamond/fonctionnalites/parametres*`, `mises-a-jour`, `launcher/`, `app/commun/`, `app/styles/`. Faisable maintenant.
+- [ ] **Plugin 100 % Diamond, en Rust — Diamond 1.2.0** (demande de Charles, 7 décembre : « trêve technique », plus aucune base de l'ancienne version). Pourquoi : l'officielle et la Diamond partagent la même DLL (`telemetrie_entreprise.dll`, C++ 1.5.0) et le même port (47311) ; elles se remplacent le plugin et ne peuvent pas tourner en même temps. Comment : nouvelle crate `plugin` (bibliothèque Windows en Rust, fonctions `scs_telemetry_init` / `scs_telemetry_shutdown` du SDK SCS), DLL `truck_coach_hub_diamond.dll`, port propre à Diamond ; mêmes messages au début (les tests de la télémétrie restent valables), format plus rapide ensuite ; Diamond n'installe plus que son plugin et ne touche jamais à l'ancien (proposer de le retirer seulement si Charles le décide). Où : `diamond/fonctionnalites/plugin/` (nouveau), `jeu/src/installation.rs` (`DLL_NAME`), `telemetrie/src/lib.rs` (`PORT`), `diamond.yml` (compilation de la DLL). Prérequis : le rangement noyau / interface (conseillé, pas obligatoire). Essai en vrai jeu par Charles obligatoire avant publication.
+- [ ] **Ligne « La Diamond a déménagé » dans le README de `telemetrie-entreprise`.** Pourquoi : les visiteurs de l'ancien dépôt doivent trouver la Diamond. Comment : une ligne et un lien en haut du README de `main` (accord de Charles à confirmer). Faisable maintenant.
+- [ ] **Supprimer la branche `diamond-passerelle`** de `telemetrie-entreprise`. Pourquoi : identique à `diamond`, plus utile. Comment : après la vérification de la passerelle par Charles.
+- [ ] **Titre complet des Releases** (« Diamond 1.1.4 » au lieu de « Diamond 1.1 »). Pourquoi : le workflow ne garde que deux chiffres. Comment : `$titre` dans `.github/workflows/diamond.yml`. Faisable maintenant, si Charles le veut.
 
 ## État complet des fonctionnalités (mis à jour le 2 décembre 2026)
 
@@ -47,7 +62,7 @@ Légende : `[x]` fait et publié · `[~]` fait, pas encore publié · `[ ]` à f
 - [ ] **Infos des modes là où l'on roule.** Pourquoi : on ne change pas de page en conduisant. Comment : bloc « Modes actifs » dans le Suivi de flotte (chrono, permis, batterie, éco…) et bloc « Mode réaliste » optionnel dans le HUD (Settings → HUD). Où : `app/fonctionnalites/telemetrie/`, `app/hud-render.js`, crate `hud`.
 - [ ] **État des modes dans le fichier de réglages.** Pourquoi : aujourd'hui dans la mémoire de la fenêtre, perdu si on efface les données. Comment : clé `modes` par jeu dans `reglages.json` (crate `parametres`, liste des clés autorisées), reprise de l'ancien stockage au premier lancement. Où : `diamond/fonctionnalites/parametres`, `app/fonctionnalites/modes/modes.js`.
 - [ ] **Vitesse moins énervante.** Pourquoi : alerte à +3 km/h, répétée, et limite poids lourd fausse en voiture (HaulMP) et en convoi. Comment : retirer la limite poids lourd (seulement la limitation du jeu), seuil 5 km/h, excès compté après quelques secondes, délai pour freiner quand la limite change, une annonce par minute au plus, case « couper l'annonce de vitesse », case « Je joue en multijoueur » avec tolérance réglable. Où : `app/fonctionnalites/modes/regles.js`, `page.js`.
-- [ ] **Téléchargement rapide sur GitHub.** Pourquoi : la Diamond n'est pas visible en page d'accueil du dépôt. Comment : publication fixe « diamond » dont le fichier est remplacé à chaque version (lien permanent), ignorée par la mise à jour ; bouton en haut du README de `main` (accord de Charles donné). Où : `.github/workflows/diamond.yml`, `README.md` de `main`.
+- [ ] **Téléchargement rapide sur GitHub.** Pourquoi : la Diamond n'était pas visible en page d'accueil du dépôt (en partie réglé le 7 décembre : dépôt `truck-and-coach-hub` à elle, README avec lien vers les Releases). Comment : publication fixe « diamond » dont le fichier est remplacé à chaque version (lien permanent), ignorée par la mise à jour ; bouton en haut du README de `main` (accord de Charles donné). Où : `.github/workflows/diamond.yml`, `README.md` de `main`.
 - [~] **Tableau de bord dans l'appli.** Pourquoi : Charles veut voir ce qui est fait / reste à faire sans revenir à GitHub. Comment : ce fichier converti à la compilation (comme les notes de version), affiché et modifiable dans Paramètres → Avancé (mode développeur) ; changements exportés puis reportés ici par `node tools/tableau-sync.mjs <fichier> [--appliquer]`. Où : `diamond/coquille/build.rs`, `app/fonctionnalites/parametres/locaux/tableau.js`, `tools/tableau-sync.mjs`.
 
 - [ ] **Page d'entrée « Vue d'ensemble » de Santé de la partie.** Pourquoi : aujourd'hui l'espace s'ouvre sur la liste des sauvegardes ; il manque un état général en un coup d'œil. Comment : première page de l'espace avec l'état des sauvegardes (OK / abîmées), les mods à vérifier, la dernière copie de secours et des boutons pour corriger ; données existantes : analyse des sauvegardes (`atelier.analyze`) et analyse des mods ; rien de nouveau côté Rust. Où : `app/fonctionnalites/sauvegardes/`, `app/fonctionnalites/mods/`, `app/fonctionnalites/outils/outils.js` (et `lastView.atelier` dans `commun/navigation.js` pour en faire la page d’arrivée).
@@ -75,10 +90,10 @@ Légende : `[x]` fait et publié · `[~]` fait, pas encore publié · `[ ]` à f
 - [ ] **Prix du carburant estimé et pays des amendes.** Pourquoi : ni prix ni pays dans les données du jeu. Comment : lire villes, pays et prix dans les fichiers du jeu (comme la carte), marquer « estimé ». Où : extraction `tch-map`, crate `carte`.
 - [ ] **Chronotachygraphe dans le HUD** (compris dans « Infos des modes là où l'on roule »).
 - [ ] **Choix de version** (comme un launcher de jeu) : liste des versions publiées, installer une ancienne, « rester sur cette version », copie des données avant. Où : launcher ou Mises à jour.
-- [ ] **Feux, clignotants, essuie-glaces** (règles « feux éteints la nuit »…). Pourquoi : le plugin ne les transmet pas. Comment : nouvelle DLL du plugin (compilée sous Windows) + essai en jeu.
+- [ ] **Feux, clignotants, essuie-glaces** (règles « feux éteints la nuit »…). Pourquoi : le plugin ne les transmet pas. Comment : à ajouter au plugin Rust de Diamond (prérequis : « Plugin 100 % Diamond, en Rust ») + essai en jeu.
 - [ ] **Doublon `http.rs`** (crates steam et acces) → une seule crate (T4).
 - [ ] **Mises à jour signées** (T5) quand Charles aura une clé.
-- [ ] **Report des corrections de `app/` dans la version classique** (bêta Electron).
+- [ ] **Report de corrections de `app/` dans la version classique** (bêta Electron) : seulement sur demande de Charles, depuis le déménagement (7 décembre) ; à faire dans le dépôt `telemetrie-entreprise`.
 
 ### Bloqué par quelque chose d'extérieur
 
@@ -214,6 +229,8 @@ Légende : `[x]` fait et publié · `[~]` fait, pas encore publié · `[ ]` à f
 
 ### Bascule Rust ↔ Electron (« chaise musicale »)
 
+À revoir depuis le déménagement (7 décembre) : la Diamond a désormais son propre dépôt et l'officielle n'est pas abandonnée. Les points ci-dessous restent valables seulement si Charles décide un jour que la Diamond remplace l'officielle.
+
 Objectif : la version Rust devient l'appli principale (canaux officielle + bêta) ; la version Electron passe en ancienne version (nom à choisir : « Classique », « Ruby »…), corrections seulement, puis arrêt.
 
 - [ ] Choisir le nom de l'ancienne version Electron.
@@ -232,7 +249,7 @@ Objectif : la version Rust devient l'appli principale (canaux officielle + bêta
 
 ### Téléchargement rapide sur GitHub
 
-- [ ] Publication fixe « Diamond » (fichier remplacé à chaque version, lien permanent) + bouton en haut du README de `main` (accord de Charles requis pour toucher `main`).
+- [ ] Publication fixe « Diamond » (fichier remplacé à chaque version, lien permanent) + bouton en haut du README. Depuis le 7 décembre : README du dépôt `truck-and-coach-hub` (déjà un lien vers les Releases) ; reste le lien permanent vers le dernier installateur.
 
 ## Technique Diamond
 
