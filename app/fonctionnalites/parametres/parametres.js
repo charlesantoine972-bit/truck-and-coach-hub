@@ -206,11 +206,3 @@ async function refreshPseudo(){
   setText('pName', st.pseudo || 'Choisis ton pseudo');
   setText('pAvatar', st.pseudo ? st.pseudo.replace(/[^A-Za-z0-9À-ÿ]/g, '').slice(0, 2).toUpperCase() || '?' : '?');
 }
-// Programme bêta (Options → Interface → Éléments visibles) : ne fait qu'afficher, n'installe rien
-function applyBeta() {
-  const sw = document.getElementById('betaSwitch'), on = betaOn();
-  sw.checked = on; sw.disabled = APP_BETA;
-  if (APP_BETA) setText('betaDesc', 'Tu utilises Truck & Coach Hub Bêta : le programme reste activé. Les notes s’ouvrent sur la bêta, l’onglet « Version officielle » montre celles de l’appli normale.');
-  document.getElementById('betaDlRow').classList.toggle('hidden', !on || APP_BETA);
-  renderNotes(v);
-}

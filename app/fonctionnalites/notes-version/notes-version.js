@@ -18,7 +18,6 @@ function rubHtml(notes) {
     return `<div class="rub t-${k}">${head}${ul}</div>`;
   }).join('');
 }
-function betaOn() { return APP_BETA || !!store.get('betaProgram', false); }
 function renderNotes(current) {
   // Diamond passe le numéro complet (?n=1.2.0) : les notes sont rangées par numéro complet (« Diamond 1.2.0 »),
   // alors que `current` n'a que deux chiffres (« Diamond 1.2 ») — sans ça, « Ta version » ne s'affichait jamais.
@@ -26,11 +25,7 @@ function renderNotes(current) {
   if (complet) current = 'Diamond ' + complet;
   const box = document.getElementById('lNotesList');
   if (!box) return;
-  const seg = document.getElementById('notesSeg');
-  if (!betaOn()) notesTab = 'officielle';
-  seg.classList.toggle('hidden', !betaOn());
-  seg.querySelectorAll('[data-notes]').forEach(b => { const on = b.dataset.notes === notesTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  const list = (notesTab === 'beta' ? window.NOTES_BETA : window.NOTES_VERSION) || [];
+  const list = window.NOTES_VERSION || [];
   if (!list.length) { box.innerHTML = '<p class="muted" style="margin:0">Aucune note pour le moment.</p>'; return; }
   const cur = current && list.some(n => n.version === current) ? current : list[0].version;
   box.innerHTML = list.map(n => `<details${n.version === cur ? ' open' : ''}><summary><span class="ver">Version ${escM(n.version)}</span>`

@@ -44,7 +44,7 @@ app/
     ├── sauvegardes/       Santé de la partie → Sauvegardes (profils, copies, analyse)
     ├── mods/              Santé de la partie → Mods
     ├── outils/            Éditeur de partie et Santé de la partie → Profil : éditeur de sauvegardes, cartes d'outils
-    ├── marketplace/       Marketplace (et tablette.js : aperçu du module tablette)
+    ├── marketplace/       Marketplace (aperçu du module tablette : modèle tplTablette dans index.html)
     ├── mises-a-jour/      mises à jour de l'appli
     └── notes-version/     notes de version et numéro affiché
 ```

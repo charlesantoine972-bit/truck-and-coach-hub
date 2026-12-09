@@ -184,7 +184,7 @@ document.getElementById('entBack').onclick = () => {
 // Alt + ← : le bouton Retour visible de la page, partout où il y en a un (décision 16 de Charles, 9 décembre).
 // Ignoré pendant une fenêtre ouverte (div role="dialog" aria-modal, fond « inert ») et sur le choix du jeu.
 // Après le retour, le focus va au contenu s'il est resté sur un élément masqué.
-const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack', 'mkRetourAccueil'];
+const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack'];
 document.addEventListener('keydown', e => {
   if (!e.altKey || e.key !== 'ArrowLeft' || e.ctrlKey || e.shiftKey || e.metaKey) return;
   if (document.querySelector('[aria-modal="true"]:not(.hidden)')) return;
@@ -415,7 +415,6 @@ if (window.tel) window.tel.getSettings().then(st => {
 /* ===== Marketplace — voir fonctionnalites/marketplace/marketplace.js ===== */
 document.getElementById('mkBack').onclick = () => go(mkFrom, 'market');
 // Accroche Diamond (cachée ailleurs) : retour au menu principal depuis la Marketplace
-document.getElementById('mkRetourAccueil').onclick = () => go('accueil');
 document.getElementById('mkSearch').oninput = renderMk;
 bindMkPreview(document.getElementById('v-mk-discover'));
 document.querySelectorAll('#mkGame [data-g]').forEach(b => b.onclick = () => { mkGame = b.dataset.g; document.querySelectorAll('#mkGame [data-g]').forEach(x => x.classList.toggle('on', x === b)); renderMk(); });
@@ -556,15 +555,11 @@ if (v) { document.getElementById('appVersion').textContent = 'Version ' + v; doc
 /* ===== Notes de version — voir fonctionnalites/notes-version/notes-version.js ===== */
 // Notes de version (Options → Mises à jour), rangées par rubriques : Nouveautés, Améliorations, Changements, Corrections.
 const RAW_VER = new URLSearchParams(location.search).get('v') || '';
-const APP_BETA = /-beta/i.test(RAW_VER);
 const RUB_LAB = Object.fromEntries(RUBS);
-let notesTab = APP_BETA ? 'beta' : 'officielle';
-document.querySelectorAll('#notesSeg [data-notes]').forEach(b => b.onclick = () => { notesTab = b.dataset.notes; renderNotes(v); });
 
 /* ===== Paramètres — voir fonctionnalites/parametres/parametres.js ===== */
-document.getElementById('betaSwitch').onchange = e => { store.set('betaProgram', e.target.checked); notesTab = e.target.checked ? notesTab : 'officielle'; applyBeta(); };
-document.getElementById('betaDl').onclick = () => window.open('https://github.com/charlesantoine972-bit/telemetrie-entreprise/releases?q=beta&expanded=true');
-applyBeta();
+// Programme bêta retiré de la Diamond (décision 5 de Charles, 9 décembre) : une seule liste de notes
+renderNotes(v);
 
 /* ===== Navigation — voir commun/navigation.js ===== */
 renderNews(v);
@@ -572,5 +567,3 @@ renderMk();
  go('accueil');
  if (activeGame) applyGame(activeGame);
  showLauncher(true);
- tickTablet();
-setInterval(tickTablet, 3000);

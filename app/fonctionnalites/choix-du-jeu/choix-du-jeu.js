@@ -45,7 +45,7 @@ function refreshGames(){
 }
 // Encart « Nouveautés » sur l'écran d'accueil : une seule fois après chaque mise à jour
 function renderNews(current){
-  const list = (APP_BETA ? window.NOTES_BETA : window.NOTES_VERSION) || [];
+  const list = window.NOTES_VERSION || [];
   // Diamond passe aussi le numéro complet (?n=1.1.4) : la note de CETTE version, pas celle de la 1.1 (« Diamond 1.1 »).
   const complet = new URLSearchParams(location.search).get('n');
   const n = complet ? list.find(x => x.version === 'Diamond ' + complet) : list.find(x => x.version === current) || (!current && list[0]);

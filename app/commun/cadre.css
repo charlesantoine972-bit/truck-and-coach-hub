@@ -8,7 +8,7 @@
 .main > *{flex:none;min-width:0}
 main > section{width:100%;max-width:1040px;margin-inline:auto;box-sizing:border-box}
 /* Pages qui ont besoin de toute la place : carte, tablette */
-main > section#v-cartePerso, main > section#v-tablette{max-width:none}
+main > section#v-cartePerso{max-width:none}
 /* Pages courtes (Accueil, Modes de jeu) : centrées en hauteur */
 main > section.page-courte{margin-block:auto}
 .page-chapo{margin:-8px 0 var(--sp-20);font-size:var(--fs-corps);line-height:1.5}

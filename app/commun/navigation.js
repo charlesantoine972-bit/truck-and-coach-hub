@@ -18,14 +18,12 @@ function setSide(side){
   document.documentElement.dataset.side = side;
   document.querySelectorAll('[data-side-btn]').forEach(b => b.classList.toggle('on', b.dataset.sideBtn === side));
   document.getElementById('navHub').classList.toggle('hidden', side !== 'hub');
-  document.getElementById('navMarket').classList.toggle('hidden', side !== 'market');
   // Dans Options, le menu latéral devient le menu des catégories d'options
   const inOpt = typeof state !== 'undefined' && state.view === 'reglages';
   const inEnt = !inOpt && side === 'hub' && ENT_VIEWS.includes(state.view);
   document.getElementById('navHub').classList.toggle('hidden', inOpt || inEnt || side !== 'hub');
   document.getElementById('navEntreprise').classList.toggle('hidden', inOpt || !inEnt);
   document.documentElement.toggleAttribute('data-espace-entreprise', inEnt);
-  document.getElementById('navMarket').classList.toggle('hidden', inOpt || side !== 'market');
   document.getElementById('navAtelier').classList.toggle('hidden', inOpt || side !== 'atelier');
   document.getElementById('navEditeur').classList.toggle('hidden', inOpt || side !== 'editeur');
   document.getElementById('navOptions').classList.toggle('hidden', !inOpt);
@@ -167,12 +165,10 @@ function go(view, rail){
   for (const k of Object.keys(catState)) { const g = document.getElementById('cat-' + k); if (g && g.querySelector(`[data-view="${view}"]`) && !catState[k]) { catState[k] = true; applyCats(); } }
   const navView = view.startsWith('mk-item:') ? mkFrom : view === 'hud' ? 'modes' : view;   // HUD : ouvert depuis la carte des Modes de jeu
   document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('on', b.dataset.view === navView));
-  const secId = view.startsWith('mk-cat:') ? 'mk-cat' : view.startsWith('mk-item:') ? 'mk-item' : view;
+  const secId = view.startsWith('mk-item:') ? 'mk-item' : view;
   document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('hidden', sec.id !== 'v-' + secId));
-  if (view.startsWith('mk-cat:')) renderMkCat(view.slice(7));
   if (view.startsWith('mk-item:')) renderMkItem(view.slice(8)); else if (view.startsWith('mk-')) mkFrom = view;
   if (view === 'mk-discover') renderMk();
-  if (view === 'mk-news') renderMkNews();
   if (view === 'news') renderNewsPage();
   if (view === 'hud') renderHudPage();
   if (view === 'modes') renderModes(); else if (typeof fermerDetailsMode === 'function') fermerDetailsMode(false);   // fenêtre « Détails » d'un mode fermée en quittant la page
