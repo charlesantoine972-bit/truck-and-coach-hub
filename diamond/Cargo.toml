@@ -19,6 +19,7 @@ members = [
   "fonctionnalites/carte",
   "fonctionnalites/mods",
   "fonctionnalites/parametres-locaux",
+  "fonctionnalites/livree",
 ]
 
 [workspace.package]

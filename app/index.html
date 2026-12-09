@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="fonctionnalites/telemetrie/telemetrie.css">
 <link rel="stylesheet" href="fonctionnalites/hud/hud.css">
 <link rel="stylesheet" href="fonctionnalites/modes/modes.css">
+<link rel="stylesheet" href="fonctionnalites/livree/livree.css">
 <link rel="stylesheet" href="commun/mise-en-page.css">
 <link rel="stylesheet" href="fonctionnalites/carte/carte.css">
 <link rel="stylesheet" href="fonctionnalites/mods/mods.css">
@@ -408,6 +409,12 @@
             <button type="button" class="btn" id="hudPersonnaliser">Personnaliser</button></div>
         </article>
         <div id="modesAutres"></div>
+        <!-- Tuile Outil « Atelier livrée » : ouvre sa page (fonctionnalites/livree/) -->
+        <article class="tcard mode-tuile" id="modeCarte-livree" aria-labelledby="modeTitre-livree">
+          <div class="tart mode-art"><svg aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/><path d="M5.5 13.5l3-3 2 2"/></svg><span class="mode-tag">Outil</span></div>
+          <div class="tcard-b"><h2 id="modeTitre-livree">Atelier livrée</h2><p>Les templates de peinture de tes camions, cars et remorques, tirés de ton jeu, à exporter en PNG pour dessiner ta livrée.</p></div>
+          <div class="tcard-f mode-pied"><button type="button" class="btn" id="livreeOuvrir">Ouvrir l’Atelier livrée</button></div>
+        </article>
       </div>
     </section>
     <section id="v-hud" class="hidden">
@@ -440,6 +447,32 @@
             <div class="rows"><div class="k" data-h="kLeft">Reste<b data-h="left">–</b></div><div class="k" data-h="kKm">Mission<b data-h="km">–</b></div><div class="k" data-h="kToday">Aujourd'hui<b data-h="today">0 km</b></div></div>
           </div>
         </div>
+        </div>
+      </div>
+    </section>
+    <!-- ===== Fonctionnalité : Atelier livrée — fonctionnalites/livree/ (programme séparé tch-livree, lancé par Diamond) ===== -->
+    <section id="v-livree" class="hidden">
+      <button type="button" class="btn" id="livreeRetourModes" style="margin-bottom:16px">← Modes de jeu</button>
+      <h1 id="livreeTitre" tabindex="-1">Atelier livrée</h1>
+      <p class="soft page-chapo">Les templates de peinture (gabarits) de tes véhicules, tirés de ton jeu installé : une image à plat à ouvrir comme calque dans ton logiciel de dessin. Ton jeu et tes mods ne sont jamais modifiés.</p>
+      <div class="livree">
+        <div class="panel livree-choix">
+          <div class="livree-etape"><h2 id="livreeJeuTitre">1. Jeu</h2>
+            <div class="seg" id="livreeJeu" role="group" aria-labelledby="livreeJeuTitre"><button type="button" data-jeu="ets2" aria-pressed="false">ETS2</button><button type="button" data-jeu="ats" aria-pressed="false">ATS</button></div></div>
+          <div class="livree-etape"><h2>2. Véhicule</h2>
+            <label class="field" for="livreeVehicule">Camion, car ou remorque<select id="livreeVehicule"></select></label>
+            <button type="button" class="btn primary" id="livreeGenerer">Préparer les templates</button>
+            <div class="progress" id="livreeProgres" role="progressbar" aria-label="Préparation des templates" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" hidden><div></div></div></div>
+          <div class="livree-etape"><h2>3. Cabine ou accessoire</h2>
+            <label class="field" for="livreeTemplate">Template à voir et à exporter<select id="livreeTemplate"></select></label>
+            <div class="livree-actions"><button type="button" class="btn" id="livreeExporter">Exporter ce template (PNG)</button><button type="button" class="btn" id="livreeExporterTout">Exporter tout le véhicule</button></div></div>
+          <p class="soft livree-etat" id="livreeEtat" role="status"></p>
+        </div>
+        <div class="panel livree-apercu">
+          <h2>Aperçu à plat</h2>
+          <figure><div class="livree-feuille" id="livreeFeuille" hidden><img id="livreeImg" alt=""></div>
+            <figcaption class="livree-legende" id="livreeLegende" hidden></figcaption></figure>
+          <p class="livree-vide" id="livreeVide"></p>
         </div>
       </div>
     </section>
@@ -1056,6 +1089,7 @@
 <script src="fonctionnalites/modes/conduite.js"></script>
 <script src="fonctionnalites/modes/economie.js"></script>
 <script src="fonctionnalites/modes/page.js"></script>
+<script src="fonctionnalites/livree/livree.js"></script>
 <script src="fonctionnalites/modes/suivi.js"></script>
 <script src="fonctionnalites/carte/carte.js"></script>
 <script src="fonctionnalites/parametres/parametres.js"></script>

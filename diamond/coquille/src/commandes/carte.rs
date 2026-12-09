@@ -13,7 +13,7 @@ use tch_carte::{CarteJeu, ServeurCarte, Tuiles};
 type Rep = Result<Value, String>;
 
 /// Chemins des programmes annexes : ressources de l'installateur, ou dossiers du dépôt en développement.
-pub struct Annexes { pub node: PathBuf, pub tch_map: PathBuf, pub tch_mods: PathBuf, pub relais: PathBuf, pub villes: PathBuf }
+pub struct Annexes { pub node: PathBuf, pub tch_map: PathBuf, pub tch_mods: PathBuf, pub tch_livree: PathBuf, pub relais: PathBuf, pub villes: PathBuf }
 
 impl Annexes {
     pub fn trouver(app: &AppHandle) -> Self {
@@ -33,6 +33,7 @@ impl Annexes {
             node,
             tch_map: choisir("tch-map", depot.join("tch-map")),
             tch_mods: choisir("tch-mods", depot.join("tch-mods")),
+            tch_livree: choisir("tch-livree", depot.join("tch-livree")),
             relais: choisir("gpl/relais.cjs", depot.join("diamond/gpl/relais.cjs")),
             villes: choisir("data/villes.js", depot.join("app/data/villes.js")),
         }

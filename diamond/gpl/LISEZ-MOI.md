@@ -1,9 +1,10 @@
 # gpl/ : code sous licence GPL-3, tenu à l'écart
 
-Emplacement réservé aux deux programmes sous GPL-3 :
+Emplacement réservé aux programmes sous GPL-3 :
 
 - **carte** : aujourd'hui `tch-map/` (issu de TruckSim Maps) ;
-- **analyse des mods** : aujourd'hui `tch-mods/`.
+- **analyse des mods** : aujourd'hui `tch-mods/` ;
+- **templates de livrée** (Atelier livrée) : `tch-livree/`.
 
 Règles :
 

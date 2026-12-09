@@ -6,6 +6,7 @@ pub mod carte;
 pub mod general;
 pub mod integrations;
 pub mod jeu;
+pub mod livree;
 pub mod mise_a_jour;
 pub mod mods;
 pub mod parametres_locaux;

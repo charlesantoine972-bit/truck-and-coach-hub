@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-livree-apercu"
+description = "Enables the livree_apercu command without any pre-configured scope."
+commands.allow = ["livree_apercu"]
+
+[[permission]]
+identifier = "deny-livree-apercu"
+description = "Denies the livree_apercu command without any pre-configured scope."
+commands.deny = ["livree_apercu"]

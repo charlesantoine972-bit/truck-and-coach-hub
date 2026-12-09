@@ -3,7 +3,16 @@
 // TCH Livrée — templates de livrée tirés de l'installation du joueur (ETS2 / ATS).
 // Lecture seule des archives du jeu ; écrit seulement des PNG sous le dossier de sortie demandé.
 //
-//   node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule volvo.fh_2024] [--taille 4096] [--langue fr_fr]
+//   node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule volvo.fh_2024] [--taille 4096] [--langue fr_fr] [--json]
+//   node tch-livree/gabarits.js <dossier du jeu> --liste [--langue fr_fr] [--json]
+//
+// --json : une ligne JSON par message sur la sortie standard (pour Truck & Coach Hub, qui lance ce programme à part) :
+//   {type:'liste', vehicules:[{categorie, id, nom}]}                  (avec --liste)
+//   {type:'debut', vehicules}                                         (nombre de véhicules à traiter)
+//   {type:'vehicule', categorie, id, nom, prevus}                     (début d'un véhicule ; prevus = templates au plus)
+//   {type:'template', id, sorte:'cabine'|'accessoire', nom, fichier}  (fichier relatif au dossier de sortie, séparateur /)
+//   {type:'erreur', id?, message}                                     (avec id : ce véhicule est passé, les autres continuent)
+//   {type:'fin', total, erreurs, code}
 //
 // Pour chaque véhicule (camions, cars, remorques à soi) :
 //  - un PNG par cabine (ou caisse / châssis de remorque) : pièces peintes en noir,
@@ -24,6 +33,7 @@ const TRAIT_ACCESSOIRE = [30, 100, 220, 255];
 const CATEGORIES = [['truck', 'Camions'], ['bus', 'Cars'], ['trailer_owned', 'Remorques']];
 const PRINCIPAUX = ['cabin', 'body', 'chassis'];
 const OPTIONS = new Set(['vehicule', 'taille', 'langue']);
+const DRAPEAUX = new Set(['json', 'liste']);
 const PROFONDEUR_MAX = 6;
 
 /** Valeur SII en liste (un champ peut être écrit seul ou en tableau). */
@@ -133,10 +143,32 @@ function enregistrer(racine, fichier, taille, couches) {
   fs.writeFileSync(cible, png(taille, taille, t.px));
 }
 
-function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris) {
+/** Pièces principales d'une sorte (cabin, body, chassis). Plusieurs fiches peuvent utiliser le même modèle
+ *  (ex. cabine 4x2 et 8x4) : un seul template, avec les accessoires prévus pour l'une ou l'autre. */
+function groupesDe(jeu, tr, base, sorte) {
+  const groupes = new Map();
+  for (const b of blocs(jeu, `${base}/${sorte}`)) {
+    if (!b.classe.startsWith('accessory_')) continue; // ni animations (portes de car), ni arrimages
+    const modele = texte(b.champs.detail_model || b.champs.model);
+    if (!/\.pmd$/.test(modele)) continue;
+    const variante = texte(b.champs.variant);
+    const cle = `${modele}|${variante}`;
+    if (!groupes.has(cle)) groupes.set(cle, { modele, variante, nom: tr(b.champs.name || b.nom), fiches: new Set() });
+    groupes.get(cle).fiches.add(b.nom);
+  }
+  return groupes;
+}
+
+/** Nom d'un véhicule (« Volvo FH6 ») tiré de sa fiche, sinon son identifiant. */
+function nomDuVehicule(jeu, tr, cat, id) {
+  const data = blocs(jeu, `def/vehicle/${cat}/${id}`)[0];
+  return nomFichier(tr(liste(data && data.champs.info).slice(0, 2).join(' ')) || id);
+}
+
+/** `signal` reçoit les messages du véhicule (début, puis un par template écrit) pour la sortie --json. */
+function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, signal = () => {}) {
   const base = `def/vehicle/${cat}/${id}`;
-  const data = blocs(jeu, base)[0];
-  let nomVehicule = nomFichier(tr(liste(data && data.champs.info).slice(0, 2).join(' ')) || id);
+  let nomVehicule = nomDuVehicule(jeu, tr, cat, id);
   // Deux véhicules du même nom (ex. iveco.hiway et iveco.stralis) : on ajoute l'identifiant.
   if (nomsPris.has(`${sortie}|${nomVehicule}`)) nomVehicule = nomFichier(`${nomVehicule} (${id})`);
   nomsPris.add(`${sortie}|${nomVehicule}`);
@@ -166,19 +198,11 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris) {
 
   let n = 0;
   const faits = new Set();
-  for (const sorte of PRINCIPAUX) {
-    // Plusieurs fiches peuvent utiliser le même modèle (ex. cabine 4x2 et 8x4) : un seul template,
-    // avec les accessoires prévus pour l'une ou l'autre.
-    const groupes = new Map();
-    for (const b of blocs(jeu, `${base}/${sorte}`)) {
-      if (!b.classe.startsWith('accessory_')) continue; // ni animations (portes de car), ni arrimages
-      const modele = texte(b.champs.detail_model || b.champs.model);
-      if (!/\.pmd$/.test(modele)) continue;
-      const variante = texte(b.champs.variant);
-      const cle = `${modele}|${variante}`;
-      if (!groupes.has(cle)) groupes.set(cle, { modele, variante, nom: tr(b.champs.name || b.nom), fiches: new Set() });
-      groupes.get(cle).fiches.add(b.nom);
-    }
+  const parSorte = PRINCIPAUX.map(sorte => [sorte, groupesDe(jeu, tr, base, sorte)]);
+  const prevus = parSorte.reduce((t, [, g]) => t + g.size, 0) + accessoires.filter(x => x.propre).length;
+  signal({ type: 'vehicule', id, nom: nomVehicule, prevus });
+  const ecrit = (sorte, nom, fichier) => signal({ type: 'template', id, sorte, nom, fichier: path.relative(racine, fichier).split(path.sep).join('/') });
+  for (const [sorte, groupes] of parSorte) {
     const suffixe = `.${sorte}`;
     for (const gr of groupes.values()) {
       const tris = modeles(gr.modele, gr.variante);
@@ -194,6 +218,7 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris) {
       if (faits.has(fichier)) continue;
       faits.add(fichier);
       enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]]);
+      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier);
       n++;
     }
   }
@@ -204,48 +229,71 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris) {
     if (faits.has(fichier)) continue;
     faits.add(fichier);
     enregistrer(racine, fichier, taille, [[tris, TRAIT]]);
+    ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier);
     n++;
   }
   return { nom: nomVehicule, n };
 }
 
-const USAGE = 'usage : node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule id] [--taille 256-8192] [--langue fr_fr]';
+const USAGE = 'usage : node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule id] [--taille 256-8192] [--langue fr_fr] [--json]\n'
+  + '        node tch-livree/gabarits.js <dossier du jeu> --liste [--langue fr_fr] [--json]';
 
-function principal(argv) {
+/** `ecrire` : sortie des lignes JSON (la sortie standard ; remplaçable pour les essais). */
+function principal(argv, ecrire = l => process.stdout.write(l + '\n')) {
   const args = argv.slice(2), opt = {}, pos = [];
+  const json = args.includes('--json');
+  const message = m => { if (json) ecrire(JSON.stringify(m)); };
+  const finir = (code, total = 0, erreurs = 0) => { message({ type: 'fin', total, erreurs, code }); return code; };
+  // Erreur : une ligne JSON avec --json, sinon un texte pour une personne.
+  const erreur = (m, texteHumain) => { if (json) message({ type: 'erreur', ...m }); else console.error(texteHumain); };
   for (let i = 0; i < args.length; i++) {
     if (!args[i].startsWith('--')) { pos.push(args[i]); continue; }
-    const cle = args[i].slice(2), val = args[i + 1];
-    if (!OPTIONS.has(cle) || val === undefined || val.startsWith('--')) { console.error(`option invalide : ${args[i]}\n${USAGE}`); return 2; }
+    const cle = args[i].slice(2);
+    if (DRAPEAUX.has(cle)) { opt[cle] = true; continue; }
+    const val = args[i + 1];
+    if (!OPTIONS.has(cle) || val === undefined || val.startsWith('--')) { erreur({ message: `option invalide : ${args[i]}` }, `option invalide : ${args[i]}\n${USAGE}`); return finir(2); }
     opt[cle] = val; i++;
   }
-  if (pos.length !== 2) { console.error(USAGE); return 2; }
-  if ((opt.vehicule && !/^[a-z0-9_.]+$/.test(opt.vehicule)) || (opt.langue && !/^[a-z]{2}_[a-z]{2}$/.test(opt.langue))) { console.error(`valeur refusée\n${USAGE}`); return 2; }
+  if (pos.length !== (opt.liste ? 1 : 2)) { erreur({ message: 'arguments invalides' }, USAGE); return finir(2); }
+  if ((opt.vehicule && !/^[a-z0-9_.]+$/.test(opt.vehicule)) || (opt.langue && !/^[a-z]{2}_[a-z]{2}$/.test(opt.langue))) { erreur({ message: 'valeur refusée' }, `valeur refusée\n${USAGE}`); return finir(2); }
   const [dossierJeu, sortie] = pos;
   const taille = Math.min(8192, Math.max(256, parseInt(opt.taille || '4096', 10) || 4096));
   let jeu;
-  try { jeu = ouvrirJeu(dossierJeu); } catch (e) { console.error(`dossier du jeu illisible : ${dossierJeu} (${e.code || e.message})`); return 1; }
-  if (!jeu.nombre) { console.error(`aucune archive .scs dans ${dossierJeu}`); return 1; }
-  let total = 0, erreurs = 0, trouve = !opt.vehicule;
+  try { jeu = ouvrirJeu(dossierJeu); } catch (e) { erreur({ message: `dossier du jeu illisible (${e.code || e.message})` }, `dossier du jeu illisible : ${dossierJeu} (${e.code || e.message})`); return finir(1); }
+  if (!jeu.nombre) { jeu.fermer(); erreur({ message: 'aucune archive .scs dans le dossier du jeu' }, `aucune archive .scs dans ${dossierJeu}`); return finir(1); }
+  let total = 0, erreurs = 0;
   try {
     const tr = traductions(jeu, opt.langue || 'fr_fr');
+    if (opt.liste) {
+      const vehicules = [];
+      for (const [cat] of CATEGORIES) {
+        for (const id of jeu.lister(`def/vehicle/${cat}`).dirs) {
+          let nom = id;
+          try { nom = nomDuVehicule(jeu, tr, cat, id); } catch { /* fiche illisible : l'identifiant */ }
+          vehicules.push({ categorie: cat, id, nom });
+        }
+      }
+      if (json) message({ type: 'liste', vehicules });
+      else for (const v of vehicules) console.log(`${v.categorie}\t${v.id}\t${v.nom}`);
+      return finir(0, vehicules.length);
+    }
+    const aFaire = CATEGORIES.flatMap(([cat, libelle]) => jeu.lister(`def/vehicle/${cat}`).dirs
+      .filter(id => !opt.vehicule || id === opt.vehicule).map(id => [cat, libelle, id]));
+    if (opt.vehicule && !aFaire.length) { erreur({ message: `véhicule inconnu : ${opt.vehicule}` }, `véhicule inconnu : ${opt.vehicule}`); return finir(1); }
+    message({ type: 'debut', vehicules: aFaire.length });
     const modeles = creerLecteurModeles(jeu);
     const nomsPris = new Set();
-    for (const [cat, libelle] of CATEGORIES) {
-      for (const id of jeu.lister(`def/vehicle/${cat}`).dirs) {
-        if (opt.vehicule && id !== opt.vehicule) continue;
-        trouve = true;
-        try {
-          const r = vehicule(jeu, tr, modeles, cat, id, sortie, path.join(sortie, libelle), taille, nomsPris);
-          if (r.n) console.log(`${libelle} / ${r.nom} : ${r.n} template(s)`);
-          total += r.n;
-        } catch (e) { erreurs++; console.warn(`${libelle} / ${id} : erreur, véhicule passé (${e.message})`); }
-      }
+    for (const [cat, libelle, id] of aFaire) {
+      try {
+        const r = vehicule(jeu, tr, modeles, cat, id, sortie, path.join(sortie, libelle), taille, nomsPris,
+          m => message(m.type === 'vehicule' ? { ...m, categorie: cat } : m));
+        if (r.n && !json) console.log(`${libelle} / ${r.nom} : ${r.n} template(s)`);
+        total += r.n;
+      } catch (e) { erreurs++; erreur({ id, message: e.message }, `${libelle} / ${id} : erreur, véhicule passé (${e.message})`); }
     }
   } finally { jeu.fermer(); }
-  if (!trouve) { console.error(`véhicule inconnu : ${opt.vehicule}`); return 1; }
-  console.log(`${total} template(s) écrits dans ${sortie}${erreurs ? `, ${erreurs} véhicule(s) en erreur` : ''}`);
-  return total && !erreurs ? 0 : 1;
+  if (!json) console.log(`${total} template(s) écrits dans ${sortie}${erreurs ? `, ${erreurs} véhicule(s) en erreur` : ''}`);
+  return finir(total && !erreurs ? 0 : 1, total, erreurs);
 }
 
 if (require.main === module) process.exitCode = principal(process.argv);

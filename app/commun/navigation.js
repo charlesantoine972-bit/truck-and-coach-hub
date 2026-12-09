@@ -10,7 +10,7 @@ const lastView = { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', e
 const EDITEUR_VIEWS = ['at-carriere', 'at-camion', 'at-remorque', 'at-coach'];
 /* Espace Entreprise : même mécanique que l'espace Paramètres (le menu du Hub est remplacé par le sien, avec Retour) */
 const ENT_VIEWS = ['entreprise', 'feuilleRoute', 'flotte', 'garages', 'finances', 'telemetrie'];
-const EN_JEU_VIEWS = ['accueil', 'cartePerso', 'hud', 'modes'];
+const EN_JEU_VIEWS = ['accueil', 'cartePerso', 'hud', 'modes', 'livree'];
 let lastEnJeu = 'accueil';   // page du groupe « Général » (ex-« En jeu ») où revenir avec Retour
 const inEntreprise = () => state.side === 'hub' && ENT_VIEWS.includes(state.view);
 function setSide(side){
@@ -165,7 +165,7 @@ function go(view, rail){
   if ((side === 'atelier' || side === 'editeur') && typeof majMenuRealiste === 'function') majMenuRealiste();
   // ouvre la catégorie qui contient la page demandée
   for (const k of Object.keys(catState)) { const g = document.getElementById('cat-' + k); if (g && g.querySelector(`[data-view="${view}"]`) && !catState[k]) { catState[k] = true; applyCats(); } }
-  const navView = view.startsWith('mk-item:') ? mkFrom : view === 'hud' ? 'modes' : view;   // HUD : ouvert depuis la carte des Modes de jeu
+  const navView = view.startsWith('mk-item:') ? mkFrom : (view === 'hud' || view === 'livree') ? 'modes' : view;   // HUD, Atelier livrée : ouverts depuis leur tuile des Modes de jeu
   document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('on', b.dataset.view === navView));
   const secId = view.startsWith('mk-cat:') ? 'mk-cat' : view.startsWith('mk-item:') ? 'mk-item' : view;
   document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('hidden', sec.id !== 'v-' + secId));
@@ -175,6 +175,7 @@ function go(view, rail){
   if (view === 'mk-news') renderMkNews();
   if (view === 'news') renderNewsPage();
   if (view === 'hud') renderHudPage();
+  if (view === 'livree') renderLivree();
   if (view === 'modes') renderModes(); else if (typeof fermerDetailsMode === 'function') fermerDetailsMode(false);   // fenêtre « Détails » d'un mode fermée en quittant la page
   if (view === 'feuilleRoute') frOuvrirOnglet(frOnglet);
   if (['entreprise', 'flotte', 'garages', 'finances'].includes(view)) renderEntreprise(view);
