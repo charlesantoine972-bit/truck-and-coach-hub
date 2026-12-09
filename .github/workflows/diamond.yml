@@ -4,17 +4,25 @@
 # Diamond → branche main → cocher « Publier »), soit en poussant une étiquette « vX.Y.Z-diamond.N ».
 # Elle est publiée en pré-version, jamais « latest ». Le mot « diamond » dans l'étiquette est un
 # canal à part. La version officielle et la bêta (Electron) vivent sur le dépôt telemetrie-entreprise.
+# Brouillon (demande de Charles, 9 décembre) : étiquette « brouillon-vX.Y.Z-diamond.N » ou case « Brouillon »
+# du bouton « Run workflow ». La Release est créée en brouillon : visible seulement des propriétaires du dépôt,
+# ignorée par la mise à jour automatique (canal.rs), refaite à chaque nouveau brouillon du même numéro ;
+# une vraie publication du même numéro remplace le brouillon par une Release neuve.
 name: Diamond
 
 on:
   push:
     branches: [main]
-    tags: ['v*-diamond.*']
+    tags: ['v*-diamond.*', 'brouillon-v*-diamond.*']
     paths: ['diamond/**', 'app/**', 'tch-map/**', 'tch-mods/**', 'resources/**', '.github/workflows/diamond.yml']
   workflow_dispatch:
     inputs:
       publier:
         description: 'Publier une Release Diamond (pré-version) avec l''installateur'
+        type: boolean
+        default: false
+      brouillon:
+        description: 'Créer la Release en brouillon (visible seulement de Charles, ignorée par la mise à jour automatique)'
         type: boolean
         default: false
       etiquette:
@@ -31,7 +39,7 @@ concurrency:
 
 jobs:
   windows:
-    if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-diamond.'))
+    if: github.ref == 'refs/heads/main' || ((startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/brouillon-v')) && contains(github.ref, '-diamond.'))
     runs-on: windows-latest
     permissions:
       contents: write
@@ -139,19 +147,26 @@ jobs:
             "Benchmark $mode : $(Get-Content $sortie -Raw)"
           }
       - name: Release Diamond (pré-version, seulement sur décision de Charles)
-        if: (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-diamond.')) || (github.event_name == 'workflow_dispatch' && inputs.publier && github.ref == 'refs/heads/main')
+        if: ((startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/brouillon-v')) && contains(github.ref, '-diamond.')) || (github.event_name == 'workflow_dispatch' && (inputs.publier || inputs.brouillon) && github.ref == 'refs/heads/main')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           ETIQUETTE: ${{ github.event_name == 'workflow_dispatch' && inputs.etiquette || github.ref_name }}
+          BROUILLON: ${{ startsWith(github.ref, 'refs/tags/brouillon-') || (github.event_name == 'workflow_dispatch' && inputs.brouillon) }}
         run: |
-          $tag = $env:ETIQUETTE
+          $brouillon = $env:BROUILLON -eq 'true'
+          $tag = $env:ETIQUETTE -replace '^brouillon-', ''
           # Le canal « diamond » est obligatoire : c'est lui qui protège la bêta et l'officielle.
           if ($tag -notmatch '^v\d+\.\d+\.\d+-diamond\.\d+$') { throw "Étiquette refusée : $tag (attendu vX.Y.Z-diamond.N)" }
-          # Release déjà publiée : on y ajoute (ou remplace) seulement le launcher, sans toucher à Diamond
-          gh release view $tag --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -eq 0) { gh release upload $tag Truck-and-Coach-Hub-Launcher.exe --clobber --repo "${{ github.repository }}"; exit 0 }
+          $etat = gh release view $tag --repo "${{ github.repository }}" --json isDraft --jq .isDraft 2> $null
           $global:LASTEXITCODE = 0
+          if ($etat -eq 'false') {
+            # Release déjà publiée : jamais remplacée par un brouillon ; on y ajoute (ou remplace) seulement le launcher.
+            if ($brouillon) { throw "La Release $tag est déjà publiée : pas de brouillon par-dessus." }
+            gh release upload $tag Truck-and-Coach-Hub-Launcher.exe --clobber --repo "${{ github.repository }}"; exit $LASTEXITCODE
+          }
+          # Ancien brouillon du même numéro : supprimé, pour que la Release corresponde toujours au dernier build.
+          if ($etat -eq 'true') { gh release delete $tag --yes --repo "${{ github.repository }}"; if ($LASTEXITCODE -ne 0) { throw "Brouillon $tag impossible à remplacer" } }
           $exe = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
           $nom = "Truck-and-Coach-Hub-Diamond-Setup-$($tag.TrimStart('v')).exe"
           Copy-Item $exe.FullName $nom
@@ -167,5 +182,13 @@ jobs:
           # Message de la Release : notes-release/<étiquette>.md s'il existe, sinon toutes les notes de version.
           $notes = "notes-release/$tag.md"
           if (-not (Test-Path $notes)) { $notes = 'NOTES-VERSION.md' }
-          gh release create $tag $nom diamond-latest.json Truck-and-Coach-Hub-Launcher.exe --repo "${{ github.repository }}" --title $titre --notes-file $notes --target "${{ github.sha }}" --prerelease --latest=false
+          $options = @('--prerelease', '--latest=false')
+          if ($brouillon) {
+            $options += '--draft'; $titre += ' (brouillon)'
+            # Avertissement en tête : publier ce brouillon le ferait partir chez tous les joueurs (mise à jour automatique).
+            $avert = "> **Brouillon de test — NE PAS cliquer « Publish release ».** Publier ce brouillon l'enverrait à toutes les Diamond installées. Pour la vraie sortie : pousser l'étiquette ``$tag`` (le brouillon est alors remplacé par une Release neuve), ou supprimer ce brouillon.`n`n"
+            Set-Content -Encoding utf8NoBOM notes-brouillon.md ($avert + (Get-Content $notes -Raw))
+            $notes = 'notes-brouillon.md'
+          }
+          gh release create $tag $nom diamond-latest.json Truck-and-Coach-Hub-Launcher.exe --repo "${{ github.repository }}" --title $titre --notes-file $notes --target "${{ github.sha }}" @options
 
