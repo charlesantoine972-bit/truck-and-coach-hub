@@ -141,6 +141,15 @@ function runOptSearch(){
   const cats = [...document.querySelectorAll('#navOptions [data-oc]')], title = document.getElementById('optFolderTitle');
   if (!q) { res.classList.add('hidden'); res.innerHTML = ''; title.classList.remove('hidden'); cats.forEach(b => b.style.display = ''); return; }
   cats.forEach(b => b.style.display = 'none'); title.classList.add('hidden');
+  // Mot secret du mode développeur (bientot.js) : un seul résultat, seulement quand le mot est tapé en entier.
+  // Exception voulue à « réglage caché ignoré » d'optIndex.
+  if (typeof pbMotSecret === 'function' && pbMotSecret(q)) {
+    res.classList.remove('hidden');
+    clearTimeout(runOptSearch.annonce); runOptSearch.annonce = setTimeout(() => announce('1 réglage trouvé'), 600);
+    res.innerHTML = '<button data-hit="dev"><b>Afficher le mode développeur</b><span>Avancé › Mode développeur</span></button>';
+    res.querySelector('[data-hit]').onclick = () => { document.getElementById('optQuery').value = ''; runOptSearch(); pbActiverModeDev(true); };
+    return;
+  }
   const words = q.split(/\s+/);
   const hits = optIndex().filter(x => words.every(w => x.hay.includes(w))).sort((a, b) => (norm(b.title).includes(words[0]) ? 1 : 0) - (norm(a.title).includes(words[0]) ? 1 : 0)).slice(0, 30);
   res.classList.remove('hidden');

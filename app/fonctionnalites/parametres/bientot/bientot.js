@@ -15,6 +15,10 @@ const PB_PAGES = () => [PB_PAGE_NOTIFICATIONS, PB_PAGE_DONNEES, PB_PAGE_GESTION,
 const PB_AJOUTS = () => [PB_AJOUT_COMPTE, PB_AJOUT_MISES_A_JOUR];
 const PB_SVG = 'http://www.w3.org/2000/svg';
 const PB_DEV_CLICS = 7;
+// Deux autres portes, invisibles pour un joueur (demande de Charles, 9 décembre) : un mot secret tapé EN ENTIER
+// dans « Rechercher un réglage », et un raccourci clavier depuis n'importe quel écran.
+const PB_DEV_MOT = 'tchdev';
+const PB_DEV_TOUCHE = { ctrl: true, alt: false, shift: true, code: 'F12' };   // Ctrl + Maj + F12 (pas d'Alt : AltGr = Ctrl + Alt)
 
 function pbEl(tag, attrs, ...enfants){
   const e = document.createElement(tag);
@@ -109,13 +113,33 @@ function construirePagesBientot(){
   pbBrancherModeDev();
 }
 
-/* ---------- Mode développeur caché : 7 clics sur le numéro de version (Avancé) ---------- */
+/* ---------- Mode développeur caché : 7 clics sur le numéro de version (Avancé), mot secret ou raccourci ---------- */
 // Il ne fait qu'afficher un groupe de réglages (désactivés). Il ne touche à aucune protection de sécurité.
 let pbClics = 0, pbDernierClic = 0;
 function pbVersionTexte(){ const v = document.getElementById('appVersion'); return (v && v.textContent.replace(/^Version\s*/, '').trim()) || '–'; }
 function pbAfficherModeDev(on){
   const g = document.getElementById('pbDevGroupe'); if (g) g.classList.toggle('hidden', !on);
   document.querySelectorAll('[data-mode-dev]').forEach(x => x.classList.toggle('hidden', !on));   // groupes qui suivent le mode développeur
+}
+// Active (ou montre, s'il l'est déjà) le mode développeur et amène au groupe. `ouvrir` : ouvre d'abord
+// Paramètres → Avancé (mot secret, raccourci) ; sans lui, on est déjà sur la page (7 clics).
+function pbActiverModeDev(ouvrir){
+  const deja = !!store.get('pbDev', false);
+  store.set('pbDev', true); pbAfficherModeDev(true);
+  if (ouvrir) {
+    // Sur le choix du jeu, `state.view` peut rester « reglages » derrière l'écran : on passe aussi par Settings
+    const surChoix = !(document.getElementById('launcher') || { classList: { contains: () => true } }).classList.contains('hidden');
+    if (typeof state === 'undefined' || state.view !== 'reglages' || surChoix) { const b = document.querySelector('.railbtn[data-rail="settings"]'); if (b) b.click(); }
+    openOptCat('avance');
+    // Page Avancé encore « en préparation » et masquée : openOptCat repasse sur Général, le groupe n'est pas visible
+    if (typeof optCat !== 'undefined' && optCat !== 'avance') { announce('Mode développeur activé. Il apparaît dans Paramètres → Avancé, une page en préparation : active « Pages en préparation » pour la voir.'); return; }
+  }
+  announce(deja ? 'Le mode développeur est déjà affiché, plus bas sur cette page.' : 'Mode développeur affiché, plus bas sur cette page.');
+  setTimeout(() => {
+    const g = document.getElementById('pbDevGroupe'); if (!g) return;
+    g.scrollIntoView({ block: 'center', behavior: 'smooth' }); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
+    if (ouvrir) { const m = document.getElementById('pbDevMasquer'); if (m) { m.setAttribute('aria-label', 'Masquer le mode développeur'); m.focus({ preventScroll: true }); } }
+  }, ouvrir ? 60 : 0);
 }
 function pbClicVersion(){
   const now = Date.now();
@@ -124,11 +148,19 @@ function pbClicVersion(){
   if (store.get('pbDev', false)) { announce('Le mode développeur est déjà affiché, plus bas sur cette page.'); return; }
   pbClics++;
   const reste = PB_DEV_CLICS - pbClics;
-  if (reste <= 0) {
-    pbClics = 0; store.set('pbDev', true); pbAfficherModeDev(true);
-    announce('Mode développeur affiché, plus bas sur cette page.');
-    const g = document.getElementById('pbDevGroupe'); if (g) { g.scrollIntoView({ block: 'center', behavior: 'smooth' }); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); }
-  } else if (pbClics >= 3) announce(reste === 1 ? 'Encore 1 clic pour afficher le mode développeur.' : `Encore ${reste} clics pour afficher le mode développeur.`);
+  if (reste <= 0) { pbClics = 0; pbActiverModeDev(false); }
+  else if (pbClics >= 3) announce(reste === 1 ? 'Encore 1 clic pour afficher le mode développeur.' : `Encore ${reste} clics pour afficher le mode développeur.`);
+}
+// Mot secret : seulement s'il est tapé en entier (rien n'apparaît pendant la frappe de « tchde… »).
+const pbMotSecret = (q) => String(q || '').trim().toLowerCase() === PB_DEV_MOT;
+// Raccourci : sauf si le joueur a donné cette touche à une autre action (Paramètres → Raccourcis) ou en choisit une.
+function pbToucheModeDev(e){
+  if (!(e.ctrlKey && e.shiftKey && !e.altKey && e.code === PB_DEV_TOUCHE.code)) return;
+  if (typeof rcCapture !== 'undefined' && rcCapture) return;
+  if (typeof rcToutes === 'function' && typeof rcConflit === 'function' && rcConflit(rcToutes(), PB_DEV_TOUCHE, null)) return;
+  if (document.querySelector('[aria-modal="true"]:not(.hidden)')) return;   // une fenêtre ouverte garde le focus
+  e.preventDefault();
+  pbActiverModeDev(true);
 }
 function pbBrancherModeDev(){
   const b = document.getElementById('pbVersion'); if (!b) return;
@@ -138,4 +170,5 @@ function pbBrancherModeDev(){
   const m = document.getElementById('pbDevMasquer');
   if (m) m.onclick = () => { store.set('pbDev', false); pbAfficherModeDev(false); announce('Mode développeur masqué.'); b.focus(); };
   pbAfficherModeDev(!!store.get('pbDev', false));
+  if (!pbBrancherModeDev.clavier) { pbBrancherModeDev.clavier = true; document.addEventListener('keydown', pbToucheModeDev); }
 }

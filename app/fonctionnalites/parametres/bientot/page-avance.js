@@ -1,6 +1,7 @@
 /* Paramètres « Bientôt disponible » : Avancé (dossier Aide).
    Données seulement : la page est construite par bientot.js (appelé depuis app/demarrage.js).
-   Le groupe « Mode développeur » est caché : il s'affiche après 7 clics sur le numéro de version (voir bientot.js).
+   Le groupe « Mode développeur » est caché : il s'affiche après 7 clics sur le numéro de version, avec le mot
+   « tchdev » tapé en entier dans la recherche des Paramètres, ou avec Ctrl + Maj + F12 (voir bientot.js).
    Règle : le mode développeur ne désactive JAMAIS une protection de sécurité (isolation des fenêtres,
    bac à sable, contrôle des liens, vérification des mises à jour). Aucun de ses réglages ne doit y toucher. */
 const PB_PAGE_AVANCE = {
@@ -29,7 +30,7 @@ const PB_PAGE_AVANCE = {
         { titre: 'Journal très détaillé', desc: 'Enregistre aussi chaque message reçu du jeu (fichiers plus gros).', ctl: { type: 'switch' } },
         { titre: 'Données de démonstration', desc: 'Remplit le Suivi de flotte et le HUD avec un trajet simulé, sans lancer le jeu.', ctl: { type: 'switch' } },
         { titre: 'Recharger l’interface', desc: 'Recharge la fenêtre sans fermer l’appli.', ctl: { type: 'bouton', label: 'Recharger' } },
-        { titre: 'Masquer le mode développeur', desc: 'Cache à nouveau ce groupe. Il revient après 7 clics sur le numéro de version.', ctl: { type: 'bouton', label: 'Masquer', actif: true, id: 'pbDevMasquer' } },
+        { titre: 'Masquer le mode développeur', desc: 'Cache à nouveau ce groupe. Il revient avec Ctrl + Maj + F12, en tapant « tchdev » dans la recherche des Paramètres, ou après 7 clics sur le numéro de version.', ctl: { type: 'bouton', label: 'Masquer', actif: true, id: 'pbDevMasquer' } },
       ] },
   ],
 };
