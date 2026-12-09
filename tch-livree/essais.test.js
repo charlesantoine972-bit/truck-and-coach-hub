@@ -1,0 +1,146 @@
+'use strict';
+// Essais de TCH Livrée sur des fichiers fabriqués (aucun fichier du jeu n'est nécessaire).
+const test = require('node:test');
+const assert = require('node:assert');
+const zlib = require('zlib');
+const { jeton, lirePmd, lirePmg, trianglesUv } = require('./modele.js');
+const { lireSii } = require('./sii.js');
+const { png } = require('./png.js');
+const { toile, remplir, tracer } = require('./dessin.js');
+
+function enJeton(s) { let v = 0n; for (let i = s.length - 1; i >= 0; i--) v = v * 38n + BigInt(('\0' + '0123456789abcdefghijklmnopqrstuvwxyz_').indexOf(s[i])); return v; }
+
+/** .pmg 0x15 minimal : 2 parties, 1 pièce chacune, un triangle par pièce, 2 jeux d'UV. */
+function fauxPmg() {
+  const b = Buffer.alloc(112 + 48 + 200 + 3 * 32 * 2 + 12);
+  b[0] = 0x15; b.write('gmP', 1, 'latin1');
+  b.writeInt32LE(2, 4); b.writeInt32LE(2, 8);
+  const oPart = 112, oPiece = 160, oVert = 360, oIdx = oVert + 192;
+  b.writeInt32LE(oPart, 76); b.writeInt32LE(oPiece, 84);
+  ['eu', 'uk'].forEach((n, p) => { b.writeBigUInt64LE(enJeton(n), oPart + 24 * p); b.writeInt32LE(1, oPart + 24 * p + 8); b.writeInt32LE(p, oPart + 24 * p + 12); });
+  for (let p = 0; p < 2; p++) {
+    const o = oPiece + 100 * p, vb = oVert + 96 * p;
+    b.writeInt32LE(3, o); b.writeInt32LE(3, o + 4); b.writeUInt32LE(0xfffff010, o + 8); b.writeInt32LE(2, o + 12); b.writeInt32LE(p, o + 16);
+    b.writeInt32LE(32, o + 60); b.writeInt32LE(vb + 16, o + 72); b.writeInt32LE(oIdx + 6 * p, o + 96);
+    [[0, 0], [1, 0], [0, 1]].forEach(([u, v], j) => {
+      b.writeFloatLE(9, vb + 32 * j + 16); b.writeFloatLE(9, vb + 32 * j + 20); // jeu 0 : ailleurs
+      b.writeFloatLE(u / 2 + p / 2, vb + 32 * j + 24); b.writeFloatLE(v / 2, vb + 32 * j + 28); // jeu 1 : peinture
+    });
+    b.writeUInt16LE(0, oIdx + 6 * p); b.writeUInt16LE(1, oIdx + 6 * p + 2); b.writeUInt16LE(2, oIdx + 6 * p + 4);
+  }
+  return b;
+}
+
+/** .pmd 0x04 minimal : 2 matériaux, 1 look, 2 variantes (default : eu seule, uk : uk seule). */
+function fauxPmd() {
+  const b = Buffer.alloc(64 + 8 + 16 + 16 + 16 + 16 + 8 + 64);
+  const oLook = 64, oVar = 72, oLien = 88, oAttr = 104, oVal = 120, oMat = 136, oDon = 144;
+  b.writeUInt32LE(4, 0); b.writeUInt32LE(2, 4); b.writeUInt32LE(1, 8); b.writeUInt32LE(2, 16); b.writeUInt32LE(2, 20);
+  b.writeUInt32LE(1, 24); b.writeUInt32LE(4, 28);
+  b.writeUInt32LE(oLook, 36); b.writeUInt32LE(oVar, 40); b.writeUInt32LE(oLien, 44); b.writeUInt32LE(oVal, 48); b.writeUInt32LE(oAttr, 52); b.writeUInt32LE(oMat, 56);
+  b.writeBigUInt64LE(enJeton('default'), oLook);
+  b.writeBigUInt64LE(enJeton('default'), oVar); b.writeBigUInt64LE(enJeton('uk'), oVar + 8);
+  b.writeInt32LE(0, oLien); b.writeInt32LE(1, oLien + 4); b.writeInt32LE(0, oLien + 8); b.writeInt32LE(1, oLien + 12);
+  b.writeBigUInt64LE(enJeton('visible'), oAttr); b.writeInt32LE(0, oAttr + 8); b.writeInt32LE(0, oAttr + 12);
+  b.writeInt32LE(1, oVal); b.writeInt32LE(0, oVal + 4); // valeur de « visible » pour default puis pour uk
+  b.writeUInt32LE(oDon, oMat); b.writeUInt32LE(oDon + 20, oMat + 4);
+  b.write('peinture.mat\0', oDon, 'latin1'); b.write('/autre/verre.mat\0', oDon + 20, 'latin1');
+  return b;
+}
+
+test('jeton SCS', () => {
+  const b = Buffer.alloc(8); b.writeBigUInt64LE(enJeton('cabin_uk'));
+  assert.strictEqual(jeton(b, 0), 'cabin_uk');
+});
+
+test('pmd : matériaux relatifs et absolus, variantes', () => {
+  const d = lirePmd(fauxPmd(), 'vehicle/truck/x/cabin');
+  assert.deepStrictEqual(d.looks[0].materiaux, ['vehicle/truck/x/cabin/peinture.mat', 'autre/verre.mat']);
+  assert.deepStrictEqual(d.variantes.map(v => v.nom), ['default', 'uk']);
+  // attribut « visible » : 1 pour la variante default, 0 pour uk
+  assert.deepStrictEqual(d.variantes.map(v => v.visibles), [[true, true], [false, false]]);
+});
+
+test('pmd : version inconnue refusée', () => {
+  const b = fauxPmd(); b.writeUInt32LE(3, 0);
+  assert.throws(() => lirePmd(b, ''), /version 3/);
+});
+
+test('pmg : parties, pièces et UV du jeu demandé', () => {
+  const g = lirePmg(fauxPmg());
+  assert.deepStrictEqual(g.parties.map(p => [p.nom, p.premier, p.nombre]), [['eu', 0, 1], ['uk', 1, 1]]);
+  assert.strictEqual(g.pieces[0].masque, 0xfffff010);
+  assert.deepStrictEqual(trianglesUv(g, g.pieces[1], 1), [[[0.5, 0], [1, 0], [0.5, 0.5]]]);
+  assert.deepStrictEqual(trianglesUv(g, g.pieces[0], 0)[0][0], [9, 9]);
+  assert.deepStrictEqual(trianglesUv(g, g.pieces[0], 5), []);
+});
+
+test('pmg : autre version refusée', () => {
+  const b = fauxPmg(); b[0] = 0x13;
+  assert.throws(() => lirePmg(b), /0x13/);
+});
+
+test('sii : blocs, tableaux, include et commentaires', () => {
+  const fichiers = {
+    'def/a.sii': 'SiiNunit\n{\naccessory_cabin_data : l2h2.volvo.fh.cabin\n{\n@include "b.sui"\n\tmodel: "/vehicle/c.pmd" # commentaire\n\tsuitable_for[]: "x.cabin"\n\tsuitable_for[]: "y.cabin"\n}\n}\n',
+    'def/b.sui': '\tname: "@@cabin_gt@@"\n\tvariant: default\n',
+  };
+  const [b] = lireSii(p => (fichiers[p] ? Buffer.from(fichiers[p]) : null), 'def/a.sii');
+  assert.strictEqual(b.classe, 'accessory_cabin_data');
+  assert.strictEqual(b.nom, 'l2h2.volvo.fh.cabin');
+  assert.deepStrictEqual(b.champs, { name: '@@cabin_gt@@', variant: 'default', model: '/vehicle/c.pmd', suitable_for: ['x.cabin', 'y.cabin'] });
+});
+
+test('sii : fichier absent ou binaire ignoré', () => {
+  assert.deepStrictEqual(lireSii(() => null, 'x.sii'), []);
+  assert.deepStrictEqual(lireSii(() => Buffer.from([0x53, 0x63, 0x73, 0x43, 0, 1]), 'x.sii'), []);
+});
+
+test('dessin : voile dans le triangle, trait sur les arêtes', () => {
+  const t = toile(16);
+  const tri = [[[0, 0], [1, 0], [0, 1]]];
+  remplir(t, tri, [10, 10, 10, 13]); tracer(t, tri, [0, 0, 0, 255]);
+  const a = (x, y) => t.px[(y * 16 + x) * 4 + 3];
+  assert.strictEqual(a(3, 3), 13);   // intérieur
+  assert.strictEqual(a(15, 15), 0);  // dehors
+  assert.strictEqual(a(0, 5), 255);  // arête
+});
+
+test('png : en-tête et données décompressables', () => {
+  const f = png(2, 1, Buffer.from([255, 0, 0, 255, 0, 0, 0, 0]));
+  assert.strictEqual(f.toString('latin1', 1, 4), 'PNG');
+  const debut = f.indexOf('IDAT') + 4, long = f.readUInt32BE(debut - 8);
+  assert.deepStrictEqual([...zlib.inflateSync(f.subarray(debut, debut + long))], [0, 255, 0, 0, 255, 0, 0, 0, 0]);
+});
+
+test('noms de fichiers sûrs (données du jeu ou d\'un mod)', () => {
+  const { nomFichier } = require('./gabarits.js');
+  assert.strictEqual(nomFichier(String.raw`x\..\..\Windows\evil`), 'x-..-..-Windows-evil');
+  assert.strictEqual(nomFichier('a/../b'), 'a-..-b');
+  assert.strictEqual(nomFichier('..'), '_');
+  assert.strictEqual(nomFichier(' . '), '_');
+  assert.strictEqual(nomFichier('CON'), '_CON');
+  assert.strictEqual(nomFichier('nul.txt'), '_nul.txt');
+  assert.strictEqual(nomFichier('Globetrotter XL. '), 'Globetrotter XL');
+});
+
+test('sii : inclusion de soi-même bornée', () => {
+  const bombe = 'SiiNunit\n{\na : b\n{\n' + '@include "x.sui"\n'.repeat(10) + '}\n}\n';
+  const t0 = Date.now();
+  const r = lireSii(p => Buffer.from(p.endsWith('.sui') ? '@include "x.sui"\n'.repeat(10) : bombe), 'def/a.sii');
+  assert.strictEqual(r.length, 1);
+  assert.ok(Date.now() - t0 < 2000);
+});
+
+test('pmg malformé : indice de sommet hors limites et UV aberrants ignorés', () => {
+  const b = fauxPmg();
+  const g = lirePmg(b);
+  b.writeUInt16LE(7, g.pieces[0].triangles + 2); // sommet 7 alors qu'il y en a 3
+  assert.deepStrictEqual(trianglesUv(g, g.pieces[0], 1), []);
+  assert.deepStrictEqual(trianglesUv(g, { ...g.pieces[1], pas: 0 }, 1), []);
+  assert.deepStrictEqual(trianglesUv(g, g.pieces[1], -1), []);
+  const t = toile(64), t0 = Date.now();
+  tracer(t, [[[0, 0], [1e9, 0], [0, Infinity]]], [0, 0, 0, 255]);
+  remplir(t, [[[0, 0], [1e9, 0], [0, 1]]], [0, 0, 0, 255]);
+  assert.ok(Date.now() - t0 < 1000);
+});

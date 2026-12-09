@@ -7,7 +7,7 @@
   "repository": "https://github.com/charlesantoine972-bit/truck-and-coach-hub",
   "license": "UNLICENSED",
   "scripts": {
-    "test": "node --test tests/modes.test.js tests/pages.test.js tests/parametres-locaux.test.js tests/liens.test.js tests/tableau.test.js",
+    "test": "node --test tests/modes.test.js tests/pages.test.js tests/parametres-locaux.test.js tests/liens.test.js tests/tableau.test.js tch-livree/essais.test.js",
     "simulateur": "node tools/simulateur.js",
     "diamond": "cd diamond && npm run dev",
     "build": "cd diamond && npm run build"

@@ -1,0 +1,252 @@
+#!/usr/bin/env node
+'use strict';
+// TCH Livrée — templates de livrée tirés de l'installation du joueur (ETS2 / ATS).
+// Lecture seule des archives du jeu ; écrit seulement des PNG sous le dossier de sortie demandé.
+//
+//   node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule volvo.fh_2024] [--taille 4096] [--langue fr_fr]
+//
+// Pour chaque véhicule (camions, cars, remorques à soi) :
+//  - un PNG par cabine (ou caisse / châssis de remorque) : pièces peintes en noir,
+//    accessoires qui partagent sa texture de peinture en bleu ;
+//  - un PNG par accessoire qui a sa propre texture de peinture (dossier « Accessoires »).
+// Codes de sortie : 0 = au moins un template écrit, 1 = rien écrit ou erreurs, 2 = mauvais arguments.
+const fs = require('fs');
+const path = require('path');
+const { openArchive } = require('../tch-map/lecteur/archive.js');
+const { lirePmd, lirePmg, trianglesUv } = require('./modele.js');
+const { lireSii } = require('./sii.js');
+const { png } = require('./png.js');
+const { toile, remplir, tracer } = require('./dessin.js');
+
+const VOILE = [10, 10, 10, 13];
+const TRAIT = [0, 0, 0, 255];
+const TRAIT_ACCESSOIRE = [30, 100, 220, 255];
+const CATEGORIES = [['truck', 'Camions'], ['bus', 'Cars'], ['trailer_owned', 'Remorques']];
+const PRINCIPAUX = ['cabin', 'body', 'chassis'];
+const OPTIONS = new Set(['vehicule', 'taille', 'langue']);
+const PROFONDEUR_MAX = 6;
+
+/** Valeur SII en liste (un champ peut être écrit seul ou en tableau). */
+const liste = x => (Array.isArray(x) ? x : x == null ? [] : [x]);
+/** Valeur SII en texte (un tableau inattendu donne son premier élément). */
+const texte = x => (Array.isArray(x) ? texte(x[0]) : x == null ? '' : String(x));
+/** Nom de dossier d'archive utilisable (ni vide, ni . / ..). */
+const sousDossier = d => d && d !== '.' && d !== '..' && !/[\\/]/.test(d);
+
+/** Archives du jeu, la dernière ouverte l'emporte (comme le jeu : les DLC après la base). */
+function ouvrirJeu(dossier) {
+  const noms = fs.readdirSync(dossier).filter(f => f.toLowerCase().endsWith('.scs'));
+  noms.sort((a, b) => (a.startsWith('dlc_') - b.startsWith('dlc_')) || a.localeCompare(b));
+  const archives = [];
+  for (const n of noms) { try { archives.push(openArchive(path.join(dossier, n))); } catch { /* archive illisible : ignorée */ } }
+  const essai = (f, defaut) => { try { return f(); } catch { return defaut; } };
+  return {
+    nombre: archives.length,
+    lire(p) { for (let i = archives.length - 1; i >= 0; i--) { const b = essai(() => archives[i].read(p), null); if (b) return b; } return null; },
+    lister(p) {
+      const dirs = new Set(), files = new Set();
+      for (const a of archives) { const l = essai(() => a.list(p), null); if (l) { l.dirs.forEach(d => dirs.add(d)); l.files.forEach(f => files.add(f)); } }
+      return { dirs: [...dirs].filter(sousDossier).sort(), files: [...files].filter(sousDossier).sort() };
+    },
+    fermer() { archives.forEach(a => a.close()); },
+  };
+}
+
+function traductions(jeu, langue) {
+  const t = new Map();
+  for (const f of jeu.lister(`locale/${langue}`).files) {
+    if (!/^local.*\.sii$/.test(f)) continue;
+    for (const b of lireSii(p => jeu.lire(p), `locale/${langue}/${f}`)) {
+      const k = liste(b.champs.key), v = liste(b.champs.val);
+      k.forEach((cle, i) => { if (v[i] !== undefined) t.set(cle, v[i]); });
+    }
+  }
+  return s => texte(s).replace(/@@([\w.]+)@@/g, (_, k) => t.get(k) ?? k);
+}
+
+const RESERVES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+/** Nom de fichier ou de dossier sûr sous Windows, tiré de données du jeu (ou d'un mod). */
+function nomFichier(s) {
+  let n = texte(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 120);
+  if (!n) n = '_';
+  if (RESERVES.test(n)) n = `_${n}`;
+  return n;
+}
+/** Nom court d'un modèle (« cab_121h4 »), sûr comme morceau de nom de fichier. */
+const nomModele = m => nomFichier(texte(m).split(/[\\/]/).pop().replace(/\.pmd$/i, ''));
+
+function creerLecteurModeles(jeu) {
+  const effets = new Map(), modeles = new Map();
+  const peint = mat => {
+    if (!mat) return false;
+    if (!effets.has(mat)) { const b = jeu.lire(mat); const m = b && b.toString('latin1').match(/(?:effect|material)\s*:\s*"([^"]+)"/); effets.set(mat, !!(m && /truckpaint/.test(m[1]))); }
+    return effets.get(mat);
+  };
+  // Le masque de la pièce donne, par emplacement de texture (4 bits chacun), le jeu d'UV utilisé.
+  // La peinture de livrée suit l'emplacement 1 (vérifié sur cabines, cars et accessoires d'ETS2 1.62).
+  const jeuUvPeinture = p => { const k = (p.masque >>> 4) & 0xf; return k < p.nbUv ? k : Math.min(1, p.nbUv - 1); };
+  /** Triangles UV de peinture d'un modèle (.pmd), pour une variante (toutes finitions confondues). */
+  return (pmd, variante) => {
+    pmd = texte(pmd).replace(/^\//, '');
+    const cle = `${pmd}|${texte(variante)}`;
+    if (modeles.has(cle)) return modeles.get(cle);
+    const tris = [];
+    try {
+      const bd = jeu.lire(pmd), bg = jeu.lire(pmd.replace(/\.pmd$/, '.pmg'));
+      if (bd && bg) {
+        const d = lirePmd(bd, path.posix.dirname(pmd)), g = lirePmg(bg);
+        // Une pièce compte si elle est peinte dans au moins une finition (look) : le look porté
+        // dépend du camion choisi par le joueur (ex. déflecteurs d'angle peints seulement en finition « gt »).
+        const v = d.variantes.find(x => x.nom === texte(variante)) || d.variantes[0];
+        const visibles = new Set();
+        g.parties.forEach((p, i) => {
+          if (v && v.visibles[i] === false) return;
+          const fin = Math.min(g.pieces.length, p.premier + p.nombre);
+          for (let k = Math.max(0, p.premier); k < fin; k++) visibles.add(k);
+        });
+        g.pieces.forEach((p, i) => {
+          if (!visibles.has(i) || !d.looks.some(l => peint(l.materiaux[p.materiau]))) return;
+          for (const t of trianglesUv(g, p, jeuUvPeinture(p))) tris.push(t);
+        });
+      }
+    } catch (e) { console.warn(`  modèle illisible ${pmd} : ${e.message}`); }
+    modeles.set(cle, tris);
+    return tris;
+  };
+}
+
+function blocs(jeu, dossier) {
+  const out = [];
+  for (const f of jeu.lister(dossier).files) if (f.endsWith('.sii')) out.push(...lireSii(p => jeu.lire(p), `${dossier}/${f}`));
+  return out;
+}
+
+function enregistrer(racine, fichier, taille, couches) {
+  // Garde-fou : jamais d'écriture hors du dossier de sortie, quels que soient les noms lus dans le jeu.
+  const cible = path.resolve(fichier);
+  if (!cible.startsWith(path.resolve(racine) + path.sep)) throw new Error(`chemin refusé : ${fichier}`);
+  const t = toile(taille);
+  // Voile sous la pièce principale seulement (dernière couche) : les accessoires superposés n'ajoutent que des traits.
+  remplir(t, couches[couches.length - 1][0], VOILE);
+  for (const [tris, trait] of couches) tracer(t, tris, trait);
+  fs.mkdirSync(path.dirname(cible), { recursive: true });
+  fs.writeFileSync(cible, png(taille, taille, t.px));
+}
+
+function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris) {
+  const base = `def/vehicle/${cat}/${id}`;
+  const data = blocs(jeu, base)[0];
+  let nomVehicule = nomFichier(tr(liste(data && data.champs.info).slice(0, 2).join(' ')) || id);
+  // Deux véhicules du même nom (ex. iveco.hiway et iveco.stralis) : on ajoute l'identifiant.
+  if (nomsPris.has(`${sortie}|${nomVehicule}`)) nomVehicule = nomFichier(`${nomVehicule} (${id})`);
+  nomsPris.add(`${sortie}|${nomVehicule}`);
+  const dossier = path.join(sortie, nomVehicule);
+
+  // Accessoires qui ont leur propre texture de peinture : listés par les livrées (acc_list).
+  const propres = new Set();
+  const vus = new Set();
+  const parcourir = (p, profondeur) => {
+    if (profondeur > PROFONDEUR_MAX || vus.has(p)) return;
+    vus.add(p);
+    for (const b of blocs(jeu, p)) liste(b.champs.acc_list).forEach(a => propres.add(texte(a)));
+    jeu.lister(p).dirs.forEach(d => parcourir(`${p}/${d}`, profondeur + 1));
+  };
+  parcourir(`${base}/paint_job`, 0);
+
+  const accessoires = [];
+  for (const type of jeu.lister(`${base}/accessory`).dirs) {
+    for (const b of blocs(jeu, `${base}/accessory/${type}`)) {
+      if (!b.classe.startsWith('accessory_')) continue;
+      const modele = texte(b.champs.exterior_model || b.champs.model);
+      if (!/\.pmd$/.test(modele)) continue;
+      const court = `${type}.${b.nom.split('.')[0]}`;
+      accessoires.push({ type, court, nom: tr(b.champs.name || court), modele, variante: texte(b.champs.variant), pour: liste(b.champs.suitable_for).map(texte), propre: propres.has(court) });
+    }
+  }
+
+  let n = 0;
+  const faits = new Set();
+  for (const sorte of PRINCIPAUX) {
+    // Plusieurs fiches peuvent utiliser le même modèle (ex. cabine 4x2 et 8x4) : un seul template,
+    // avec les accessoires prévus pour l'une ou l'autre.
+    const groupes = new Map();
+    for (const b of blocs(jeu, `${base}/${sorte}`)) {
+      if (!b.classe.startsWith('accessory_')) continue; // ni animations (portes de car), ni arrimages
+      const modele = texte(b.champs.detail_model || b.champs.model);
+      if (!/\.pmd$/.test(modele)) continue;
+      const variante = texte(b.champs.variant);
+      const cle = `${modele}|${variante}`;
+      if (!groupes.has(cle)) groupes.set(cle, { modele, variante, nom: tr(b.champs.name || b.nom), fiches: new Set() });
+      groupes.get(cle).fiches.add(b.nom);
+    }
+    const suffixe = `.${sorte}`;
+    for (const gr of groupes.values()) {
+      const tris = modeles(gr.modele, gr.variante);
+      if (!tris.length) continue;
+      // Accessoires peints avec la texture de cette pièce : pas de texture propre, pas réservés à une livrée,
+      // et soit prévus pour elle, soit sans restriction sur ce type de pièce.
+      const partages = accessoires.filter(a => !a.propre && !a.pour.some(s => s.endsWith('.paint_job'))
+        && (!a.pour.some(s => s.endsWith(suffixe)) || a.pour.some(s => gr.fiches.has(s))))
+        .flatMap(a => modeles(a.modele, a.variante));
+      // La variante apparaît dans le nom quand ce n'est pas celle par défaut (ex. silo avec ou sans crochet).
+      const variante = gr.variante && gr.variante !== 'default' ? `, ${gr.variante}` : '';
+      const fichier = path.join(dossier, nomFichier(`${nomFichier(gr.nom)} (${nomModele(gr.modele)}${variante})`) + '.png');
+      if (faits.has(fichier)) continue;
+      faits.add(fichier);
+      enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]]);
+      n++;
+    }
+  }
+  for (const a of accessoires.filter(x => x.propre)) {
+    const tris = modeles(a.modele, a.variante);
+    if (!tris.length) continue;
+    const fichier = path.join(dossier, 'Accessoires', nomFichier(`${a.type} - ${a.nom} (${nomModele(a.modele)})`) + '.png');
+    if (faits.has(fichier)) continue;
+    faits.add(fichier);
+    enregistrer(racine, fichier, taille, [[tris, TRAIT]]);
+    n++;
+  }
+  return { nom: nomVehicule, n };
+}
+
+const USAGE = 'usage : node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule id] [--taille 256-8192] [--langue fr_fr]';
+
+function principal(argv) {
+  const args = argv.slice(2), opt = {}, pos = [];
+  for (let i = 0; i < args.length; i++) {
+    if (!args[i].startsWith('--')) { pos.push(args[i]); continue; }
+    const cle = args[i].slice(2), val = args[i + 1];
+    if (!OPTIONS.has(cle) || val === undefined || val.startsWith('--')) { console.error(`option invalide : ${args[i]}\n${USAGE}`); return 2; }
+    opt[cle] = val; i++;
+  }
+  if (pos.length !== 2) { console.error(USAGE); return 2; }
+  if ((opt.vehicule && !/^[a-z0-9_.]+$/.test(opt.vehicule)) || (opt.langue && !/^[a-z]{2}_[a-z]{2}$/.test(opt.langue))) { console.error(`valeur refusée\n${USAGE}`); return 2; }
+  const [dossierJeu, sortie] = pos;
+  const taille = Math.min(8192, Math.max(256, parseInt(opt.taille || '4096', 10) || 4096));
+  let jeu;
+  try { jeu = ouvrirJeu(dossierJeu); } catch (e) { console.error(`dossier du jeu illisible : ${dossierJeu} (${e.code || e.message})`); return 1; }
+  if (!jeu.nombre) { console.error(`aucune archive .scs dans ${dossierJeu}`); return 1; }
+  let total = 0, erreurs = 0, trouve = !opt.vehicule;
+  try {
+    const tr = traductions(jeu, opt.langue || 'fr_fr');
+    const modeles = creerLecteurModeles(jeu);
+    const nomsPris = new Set();
+    for (const [cat, libelle] of CATEGORIES) {
+      for (const id of jeu.lister(`def/vehicle/${cat}`).dirs) {
+        if (opt.vehicule && id !== opt.vehicule) continue;
+        trouve = true;
+        try {
+          const r = vehicule(jeu, tr, modeles, cat, id, sortie, path.join(sortie, libelle), taille, nomsPris);
+          if (r.n) console.log(`${libelle} / ${r.nom} : ${r.n} template(s)`);
+          total += r.n;
+        } catch (e) { erreurs++; console.warn(`${libelle} / ${id} : erreur, véhicule passé (${e.message})`); }
+      }
+    }
+  } finally { jeu.fermer(); }
+  if (!trouve) { console.error(`véhicule inconnu : ${opt.vehicule}`); return 1; }
+  console.log(`${total} template(s) écrits dans ${sortie}${erreurs ? `, ${erreurs} véhicule(s) en erreur` : ''}`);
+  return total && !erreurs ? 0 : 1;
+}
+
+if (require.main === module) process.exitCode = principal(process.argv);
+module.exports = { ouvrirJeu, traductions, nomFichier, principal };
