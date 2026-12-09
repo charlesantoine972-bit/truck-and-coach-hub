@@ -26,7 +26,12 @@ const ZONES = ['match', ['get', 'c'],
 // Routes en gris comme dans le jeu (autoroutes plus claires) : seule ta trace est en couleur
 const ROUTES = ['match', ['get', 'r'], 'freeway', '#9a9da2', 'divided', '#83878c', 'local', '#6d7176', 'no_vehicles', '#45474b', '#6d7176'];
 const ROUTES_BORD = ['match', ['get', 'r'], 'freeway', '#2d3034', '#24272b'];
-const LARGEUR = ['interpolate', ['exponential', 1.5], ['zoom'], 3, ['match', ['get', 'r'], 'freeway', 0.6, 0.35], 6, ['match', ['get', 'r'], 'freeway', 1.2, 0.7], 9, 2.4, 12, 7, 14, 22];
+const largeur = (k) => ['interpolate', ['exponential', 1.5], ['zoom'], 3, ['match', ['get', 'r'], 'freeway', 0.6 * k, 0.35 * k], 6, ['match', ['get', 'r'], 'freeway', 1.2 * k, 0.7 * k], 9, 2.4 * k, 12, 7 * k, 14, 22 * k];
+const LARGEUR = largeur(1);
+// Routes à deux chaussées (autoroutes…) : un seul trait plus épais sur l'axe du jeu aux zooms éloignés, comme la carte
+// du jeu ; les deux chaussées à partir de ce zoom (à l'échelle de la carte, elles sont à ~100-150 m de l'axe).
+const ZOOM_CHAUSSEES = 11;
+const SIMPLE = ['all', ['==', ['get', 't'], 'r'], ['!', ['has', 'x']]], AXE = ['==', ['get', 'x'], 1], CHAUSSEE = ['==', ['get', 'x'], 2];
 
 // Sans WebGL (pilote graphique trop ancien ou désactivé), la carte ne peut pas se dessiner : on le dit au lieu
 // d'afficher un fond vide.
@@ -69,9 +74,9 @@ map.on('dragstart', () => { S.follow = false; });
 map.on('zoom', () => syncCityLabels());
 
 // ---------- Carte du jeu (tuiles extraites des fichiers du jeu) ----------
-const COUCHES = ['jeu-terre', 'jeu-zones', 'jeu-carrefours', 'jeu-routes-bord', 'jeu-routes', 'jeu-ferries'];
+const COUCHES = ['jeu-terre', 'jeu-zones', 'jeu-carrefours', 'jeu-routes-bord', 'jeu-axes-bord', 'jeu-chaussees-bord', 'jeu-routes', 'jeu-axes', 'jeu-chaussees', 'jeu-ferries'];
 // Fond « monde » (terres réelles non recalées) : seulement tant que la carte du jeu n'est pas prête.
-// Ensuite, fond uni + terres du jeu (côtes recalées sur le jeu et tout son contenu) : pas de doublon ni de route dans l'eau.
+// Ensuite, fond uni + terres du jeu (silhouette de son contenu et ses vides fermés) : pas de doublon ni de route dans l'eau.
 const fondMonde = (visible) => { for (const id of ['terres', 'frontieres']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none'); };
 function retirerJeu() {
   for (const id of COUCHES) if (map.getLayer(id)) map.removeLayer(id);
@@ -98,12 +103,24 @@ async function chargerJeu(game) {
   const base = new URL(`data/${game}/tuiles/`, location.href).href;
   map.addSource('jeu', { type: 'vector', tiles: [`${base}{z}/{x}/{y}.pbf?v=${encodeURIComponent(info.date)}`], minzoom: info.zmin || 4, maxzoom: info.zmax || 10 });
   const avant = 'trace-halo';
-  // Terres du jeu : côtes réelles recalées + tout ce que le jeu contient (aucune route dans l'eau)
+  // Terres du jeu : silhouette de tout ce que le jeu contient et ses vides fermés (aucune route dans l'eau)
   map.addLayer({ id: 'jeu-terre', type: 'fill', source: 'jeu', 'source-layer': 'jeu', filter: ['==', ['get', 't'], 'l'], paint: { 'fill-color': css('--land'), 'fill-antialias': false } }, avant);
   map.addLayer({ id: 'jeu-zones', type: 'fill', source: 'jeu', 'source-layer': 'jeu', filter: ['==', ['get', 't'], 'a'], layout: { 'fill-sort-key': ['get', 'z'] }, paint: { 'fill-color': ZONES } }, avant);
   map.addLayer({ id: 'jeu-carrefours', type: 'fill', source: 'jeu', 'source-layer': 'jeu', filter: ['==', ['get', 't'], 'p'], layout: { 'fill-sort-key': ['get', 'z'] }, paint: { 'fill-color': ZONES } }, avant);
-  map.addLayer({ id: 'jeu-routes-bord', type: 'line', source: 'jeu', 'source-layer': 'jeu', minzoom: 7, filter: ['==', ['get', 't'], 'r'], layout: { 'line-cap': 'round', 'line-join': 'bevel' }, paint: { 'line-color': ROUTES_BORD, 'line-gap-width': LARGEUR, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 12, 1.5] } }, avant);
-  map.addLayer({ id: 'jeu-routes', type: 'line', source: 'jeu', 'source-layer': 'jeu', filter: ['==', ['get', 't'], 'r'], layout: { 'line-cap': 'round', 'line-join': 'bevel', 'line-sort-key': ['match', ['get', 'r'], 'freeway', 2, 'divided', 1, 0] }, paint: { 'line-color': ROUTES, 'line-width': LARGEUR } }, avant);
+  const BORD = ['interpolate', ['linear'], ['zoom'], 7, 0.5, 12, 1.5];
+  const TRI = ['match', ['get', 'r'], 'freeway', 2, 'divided', 1, 0];
+  const routes = (id, filter, largeurs, zooms) => {
+    map.addLayer({ id: id + '-bord', type: 'line', source: 'jeu', 'source-layer': 'jeu', minzoom: Math.max(7, zooms.minzoom || 0), ...(zooms.maxzoom ? { maxzoom: zooms.maxzoom } : {}), filter, layout: { 'line-cap': 'round', 'line-join': 'bevel' }, paint: { 'line-color': ROUTES_BORD, 'line-gap-width': largeurs, 'line-width': BORD } }, avant);
+  };
+  const traits = (id, filter, largeurs, zooms) => {
+    map.addLayer({ id, type: 'line', source: 'jeu', 'source-layer': 'jeu', ...zooms, filter, layout: { 'line-cap': 'round', 'line-join': 'bevel', 'line-sort-key': TRI }, paint: { 'line-color': ROUTES, 'line-width': largeurs } }, avant);
+  };
+  routes('jeu-routes', SIMPLE, LARGEUR, {});
+  routes('jeu-axes', AXE, largeur(1.6), { maxzoom: ZOOM_CHAUSSEES });
+  routes('jeu-chaussees', CHAUSSEE, LARGEUR, { minzoom: ZOOM_CHAUSSEES });
+  traits('jeu-routes', SIMPLE, LARGEUR, {});
+  traits('jeu-axes', AXE, largeur(1.6), { maxzoom: ZOOM_CHAUSSEES });
+  traits('jeu-chaussees', CHAUSSEE, LARGEUR, { minzoom: ZOOM_CHAUSSEES });
   map.addLayer({ id: 'jeu-ferries', type: 'line', source: 'jeu', 'source-layer': 'jeu', filter: ['in', ['get', 't'], ['literal', ['f', 'tr']]], paint: { 'line-color': ['match', ['get', 't'], 'f', '#6c90ff99', '#8888'], 'line-width': 1.2, 'line-dasharray': [3, 3] } }, avant);
   try {
     const r = await fetch(`data/${game}/villes.json?v=${encodeURIComponent(info.date)}`, { cache: 'no-store' });

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Doit suivre `FORMAT` de tch-map/outils/extraction/tuiles.ts.
-pub const CARTE_FORMAT: u64 = 4;
+pub const CARTE_FORMAT: u64 = 5;
 
 /// Rappel de progression : reçoit `{game, etape, s, mo, fait, total, auto, version, message?}`.
 pub type Progression = Arc<dyn Fn(Value) + Send + Sync>;

@@ -7,7 +7,10 @@
 //   - langue des noms au choix (TCH_LANGUE, par défaut fr_fr) ;
 //   - archives « dossier » acceptées (essais) ;
 //   - lecture des secteurs en parallèle (ouvriers.ts), données passées en mémoire à la conversion ;
-//   - borne nord du Royaume-Uni élargie (nord de l'Écosse) dans la projection.
+//   - borne nord du Royaume-Uni élargie (nord de l'Écosse) dans la projection ;
+//   - routes à deux chaussées : les deux chaussées marquées (`chaussee`), et l'axe du jeu (ligne du milieu, en
+//     coordonnées du jeu) gardé à part dans `globalThis.__tchAxes` (un seul trait aux zooms éloignés) ; une chaussée
+//     ne s'assemble qu'avec une autre chaussée (`arePropsConnectable`).
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,6 +49,19 @@ await esbuild.build({
       s = remplacer(s, "if (ppd.mapPoints.some(p => p.type === 'polygon')) {", 'if (false) {', 'pmg prefabs');
       s = remplacer(s, 'if (!isProbablyBuildingModel) {', 'if (true) {', 'pmg bâtiments');
       return { contents: s, loader: 'ts', resolveDir: GF };
+    });
+    b.onLoad({ filter: /generator[\\/]geo-json[\\/]map\.ts$/ }, async (a) => {
+      let s = fs.readFileSync(a.path, 'utf8');
+      // Axe du jeu des routes à deux chaussées, gardé à part (pas dans l'assemblage des routes de TruckSim Maps)
+      s = remplacer(s, '  // dual carriageway; split the road.\n',
+        '  // dual carriageway; split the road.\n  (globalThis as any).__tchAxes?.push({ points, properties });\n', 'axe des chaussées');
+      s = remplacer(s, '        leftLanes: 0,\n        //offset,', '        leftLanes: 0,\n        chaussee: true,\n        //offset,', 'chaussée a');
+      s = remplacer(s, '        rightLanes: 0,\n        //offset,', '        rightLanes: 0,\n        chaussee: true,\n        //offset,', 'chaussée b');
+      // Une chaussée ne s'assemble qu'avec une autre chaussée (sinon `chaussee` passerait à une autoroute à sens
+      // unique, cachée aux zooms éloignés, ou se perdrait et doublerait l'axe)
+      s = remplacer(s, '  if (a.dlcGuard !== b.dlcGuard) {\n    return false;\n  }\n',
+        '  if (a.dlcGuard !== b.dlcGuard) {\n    return false;\n  }\n  if (!!(a as any).chaussee !== !!(b as any).chaussee) {\n    return false;\n  }\n', 'chaussées assemblées entre elles');
+      return { contents: s, loader: 'ts', resolveDir: path.dirname(a.path) };
     });
     b.onLoad({ filter: /populated-places\.ts$/ }, async (a) => {
       let s = fs.readFileSync(a.path, 'utf8');

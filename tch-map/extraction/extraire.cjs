@@ -50205,6 +50205,7 @@ function roadToFeature(road, roadLook, nodes, _dividerFeatures) {
       }
     ];
   }
+  globalThis.__tchAxes?.push({ points, properties });
   const halfOffset = offset / 2 + // N.B.: there are road looks out there with asymmetric lane counts.
   // split the difference for now.
   // TODO do asymmetric offsets, but gotta verify offsets.
@@ -50219,7 +50220,8 @@ function roadToFeature(road, roadLook, nodes, _dividerFeatures) {
     {
       ...lineString(aLine.geometry.coordinates, {
         ...properties,
-        leftLanes: 0
+        leftLanes: 0,
+        chaussee: true
         //offset,
       }),
       id: road.uid.toString(16)
@@ -50227,7 +50229,8 @@ function roadToFeature(road, roadLook, nodes, _dividerFeatures) {
     {
       ...lineString(bLine.geometry.coordinates, {
         ...properties,
-        rightLanes: 0
+        rightLanes: 0,
+        chaussee: true
         //offset,
       }),
       id: road.uid.toString(16)
@@ -50249,6 +50252,9 @@ function roadLookToProperties(look, hidden, secret) {
 }
 function arePropsConnectable(a2, b2) {
   if (a2.dlcGuard !== b2.dlcGuard) {
+    return false;
+  }
+  if (!!a2.chaussee !== !!b2.chaussee) {
     return false;
   }
   if (a2.secret !== b2.secret) {
@@ -50406,7 +50412,7 @@ function terreDuJeu(features, opts = {}) {
     if (k2 >= W2) fn(k2 - W2);
     if (k2 < W2 * (H - 1)) fn(k2 + W2);
   };
-  if (limiteKm > 0) {
+  if (limiteKm > 0 && opts.horsJeu) {
     let n3 = 0;
     const reelle = (k2) => terreReelle[k2] === 1 && !terre[k2] && d2[k2] <= limite;
     for (let k2 = 0; k2 < d2.length; k2++) if (reelle(k2) && d2[k2] > proche) {
@@ -50609,7 +50615,7 @@ function terreDuJeu(features, opts = {}) {
 // tuiles.ts
 var ZMIN = 2;
 var ZMAX = 10;
-var FORMAT = 4;
+var FORMAT = 5;
 function gardesVisibles(map, fichiersScs) {
   const src2 = map === "usa" ? AtsScsSourceToDlcGuard : Ets2ScsSourceToDlcGuard;
   const gardes = map === "usa" ? AtsDlcGuards : Ets2DlcGuards;
@@ -50638,7 +50644,7 @@ function ecrireCarte(gj, outDir2, gardes, fond = []) {
       case "road":
         if (p.hidden || p.roadType === "train" || p.roadType === "tram") break;
         contenu.push(f3);
-        feats.push({ type: "Feature", geometry: f3.geometry, properties: { t: "r", r: p.roadType, s: p.secret ? 1 : 0 } });
+        feats.push({ type: "Feature", geometry: f3.geometry, properties: { t: "r", r: p.roadType, s: p.secret ? 1 : 0, ...p.axe ? { x: 1 } : p.chaussee ? { x: 2 } : {} } });
         break;
       case "ferry":
       case "train":
@@ -51917,9 +51923,21 @@ async function principal() {
       };
       let data = readMapData(source, map, { mapDataKeys: geoJsonMapDataKeys, includeHiddenRoadsAndPrefabs: false });
       for (const k2 of Object.keys(donnees)) delete donnees[k2];
+      const axes = [];
+      globalThis.__tchAxes = axes;
       const gj = convertToMapGeoJson(data, { includeDebug: false, skipCoalescing: false });
+      globalThis.__tchAxes = void 0;
       etape("fond");
       const proj = map === "usa" ? fromAtsCoordsToWgs84 : fromEts2CoordsToWgs84;
+      for (const a2 of axes) {
+        const p = a2.properties;
+        gj.features.push({
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: a2.points.map((q2) => proj([q2[0], q2[1]])) },
+          properties: { type: "road", roadType: p.roadType, hidden: p.hidden, secret: p.secret, dlcGuard: p.dlcGuard, axe: true }
+        });
+      }
+      axes.length = 0;
       const villes = [...data.cities.values()].map((c3) => ({ token: c3.token, name: c3.name, nameLocalized: c3.nameLocalized, ll: proj([c3.x, c3.y]) }));
       data = null;
       let fond = [], reperes = 0;

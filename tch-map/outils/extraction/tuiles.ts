@@ -8,7 +8,9 @@ import { Ets2DlcGuards, Ets2ScsSourceToDlcGuard, AtsDlcGuards, AtsScsSourceToDlc
 
 // Tuiles dès le zoom 2 : la carte reste visible quand on dézoome (FORMAT : à changer si le contenu des tuiles change)
 const ZMIN = 2, ZMAX = 10;
-export const FORMAT = 4; // = CARTE_FORMAT dans main.js de l'appli hôte
+// = CARTE_FORMAT de l'appli hôte (Diamond : diamond/fonctionnalites/carte/src/jeu.rs).
+// 5 (9 décembre 2026) : fond tiré du jeu seulement ; routes à deux chaussées avec leur axe (propriété `x`).
+export const FORMAT = 5;
 
 // Variantes de carte visibles : celles dont toutes les DLC requises sont installées.
 export function gardesVisibles(map: 'usa' | 'europe', fichiersScs: string[]): Set<number> {
@@ -40,7 +42,8 @@ export function ecrireCarte(gj: any, outDir: string, gardes: Set<number>, fond: 
       case 'road':
         if (p.hidden || p.roadType === 'train' || p.roadType === 'tram') break;
         contenu.push(f);
-        feats.push({ type: 'Feature', geometry: f.geometry, properties: { t: 'r', r: p.roadType, s: p.secret ? 1 : 0 } });
+        // x : 1 = axe du jeu d'une route à deux chaussées (zooms éloignés), 2 = l'une de ses deux chaussées (zooms proches)
+        feats.push({ type: 'Feature', geometry: f.geometry, properties: { t: 'r', r: p.roadType, s: p.secret ? 1 : 0, ...(p.axe ? { x: 1 } : p.chaussee ? { x: 2 } : {}) } });
         break;
       case 'ferry':
       case 'train':
@@ -52,7 +55,8 @@ export function ecrireCarte(gj: any, outDir: string, gardes: Set<number>, fond: 
         break;
     }
   }
-  // Terres : silhouette du contenu du jeu (trait de côte), terres réelles seulement au-delà des frontières et dans les vides fermés
+  // Terres : silhouette du contenu du jeu (trait de côte) et ses vides fermés ; les terres réelles ne sont plus
+  // dessinées (elles décident seulement si un vide fermé est de la terre ou de l'eau)
   feats.unshift(...terreDuJeu(contenu, { fond }));
   contenu.length = 0;
   gj.features = []; // libère le GeoJSON complet : seules les entités gardées restent

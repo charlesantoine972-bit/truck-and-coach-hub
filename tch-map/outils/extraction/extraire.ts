@@ -48,10 +48,21 @@ try {
     };
     let data: any = readMapData(source as any, map, { mapDataKeys: geoJsonMapDataKeys, includeHiddenRoadsAndPrefabs: false } as any);
     for (const k of Object.keys(donnees)) delete donnees[k];
+    // Axes du jeu des routes à deux chaussées (remplis pendant la conversion, voir build.mjs)
+    const axes: { points: number[][]; properties: any }[] = [];
+    (globalThis as any).__tchAxes = axes;
     const gj = convertToMapGeoJson(data, { includeDebug: false, skipCoalescing: false });
+    (globalThis as any).__tchAxes = undefined;
     // Fond recalé sur le jeu (côtes et frontières réelles déformées pour passer par les villes du jeu)
     etape('fond');
     const proj = map === 'usa' ? fromAtsCoordsToWgs84 : fromEts2CoordsToWgs84;
+    // Autoroutes : l'axe du jeu, en longitude / latitude, ajouté à la carte (un seul trait aux zooms éloignés)
+    for (const a of axes) {
+      const p = a.properties;
+      gj.features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: a.points.map(q => proj([q[0], q[1]]) as number[]) },
+        properties: { type: 'road', roadType: p.roadType, hidden: p.hidden, secret: p.secret, dlcGuard: p.dlcGuard, axe: true } });
+    }
+    axes.length = 0;
     const villes = [...(data.cities as Map<string, any>).values()].map((c: any) => ({ token: c.token, name: c.name, nameLocalized: c.nameLocalized, ll: proj([c.x, c.y]) as [number, number] }));
     data = null;
     // 1) Côtes réelles recalées sur TON jeu (toutes tes DLC, ETS2 comme ATS) ; 2) à défaut, fond fourni avec TCH Map

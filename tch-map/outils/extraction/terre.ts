@@ -6,8 +6,9 @@
 
 type Pos = [number, number];
 
-// fond : terres réelles (déjà recalées sur la carte du jeu) : seulement au-delà des frontières du jeu et dans ses vides fermés.
-export function terreDuJeu(features: any[], opts: { cellKm?: number; rayonKm?: number; limiteKm?: number; procheKm?: number; fermetureKm?: number; fond?: any[] } = {}) {
+// fond : terres réelles (déjà recalées sur la carte du jeu) : elles décident seulement si un vide fermé du jeu est de la
+// terre ou de l'eau ; elles ne sont dessinées au-delà des frontières du jeu qu'avec `horsJeu` (désactivé par défaut).
+export function terreDuJeu(features: any[], opts: { cellKm?: number; rayonKm?: number; limiteKm?: number; procheKm?: number; fermetureKm?: number; fond?: any[]; horsJeu?: boolean } = {}) {
   const cellKm = opts.cellKm ?? 1.2, rayonKm = opts.rayonKm ?? 3.5;
   // Les terres réelles ne sont gardées qu'à moins de limiteKm du contenu du jeu : bords naturels, jamais de coupure droite
   const limiteKm = opts.fond && opts.fond.length ? (opts.limiteKm ?? 150) : 0;
@@ -85,7 +86,8 @@ export function terreDuJeu(features: any[], opts: { cellKm?: number; rayonKm?: n
   // Terre = silhouette du jeu (à moins de rayonKm de son contenu), qui donne seule le trait de côte : SCS a redessiné
   // l'Europe et les États-Unis, les vraies côtes ne tombent jamais exactement sous les routes du jeu.
   // Les terres réelles (recalées) ne servent qu'à deux choses, jamais au bord de la mer :
-  //  1) au-delà des frontières du jeu : terres réelles reliées à des terres réelles loin du jeu (> procheKm) ;
+  //  1) seulement avec `horsJeu` (plus utilisé depuis le 9 décembre 2026 : fond tiré du jeu seulement, à la demande
+  //     de Charles) : au-delà des frontières du jeu, terres réelles reliées à des terres réelles loin du jeu (> procheKm) ;
   //     un liseré de terre réelle mal recalé le long d'une côte, lui, ne touche que la mer : il est écarté ;
   //  2) les vides fermés à l'intérieur du jeu (montagnes, zones sans route) : remplis s'ils sont surtout des terres
   //     réelles ; sinon ce sont de vraies mers ou de vrais lacs (Baltique, lacs suédois…) et ils restent de l'eau.
@@ -103,7 +105,7 @@ export function terreDuJeu(features: any[], opts: { cellKm?: number; rayonKm?: n
     const i = k % W;
     if (i > 0) fn(k - 1); if (i < W - 1) fn(k + 1); if (k >= W) fn(k - W); if (k < W * (H - 1)) fn(k + W);
   };
-  if (limiteKm > 0) {
+  if (limiteKm > 0 && opts.horsJeu) {
     // 1) Terres réelles au-delà des frontières du jeu, depuis celles qui sont loin de tout contenu
     let n = 0;
     const reelle = (k: number) => terreReelle[k] === 1 && !terre[k] && d[k] <= limite;
