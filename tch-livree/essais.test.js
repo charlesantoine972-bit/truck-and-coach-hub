@@ -144,3 +144,15 @@ test('pmg malformé : indice de sommet hors limites et UV aberrants ignorés', (
   remplir(t, [[[0, 0], [1e9, 0], [0, 1]]], [0, 0, 0, 255]);
   assert.ok(Date.now() - t0 < 1000);
 });
+
+test('dessin : toile aux proportions de la texture (2:1 pour un car)', () => {
+  const t = toile(32, 16);
+  const tri = [[[0, 0], [1, 0], [0, 1]]];
+  remplir(t, tri, [10, 10, 10, 13]); tracer(t, tri, [0, 0, 0, 255]);
+  assert.strictEqual(t.px.length, 32 * 16 * 4);
+  const a = (x, y) => t.px[(y * 32 + x) * 4 + 3];
+  assert.strictEqual(a(31, 0), 255);  // coin haut droit : u = 1 sur toute la largeur
+  assert.strictEqual(a(0, 15), 255);  // coin bas gauche : v = 1 sur toute la hauteur
+  assert.strictEqual(a(20, 4), 13);   // intérieur
+  assert.strictEqual(a(30, 14), 0);   // dehors
+});

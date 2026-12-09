@@ -131,16 +131,25 @@ function blocs(jeu, dossier) {
   return out;
 }
 
-function enregistrer(racine, fichier, taille, couches) {
+/** Dimensions de la toile : le plus grand côté vaut `taille`, avec les proportions de la texture du jeu
+ *  (`format` = [largeur, hauteur] lu dans le nom du masque de livrée, ex. « size_4096x2048 » pour un car). */
+function dimensions(taille, format) {
+  if (!format) return [taille, taille];
+  const [w, h] = format;
+  return w >= h ? [taille, Math.max(1, Math.round(taille * h / w))] : [Math.max(1, Math.round(taille * w / h)), taille];
+}
+
+function enregistrer(racine, fichier, taille, couches, format) {
   // Garde-fou : jamais d'écriture hors du dossier de sortie, quels que soient les noms lus dans le jeu.
   const cible = path.resolve(fichier);
   if (!cible.startsWith(path.resolve(racine) + path.sep)) throw new Error(`chemin refusé : ${fichier}`);
-  const t = toile(taille);
+  const [largeur, hauteur] = dimensions(taille, format);
+  const t = toile(largeur, hauteur);
   // Voile sous la pièce principale seulement (dernière couche) : les accessoires superposés n'ajoutent que des traits.
   remplir(t, couches[couches.length - 1][0], VOILE);
   for (const [tris, trait] of couches) tracer(t, tris, trait);
   fs.mkdirSync(path.dirname(cible), { recursive: true });
-  fs.writeFileSync(cible, png(taille, taille, t.px));
+  fs.writeFileSync(cible, png(largeur, hauteur, t.px));
 }
 
 /** Pièces principales d'une sorte (cabin, body, chassis). Plusieurs fiches peuvent utiliser le même modèle
@@ -175,12 +184,19 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
   const dossier = path.join(sortie, nomVehicule);
 
   // Accessoires qui ont leur propre texture de peinture : listés par les livrées (acc_list).
-  const propres = new Set();
+  // Format des textures de peinture (largeur × hauteur), lu dans le nom des masques des livrées :
+  // par pièce principale (suitable_for d'une livrée) et par accessoire à texture propre (acc_list).
+  const propres = new Set(), formatPiece = new Map(), formatAcc = new Map();
+  const formatDe = b => { const m = texte(b.champs.paint_job_mask).match(/size_(\d+)x(\d+)/); return m ? [+m[1], +m[2]] : null; };
   const vus = new Set();
   const parcourir = (p, profondeur) => {
     if (profondeur > PROFONDEUR_MAX || vus.has(p)) return;
     vus.add(p);
-    for (const b of blocs(jeu, p)) liste(b.champs.acc_list).forEach(a => propres.add(texte(a)));
+    for (const b of blocs(jeu, p)) {
+      const fmt = formatDe(b);
+      liste(b.champs.acc_list).forEach(a => { propres.add(texte(a)); if (fmt && !formatAcc.has(texte(a))) formatAcc.set(texte(a), fmt); });
+      if (fmt && b.classe === 'accessory_paint_job_data') liste(b.champs.suitable_for).forEach(x => { if (!formatPiece.has(texte(x))) formatPiece.set(texte(x), fmt); });
+    }
     jeu.lister(p).dirs.forEach(d => parcourir(`${p}/${d}`, profondeur + 1));
   };
   parcourir(`${base}/paint_job`, 0);
@@ -217,7 +233,8 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       const fichier = path.join(dossier, nomFichier(`${nomFichier(gr.nom)} (${nomModele(gr.modele)}${variante})`) + '.png');
       if (faits.has(fichier)) continue;
       faits.add(fichier);
-      enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]]);
+      const format = [...gr.fiches].map(x => formatPiece.get(x)).find(Boolean);
+      enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]], format);
       ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier);
       n++;
     }
@@ -228,7 +245,7 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
     const fichier = path.join(dossier, 'Accessoires', nomFichier(`${a.type} - ${a.nom} (${nomModele(a.modele)})`) + '.png');
     if (faits.has(fichier)) continue;
     faits.add(fichier);
-    enregistrer(racine, fichier, taille, [[tris, TRAIT]]);
+    enregistrer(racine, fichier, taille, [[tris, TRAIT]], formatAcc.get(a.court));
     ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier);
     n++;
   }
