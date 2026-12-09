@@ -148,7 +148,6 @@ async function livreeExporter(tout){
 /* Branchement */
 (function livreeBrancher(){
   livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); };
-  livEl('livreeRetourModes').onclick = () => { go('modes'); livEl('livreeOuvrir').focus(); };
   livEl('livreeJeu').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-jeu]');
     if (!b || b.disabled || b.dataset.jeu === livree.jeu) return;
