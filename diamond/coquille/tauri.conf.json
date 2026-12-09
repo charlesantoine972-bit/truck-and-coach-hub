@@ -50,6 +50,7 @@
       "../../app/data/villes.js": "data/villes.js",
       "../../tch-map/": "tch-map/",
       "../../tch-mods/": "tch-mods/",
+      "../../tch-livree/": "tch-livree/",
       "../gpl/relais.cjs": "gpl/relais.cjs"
     }
   }

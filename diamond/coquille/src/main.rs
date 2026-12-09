@@ -10,7 +10,7 @@ mod hud;
 mod locaux;
 mod noyau;
 
-use commandes::{acces, atelier, carte, general, integrations, jeu, mise_a_jour, mods, parametres_locaux, vtc};
+use commandes::{acces, atelier, carte, general, integrations, jeu, livree, mise_a_jour, mods, parametres_locaux, vtc};
 use noyau::Noyau;
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -127,6 +127,7 @@ fn main() {
             atelier::atelier_regler_console, atelier::atelier_regler_convoi, atelier::atelier_modifier,
             atelier::atelier_copier_reglages, atelier::atelier_ouvrir_copies,
             carte::carte_info, carte::carte_historique, carte::carte_choisir, carte::carte_ancienne, carte::carte_cache, carte::carte_vider_cache, carte::tchmap_demarrer, carte::tchmap_visible, carte::tchmap_theme, carte::tchmap_statut, carte::tchmap_preparer, carte::tchmap_annuler, mods::mods_analyser, mods::mods_ouvrir,
+            livree::livree_vehicules, livree::livree_generer, livree::livree_apercu, livree::livree_exporter,
             parametres_locaux::locaux_preferences, parametres_locaux::locaux_preferences_ecrire, parametres_locaux::locaux_notifier,
             parametres_locaux::locaux_alerte_hud, parametres_locaux::locaux_stockage, parametres_locaux::locaux_nettoyer,
             parametres_locaux::locaux_ouvrir_dossier, parametres_locaux::locaux_exporter, parametres_locaux::locaux_importer,
@@ -143,6 +144,7 @@ fn main() {
             n.telemetrie.arreter();
             n.discord.disconnect();
             app.state::<carte::EtatCarte>().arreter();
+            tch_livree::fermer();
             mise_a_jour::installer_a_la_fermeture(app);
         }
     });

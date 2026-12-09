@@ -66,7 +66,7 @@ pub async fn version_verifier(app: AppHandle) -> Result<Value, String> {
 pub fn version_telecharger(m: State<MisesAJour>) -> bool { m.telecharger() }
 
 /// « Installer et fermer » : l'historique est enregistré et la carte arrêtée (ses programmes Node bloqueraient
-/// l'installateur ; elle se relance à la demande), puis l'installateur est lancé (silencieux, il relance Diamond à la
+/// l'installateur ; elle se relance à la demande) ainsi que les templates de l'Atelier livrée en cours, puis l'installateur est lancé (silencieux, il relance Diamond à la
 /// fin) ; SEULEMENT s'il a démarré, la télémétrie s'arrête (mission notée « interrompue ») et l'appli se ferme.
 /// Refusé (faux, raison dans le journal) pendant une analyse des mods (son Node bloquerait aussi l'installateur),
 /// pendant une autre installation, ou si l'installateur ne démarre pas (antivirus…) : l'appli continue alors.
@@ -86,9 +86,11 @@ pub async fn version_installer(app: AppHandle) -> bool {
         if refus_mods(&a) { return false; }   // une analyse a pu démarrer pendant l'attente
         a.state::<Noyau>().telemetrie.sauver_maintenant();
         a.state::<crate::commandes::carte::EtatCarte>().arreter();
+        tch_livree::fermer();   // templates de l'Atelier livrée : leur Node bloquerait aussi l'installateur
+        for _ in 0..20 { if !tch_livree::en_cours() { break } std::thread::sleep(Duration::from_millis(100)); }
         match std::process::Command::new(&programme).args(arguments).spawn() {
             Ok(_) => { DEJA_LANCEE.store(true, SeqCst); a.state::<Noyau>().telemetrie.arreter(); true }
-            Err(e) => { crate::locaux::journaliser(&a, "erreur", &format!("Installation de la mise à jour impossible : {e}")); false }
+            Err(e) => { tch_livree::rouvrir(); crate::locaux::journaliser(&a, "erreur", &format!("Installation de la mise à jour impossible : {e}")); false }
         }
     }).await.unwrap_or(false);
     INSTALLATION_EN_COURS.store(false, SeqCst);

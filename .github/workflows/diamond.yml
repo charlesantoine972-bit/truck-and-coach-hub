@@ -14,7 +14,7 @@ on:
   push:
     branches: [main]
     tags: ['v*-diamond.*', 'brouillon-v*-diamond.*']
-    paths: ['diamond/**', 'app/**', 'tch-map/**', 'tch-mods/**', 'resources/**', '.github/workflows/diamond.yml']
+    paths: ['diamond/**', 'app/**', 'tch-map/**', 'tch-mods/**', 'tch-livree/**', 'resources/**', '.github/workflows/diamond.yml']
   workflow_dispatch:
     inputs:
       publier:
@@ -130,7 +130,7 @@ jobs:
           $d = Join-Path $env:LOCALAPPDATA 'Truck and Coach Hub Diamond'
           "Dossier installé : $d"
           Get-ChildItem $d | ForEach-Object { "  $($_.Name)" }
-          foreach ($f in 'node.exe', 'gpl\relais.cjs', 'tch-map\server.js', 'tch-map\viewer\index.html', 'tch-map\extraction\extraire.cjs', 'tch-mods\analyse.js', 'data\villes.js') { "  $f : $(Test-Path (Join-Path $d $f))" }
+          foreach ($f in 'node.exe', 'gpl\relais.cjs', 'tch-map\server.js', 'tch-map\viewer\index.html', 'tch-map\extraction\extraire.cjs', 'tch-mods\analyse.js', 'tch-livree\gabarits.js', 'data\villes.js') { "  $f : $(Test-Path (Join-Path $d $f))" }
           $psi = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $d 'node.exe')
           $psi.Arguments = "`"$(Join-Path $d 'gpl\relais.cjs')`" `"$(Join-Path $d 'tch-map\server.js')`" `"$env:TEMP\tchmap-essai`""
           $psi.RedirectStandardOutput = $true; $psi.RedirectStandardInput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false

@@ -37,6 +37,8 @@
     'tchMap.start': ['tchmap_demarrer'], 'tchMap.visible': ['tchmap_visible', 'on', 'opts'], 'tchMap.theme': ['tchmap_theme', 'theme'],
     'tchMap.jeuStatut': ['tchmap_statut', 'game'], 'tchMap.preparer': ['tchmap_preparer', 'game'], 'tchMap.annuler': ['tchmap_annuler'],
     'mods.analyser': ['mods_analyser', 'game'], 'mods.ouvrir': ['mods_ouvrir', 'quoi'],
+    'livree.vehicules': ['livree_vehicules', 'game'], 'livree.generer': ['livree_generer', 'game', 'vehicule'],
+    'livree.apercu': ['livree_apercu', 'fichier'], 'livree.exporter': ['livree_exporter', 'chemin'],
     // Propres à Diamond : options des Paramètres qui marchent sur ce PC (app/fonctionnalites/parametres/locaux/).
     'locaux.preferences': ['locaux_preferences'], 'locaux.setPreferences': ['locaux_preferences_ecrire', 'patch'],
     'locaux.notifier': ['locaux_notifier', 'titre', 'corps'], 'locaux.alerteHud': ['locaux_alerte_hud', 'titre', 'corps', 'duree'],
@@ -54,7 +56,7 @@
   };
   // Abonnements : nom du contrat → événement émis par Rust.
   const EVENEMENTS = { onSettingsChanged: 'settings-changed', onSystemAccent: 'system-accent', onHud: 'hud',
-    'mods.onProgression': 'mods-progression', 'tchMap.onProgression': 'tchmap-progression', 'locaux.onRaccourci': 'raccourci-jeu' };
+    'mods.onProgression': 'mods-progression', 'livree.onProgression': 'livree-progression', 'tchMap.onProgression': 'tchmap-progression', 'locaux.onRaccourci': 'raccourci-jeu' };
   const appel = ([cmd, ...params]) => (...a) => {
     const args = {};
     params.forEach((p, i) => { args[p] = a[i] === undefined ? null : a[i]; });
@@ -81,6 +83,7 @@
       'testDiscordPresence', 'systemAccent', 'updateStatus', 'checkUpdate', 'downloadUpdate', 'installUpdate', 'launchGame',
       'openLink', 'testHud', 'gameContent', 'telemetryCapabilities', 'onSettingsChanged', 'onSystemAccent', 'onHud'],
     mods: ['analyser', 'ouvrir', 'onProgression'],
+    livree: ['vehicules', 'generer', 'apercu', 'exporter', 'onProgression'],
     tchMap: ['start', 'visible', 'theme', 'jeuStatut', 'preparer', 'annuler', 'onProgression'],
     acces: ['info', 'session', 'ranks', 'saveRank', 'deleteRank', 'keys', 'createKeys', 'revokeKey', 'redeem', 'previewAs', 'reset', 'vtc'],
     map: ['info', 'selectTileset', 'useLegacy', 'history', 'cache', 'clearCache'],

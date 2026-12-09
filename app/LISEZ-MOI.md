@@ -43,6 +43,7 @@ app/
     ├── atelier/           Santé de la partie / Éditeur de partie : réglage « Éditeur de partie » par jeu, console du jeu
     ├── sauvegardes/       Santé de la partie → Sauvegardes (profils, copies, analyse)
     ├── mods/              Santé de la partie → Mods
+    ├── livree/            Atelier livrée (tuile Outil de Modes de jeu ; templates par tch-livree, lancé par Diamond)
     ├── outils/            Éditeur de partie et Santé de la partie → Profil : éditeur de sauvegardes, cartes d'outils
     ├── marketplace/       Marketplace (aperçu du module tablette : modèle tplTablette dans index.html)
     ├── mises-a-jour/      mises à jour de l'appli

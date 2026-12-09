@@ -19,6 +19,8 @@ Lecture seule des archives `.scs` du jeu ; il écrit seulement des PNG dans le d
   - une variante autre que celle par défaut est ajoutée au nom (ex. `chassis, hook_var`) ;
 - `Accessoires/` : un PNG par accessoire qui a **sa propre texture** de peinture (jupes, pare-soleil, rétroviseurs…).
 
+Avec `--json`, une ligne JSON par message sur la sortie standard (`debut`, `vehicule`, `template`, `erreur`, `fin` ; détail en tête de `gabarits.js`) ; `--liste` donne seulement la liste des véhicules (`node tch-livree/gabarits.js "<dossier du jeu>" --liste --json`). C'est ainsi que Truck & Coach Hub Diamond le lance (page « Atelier livrée ») : comme programme séparé, avec un dossier de sortie imposé et un délai maximal.
+
 Fond transparent, PNG carré (4096 px par défaut, de 256 à 8192 avec `--taille`) : à ouvrir comme calque dans un logiciel de dessin, la livrée se peint dessous.
 
 Le FH6 complet prend moins d'une minute ; tout ETS2 avec ses DLC quelques minutes.

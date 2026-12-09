@@ -50,6 +50,18 @@ Ce document liste **toutes les fonctions** que l'interface peut appeler (le pont
 | ⚠ `mods.ouvrir(q)` | appel | `mods:ouvrir` | `main.js:617` | Ouvre la page Steam Workshop d'un mod (identifiant numérique seulement) ou affiche le fichier du mod dans l'Explorateur (nom de fichier réduit à son nom simple). | `{game, workshopId?, fichier?}` | valeur brute de Windows (`''` si ouvert, sinon message), ou rien | rejet si le navigateur ne s'ouvre pas |
 | `mods.onProgression(cb)` | événement | `mods:progression` | `main.js:367 (envoi)` | Étapes de l'analyse en cours. | `cb({game, etape})` | une fonction pour se désabonner | aucune |
 
+## Atelier livrée (programme séparé tch-livree, GPL-3) — propre à Diamond (9 décembre 2026, lot 10 de la 1.2)
+
+Le programme `tch-livree/gabarits.js` est lancé par Rust (`node --max-old-space-size=3072 gabarits.js … --json`), jamais compilé dans l'appli. Lecture seule du jeu ; il n'écrit que des PNG dans `<données de l'appli>/Atelier livrée` (vidé à chaque véhicule : seul le dernier est gardé). Valeurs passées au programme vérifiées par Rust : jeu `ets2` ou `ats`, véhicule `[a-z0-9_.]` sans `..` (64 caractères au plus), langue `fr_fr` (deux lettres, `_`, deux lettres). Délais : 2 min pour la liste, 15 min pour un véhicule, puis le programme est arrêté. Un seul travail à la fois ; arrêté aussi à la fermeture de l'appli et avant l'installation d'une mise à jour. Rien n'est jamais écrit dans `Documents/<jeu>/mod`.
+
+| Fonction | Type | Commande Rust | Rôle | Reçoit | Renvoie | Erreurs |
+|---|---|---|---|---|---|---|
+| `livree.vehicules(g)` | appel | `livree_vehicules` | Liste les camions, cars et remorques du jeu installé, avec leur nom dans la langue du jeu. | jeu (`'ets2'` ou `'ats'`, autre valeur refusée) | `{ok, data: [{categorie: 'truck'\|'bus'\|'trailer_owned', id, nom}]}` | `{ok: false, error}` : jeu introuvable, travail déjà en cours, délai dépassé |
+| `livree.generer(g, vehicule)` | appel | `livree_generer` | Dessine les templates du véhicule (un par cabine, caisse ou châssis ; un par accessoire à texture propre) dans le dossier imposé. | jeu, identifiant du véhicule (`id` de la liste) | `{ok, data: {id, nom, categorie, dossier, templates: [{sorte: 'cabine'\|'accessoire', nom, fichier}], erreurs: [texte]}}` ; `fichier` et `dossier` relatifs au dossier imposé | `{ok: false, error}` : véhicule refusé ou inconnu, aucun template, travail déjà en cours, délai dépassé |
+| `livree.apercu(fichier)` | appel | `livree_apercu` | Template en image pour l'aperçu à plat. | `fichier` rendu par `generer` | `{ok, data: 'data:image/png;base64,…'}` | `{ok: false, error}` : chemin hors du dossier imposé, pas un PNG, plus de 64 Mo |
+| `livree.exporter(chemin)` | appel | `livree_exporter` | Le joueur choisit un dossier (boîte du système) ; le template, ou tout le véhicule si `chemin` est son `dossier`, y est copié (PNG seulement, rien d'écrasé : « nom (2) »). | `fichier` ou `dossier` rendu par `generer` | `{ok, data: {chemin, fichiers}}`, ou `{ok: true, data: {annule: true}}` | `{ok: false, error}` : dossier des mods d'un jeu ou dossier imposé choisi, chemin refusé, copie impossible |
+| `livree.onProgression(cb)` | événement | `livree-progression` | Avancement de `generer`. | `cb({etape: 'debut'\|'template', fait, prevus, nom?})` ; `prevus` = nombre de templates au plus | une fonction pour se désabonner | aucune |
+
 ## Nouvelle carte TCH Map (programme séparé, GPL-3)
 
 | Fonction | Type | Canal | Point d'entrée | Rôle | Reçoit | Renvoie | Erreurs |

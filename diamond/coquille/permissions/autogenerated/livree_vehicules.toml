@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-livree-vehicules"
+description = "Enables the livree_vehicules command without any pre-configured scope."
+commands.allow = ["livree_vehicules"]
+
+[[permission]]
+identifier = "deny-livree-vehicules"
+description = "Denies the livree_vehicules command without any pre-configured scope."
+commands.deny = ["livree_vehicules"]
