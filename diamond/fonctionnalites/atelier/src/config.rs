@@ -35,7 +35,8 @@ impl Atelier {
         Ok(self.dossier_jeu(Self::jeu(game)?).join("config.cfg"))
     }
 
-    /// Lit config.cfg, garde une copie `config.cfg.avant-truck-coach-hub`, applique `f` et réécrit.
+    /// Lit config.cfg, garde une copie `config.cfg.avant-truck-coach-hub` (la première seulement : la copie
+    /// d'origine n'est jamais écrasée), applique `f` et réécrit.
     fn modifier_config(&self, game: &str, f: impl Fn(Vec<u8>) -> Vec<u8>) -> Result<(), String> {
         let j = Self::jeu(game)?;
         self.exiger_ferme(j, "d'abord : le jeu réécrit ce réglage en quittant.")?;
@@ -43,7 +44,10 @@ impl Atelier {
         let txt = std::fs::read(&fichier).map_err(|_| "Fichier config.cfg introuvable : lance le jeu une fois.".to_string())?;
         let mut avant = fichier.clone().into_os_string();
         avant.push(SUFFIXE_AVANT);
-        ecrire_atomique(&PathBuf::from(avant), &txt).map_err(|_| "Impossible de garder une copie de config.cfg.".to_string())?;
+        let avant = PathBuf::from(avant);
+        if !avant.exists() {
+            ecrire_atomique(&avant, &txt).map_err(|_| "Impossible de garder une copie de config.cfg.".to_string())?;
+        }
         ecrire_atomique(&fichier, &f(txt)).map_err(|_| "Impossible d'écrire config.cfg.".to_string())
     }
 
@@ -138,9 +142,11 @@ mod tests {
         let t = fs::read(&cfg).unwrap();
         assert!(t.starts_with(b"# caf\xe9"), "octet non UTF-8 conservé");
         assert!(String::from_utf8_lossy(&t).contains("uset g_developer \"1\"\nuset g_console \"1\"\n"));
-        assert!(docs.join("Euro Truck Simulator 2/config.cfg.avant-truck-coach-hub").exists());
+        let copie = docs.join("Euro Truck Simulator 2/config.cfg.avant-truck-coach-hub");
+        assert!(fs::read(&copie).unwrap().ends_with(b"uset g_console 0\nuset g_max_convoy_size \"8\"\n"), "copie d'origine");
         assert_eq!(a.set_convoy("ets2", true).unwrap(), json!({ "found": true, "size": 128 }));
         assert_eq!(a.set_convoy("ets2", false).unwrap()["size"], 8);
+        assert!(fs::read(&copie).unwrap().ends_with(b"uset g_console 0\nuset g_max_convoy_size \"8\"\n"), "copie d'origine jamais écrasée");
         // clé absente : ajoutée à la fin
         fs::write(&cfg, "uset autre 1").unwrap();
         a.set_console("ets2", true).unwrap();

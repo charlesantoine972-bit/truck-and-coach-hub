@@ -63,11 +63,12 @@ pub async fn version_verifier(app: AppHandle) -> Result<Value, String> {
 #[tauri::command]
 pub fn version_telecharger(m: State<MisesAJour>) -> bool { m.telecharger() }
 
-/// Arrête la télémétrie, lance l'installateur (silencieux, il relance Diamond à la fin) puis ferme l'appli.
+/// Arrête la télémétrie et la carte (programmes Node qui bloqueraient l'installateur), lance l'installateur (silencieux, il relance Diamond à la fin) puis ferme l'appli.
 #[tauri::command]
 pub fn version_installer(app: AppHandle, m: State<MisesAJour>, n: State<Noyau>) -> bool {
     let Some((programme, arguments)) = m.commande_installation() else { return false };
     n.telemetrie.arreter();
+    app.state::<crate::commandes::carte::EtatCarte>().arreter();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(1200));
         match std::process::Command::new(&programme).args(arguments).spawn() {

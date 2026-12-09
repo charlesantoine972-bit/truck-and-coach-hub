@@ -19,7 +19,7 @@ function ask(title, html, yes = 'Confirmer'){
     const figes = [...document.body.children].filter(x => x !== top && !x.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(x.tagName));
     m.classList.remove('hidden'); figes.forEach(x => { x.inert = true; });
     const no = document.getElementById('modalNo'), yesB = document.getElementById('modalYes');
-    const key = e => { if (e.key === 'Escape') { e.preventDefault(); done(false); }
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }   // Échap ne ferme que la confirmation (pas « Détails » dessous)
       else if (e.key === 'Tab') { e.preventDefault(); const f = [...m.querySelectorAll('input,select,textarea,button')].filter(x => !x.disabled);
         const i = f.indexOf(document.activeElement); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
       else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); done(true); } };

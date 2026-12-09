@@ -83,7 +83,7 @@
       'purgeDeleted', 'openBackups', 'consoleState', 'editorInfo', 'slots', 'summary', 'apply', 'setConsole', 'cams', 'copyConfig',
       'convoy', 'setConvoy'],
     locaux: ['preferences', 'setPreferences', 'notifier', 'alerteHud', 'stockage', 'nettoyer', 'ouvrirDossier', 'exporter', 'importer',
-      'importerConfirmer', 'copies', 'restaurer', 'journal', 'diagnostic', 'onRaccourci']
+      'importerConfirmer', 'copies', 'restaurer', 'journal', 'diagnostic', 'onRaccourci', 'exporterTableau']
   };
   const tel = {};
   for (const [groupe, noms] of Object.entries(CONTRAT)) {

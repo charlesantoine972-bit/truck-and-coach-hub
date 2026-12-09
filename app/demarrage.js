@@ -245,7 +245,9 @@ document.querySelectorAll('.rail-settings [data-srail]').forEach(b => b.onclick 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || railTab !== 'settings' || state.view !== 'reglages') return;
   if (!document.getElementById('modal').classList.contains('hidden')) return;          // une fenêtre ouverte se ferme d'abord
-  const q = document.getElementById('optQuery'); if (q && q.value) { q.value = ''; runOptSearch(); return; }
+  const q = document.getElementById('optQuery');
+  // Dans un champ de saisie (sauf la recherche, vidée par Échap), Échap ne quitte pas les Paramètres
+  if (e.target !== q && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable="true"]')) return; if (q && q.value) { q.value = ''; runOptSearch(); return; }
   leaveSettings();
 });
 // Recherche : fouille toutes les catégories (générales et du jeu), y compris celles des autres dossiers
@@ -365,7 +367,10 @@ document.getElementById('coachDiagCopy').onclick = async () => {
   catch { setText('coachDiagMsg', 'Copie impossible.'); }
   setTimeout(() => setText('coachDiagMsg', ''), 2500);
 };
-['hudOn', 'hudOnNav', 'hudOnOpt'].forEach(id => document.getElementById(id).onchange = (e) => { ['hudOn', 'hudOnNav', 'hudOnOpt'].forEach(o => { document.getElementById(o).checked = e.target.checked; }); syncHudDot(); hudSave({ on: e.target.checked }); });
+document.getElementById('hudOnNav').onchange = (e) => { syncHudDot(); hudSave({ on: e.target.checked }); };
+// Page HUD et Paramètres → HUD : lien vers le seul interrupteur, dans la tuile HUD de Modes de jeu
+document.getElementById('hudRetourModes').onclick = () => { go('modes'); document.getElementById('mainContent').focus(); };   // retour neutre (pas de focus laissé sur la page HUD cachée)
+document.querySelectorAll('[data-vers-tuile-hud]').forEach(b => b.onclick = () => { go('modes'); const s = document.getElementById('hudOnNav'); if (s) s.focus(); });
 document.querySelectorAll('[data-hud-profile] [data-hstyle]').forEach(b => b.onclick = () => hudSave({ opt: { style: b.dataset.hstyle } }, b.closest('[data-hud-profile]').dataset.hudProfile));
 document.querySelectorAll('[data-hud-profile] [data-hpos]').forEach(b => b.onclick = () => hudSave({ opt: { position: b.dataset.hpos } }, b.closest('[data-hud-profile]').dataset.hudProfile));
 document.querySelectorAll('[data-hud-profile] [data-hlogo]').forEach(b => b.onclick = () => hudSave({ opt: { logo: b.dataset.hlogo === '1' } }, b.closest('[data-hud-profile]').dataset.hudProfile));

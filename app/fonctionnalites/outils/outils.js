@@ -38,7 +38,7 @@ function atSelHtml(){
     <label class="atf-f"><span>Profil</span><select id="atProf">${atSel.profiles.map(x => `<option value="${escM(x.id)}" ${x.id === atSel.profileId ? 'selected' : ''}>${escM(x.name)} (${x.game === 'ets2' ? 'ETS2' : 'ATS'}${x.cloud ? ', Steam Cloud' : ''})</option>`).join('')}</select></label>
     <label class="atf-f wide"><span>Sauvegarde</span><select id="atSlot">${atSel.slots.map(x => `<option value="${escM(x.slot)}" ${x.slot === atSel.slot ? 'selected' : ''}>${escM(x.label)} · ${fmtDate(x.modified)}</option>`).join('')}</select></label>
     <button class="btn primary" id="atLoad">${atSel.summary ? 'Relire' : 'Charger'}</button>
-    <span class="atf-help" tabindex="0" role="note" title="${escM(tip)}" aria-label="${escM(tip)}">?</span>`;
+    <span class="atf-help" id="atHelp" tabindex="0" role="note" title="${escM(tip)}" aria-label="${escM(tip)}">?</span>`;
 }
 function skillSel(id, skill, val){
   if (skill.adr) {
@@ -75,7 +75,9 @@ function renderAtPage(view){
   if (!HAS_APP) { sel.innerHTML = ''; body.innerHTML = etatVide(HORS_APPLI); return; }
   if (atSel.info && !atSel.info.available) { sel.innerHTML = ''; body.innerHTML = '<div class="empty">L\'outil de lecture des sauvegardes est introuvable. Réinstalle l\'appli ou fais la dernière mise à jour.</div>'; return; }
   if (!atSel.profiles.length) { sel.innerHTML = ''; body.innerHTML = '<div class="empty">Aucun profil trouvé. Lance le jeu une fois et crée un profil.</div>'; return; }
+  const focusAvant = sel.contains(document.activeElement) ? document.activeElement.id : '';   // focus clavier rendu après le redessin
   sel.innerHTML = atSelHtml(); atFloatShow(true);
+  if (focusAvant) { const f = document.getElementById(focusAvant); if (f) f.focus(); }
   sel.querySelector('#atProf').onchange = async (e) => { atSel.profileId = e.target.value; atSel.slots = []; await atLoadSlots(); renderAtPage(state.view); };
   sel.querySelector('#atSlot').onchange = (e) => { atSel.slot = e.target.value; atSel.summary = null; renderAtPage(state.view); };
   sel.querySelector('#atLoad').onclick = atLoadSummary;

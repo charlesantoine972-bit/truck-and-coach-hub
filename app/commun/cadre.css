@@ -29,7 +29,7 @@ main > section.page-courte{margin-block:auto}
 /* Profil / Sauvegarde / Charger (Éditeur de partie, Santé de la partie → Profil) : une seule barre pour l'espace, détachée des
    pages, flottante en bas au-dessus de la barre d'état ; les pages gardent de la place pour ne rien cacher dessous */
 .atfloat{bottom:calc(48px + 14px)}
-.main.with-atfloat{padding-bottom:var(--mpy)}
+.main.with-atfloat{padding-bottom:var(--mpy);scroll-padding-bottom:160px}   /* un champ qui reçoit le focus n'est jamais caché sous la barre */
 .main.with-atfloat > section:not(.hidden){padding-bottom:96px}
 /* Santé de la partie → Sauvegardes : un profil par ligne (info notée) */
 #atProfiles{grid-template-columns:minmax(0,1fr)!important}

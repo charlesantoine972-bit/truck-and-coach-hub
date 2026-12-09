@@ -93,7 +93,10 @@ pub fn lire_reglages(fichier: &Path, maintenant_ms: u128) -> (Map<String, Value>
         Err(Echec::Abime) => {
             let date = date_iso(maintenant_ms).replace([':', '.'], "-");
             let garde = voisin(fichier, &format!(".corrompu-{date}"));
-            let _ = std::fs::rename(fichier, &garde);
+            // Pas mis de côté (droits, disque) : on ne l'écrasera pas, comme l'historique de la télémétrie.
+            if let Err(e) = std::fs::rename(fichier, &garde) {
+                return (Map::new(), Lecture::Erreur(format!("fichier abîmé impossible à mettre de côté : {e}")));
+            }
             match lire_json(&fichier_secours(fichier)) {
                 Ok(m) => (m, Lecture::Restaure(garde)),
                 Err(_) => (Map::new(), Lecture::Defaut(garde)),
@@ -113,13 +116,18 @@ pub fn lire_reglages(fichier: &Path, maintenant_ms: u128) -> (Map<String, Value>
     }
 }
 
-/// Écriture atomique : `<fichier>.tmp` puis renommage. Le `.tmp` est retiré en cas d'échec.
+/// Écriture atomique : `<fichier>.tmp` (forcé sur le disque) puis renommage. Le `.tmp` est retiré en cas d'échec.
 pub fn ecrire_atomique(fichier: &Path, texte: &str) -> std::io::Result<()> {
     if let Some(parent) = fichier.parent() { std::fs::create_dir_all(parent)?; }
     let mut tmp = fichier.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
-    let resultat = std::fs::write(&tmp, texte).and_then(|_| std::fs::rename(&tmp, fichier));
+    let ecrire = || -> std::io::Result<()> {
+        let mut f = std::fs::File::create(&tmp)?;
+        std::io::Write::write_all(&mut f, texte.as_bytes())?;
+        f.sync_all()
+    };
+    let resultat = ecrire().and_then(|_| std::fs::rename(&tmp, fichier));
     if resultat.is_err() { let _ = std::fs::remove_file(&tmp); }
     resultat
 }
@@ -188,6 +196,19 @@ mod tests {
         assert!(lus.is_empty());
         assert!(etat.fichier_abime().unwrap().exists());
         assert!(etat.a_signaler());
+    }
+
+    #[test]
+    fn fichier_abime_impossible_a_mettre_de_cote_jamais_ecrase() {
+        let d = dossier("cote");
+        let f = d.join("reglages.json");
+        std::fs::write(&f, r#"{"pseudo": "Jo", "#).unwrap();
+        // la place du fichier mis de côté est prise par un dossier non vide : le renommage échoue
+        std::fs::create_dir_all(d.join("reglages.corrompu-2026-11-27T12-00-00-000Z.json/occupe")).unwrap();
+        let (lus, etat) = lire_reglages(&f, MIDI);
+        assert_eq!(etat.etat(), "erreur", "écriture bloquée");
+        assert!(lus.is_empty());
+        assert_eq!(std::fs::read_to_string(&f).unwrap(), r#"{"pseudo": "Jo", "#, "fichier abîmé laissé en place");
     }
 
     #[test]

@@ -40,6 +40,9 @@ jobs:
         working-directory: diamond
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Le jeton n'est pas gardé dans .git/config : seule l'étape Release s'en sert (GH_TOKEN).
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -63,6 +66,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force coquille/binaires | Out-Null
           Copy-Item (Get-Command node).Source coquille/binaires/node-x86_64-pc-windows-msvc.exe
+      # Cohérence des commandes (main.rs, build.rs, capabilities, pont.js) : la coquille ne compile que sous Windows.
+      - name: Test de la coquille (cohérence des commandes)
+        run: cargo test -p truck-coach-hub-diamond
       - name: Construction de l'installeur Windows
         run: npm run build -- --bundles nsis
       # Launcher (petit programme à part, portable) : les trois versions et leur test de vitesse

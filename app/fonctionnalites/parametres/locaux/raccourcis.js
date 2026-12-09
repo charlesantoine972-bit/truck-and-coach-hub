@@ -41,7 +41,7 @@ const RC_ACTIONS = {
   },
   jeu: () => { if (typeof showLauncher === 'function') showLauncher(true); },
   carte: () => rcRail('map'),
-  hud: () => { const s = document.getElementById('hudOn'); if (!s) return; s.checked = !s.checked; s.dispatchEvent(new Event('change')); announce(s.checked ? 'HUD affiché.' : 'HUD masqué.'); },
+  hud: () => { const s = document.getElementById('hudOnNav'); if (!s) return; s.checked = !s.checked; s.dispatchEvent(new Event('change')); announce(s.checked ? 'HUD affiché.' : 'HUD masqué.'); },
   bandeau: () => {
     if (typeof hudSt === 'undefined' || typeof hudSave !== 'function') return;
     const profil = plReleve && plReleve.vehicleType === 'car' ? 'bus' : 'truck';

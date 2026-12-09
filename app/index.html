@@ -412,11 +412,12 @@
       </div>
     </section>
     <section id="v-hud" class="hidden">
-      <div class="lbl" style="color:var(--accent);margin-bottom:4px">HUB · ENTREPRISE</div><h1>HUD</h1>
+      <div class="lbl" style="color:var(--accent);margin-bottom:4px">HUB · ENTREPRISE</div>
+      <button class="btn" id="hudRetourModes" style="margin-bottom:16px">← Modes de jeu</button><h1>HUD</h1>
       <div class="panel hudbar">
         <div class="hudbar-l"><b>Afficher le bandeau en jeu</b><span class="muted" id="hudVehicleDetected" role="status">En attente du jeu</span></div>
         <button class="btn" id="hudOpenOptions" style="display:flex;align-items:center;gap:8px"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>Réglages du HUD</button>
-        <label class="switch" style="width:46px;height:26px"><input type="checkbox" id="hudOn" role="switch" aria-label="Afficher le bandeau en jeu"><span></span></label>
+        <span class="mode-etat" id="hudEtatPage" data-hud-etat role="status">HUD désactivé</span><button type="button" class="btn" data-vers-tuile-hud>Ouvrir la tuile HUD</button>
       </div>
       <div class="hudprev">
         <div class="panel hudcard">
@@ -796,7 +797,7 @@
       <div class="optcat" id="oc-hud" role="tabpanel" aria-label="HUD">
         <div class="ochead"><h2>HUD</h2><p>Le bandeau affiché par-dessus le jeu. Les aperçus sont dans la page HUD du Hub.</p></div>
         <div class="optgroup"><h3>Affichage</h3>
-          <div class="setrow"><div class="lab"><b>Afficher le bandeau en jeu</b><span>Interrupteur commun aux bandeaux camion et car. Aussi dans le menu, à côté de « HUD », et sur la page HUD.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="hudOnOpt" role="switch" aria-label="Afficher le bandeau en jeu"><span></span></label></div></div>
+          <div class="setrow"><div class="lab"><b>Afficher le bandeau en jeu</b><span>Commun aux bandeaux camion et car. Il s’allume et s’éteint depuis la tuile HUD de Modes de jeu (ou avec son raccourci clavier).</span></div><div class="ctl"><span class="mode-etat" id="hudEtatOpt" data-hud-etat role="status">HUD désactivé</span><button type="button" class="btn" data-vers-tuile-hud>Ouvrir la tuile HUD</button></div></div>
           <div class="setrow"><div class="lab"><b>Profil actif en jeu</b><span>Le bandeau car s’affiche dès que tu montes dans un car (modèle reconnu, ou car déjà utilisé pour un service). Sinon, le profil choisi dans Options → Conduite reste actif et ne change pas à la sélection d’une mission camion.</span></div><div class="ctl"><span class="muted" id="hudVehicleDetectedOpt" role="status">En attente du jeu</span></div></div>
         </div>
         <div class="optgroup"><h3>Bandeau camion</h3>

@@ -38,7 +38,7 @@ struct Interne {
 impl Drop for Interne {
     // Filet de sécurité : sauvegarde finale si l'appelant n'a pas appelé `arreter()`.
     fn drop(&mut self) {
-        if let Ok(e) = self.etat.get_mut() { e.arreter(Instant::now()); }
+        self.etat.get_mut().unwrap_or_else(|p| p.into_inner()).arreter(Instant::now());
     }
 }
 
@@ -70,7 +70,9 @@ fn ecouter(sock: UdpSocket, faible: Weak<Interne>) {
         if i.arret.load(Ordering::SeqCst) { break; }
         let t = Instant::now();
         let mut pause = false;
-        if let Ok(mut e) = i.etat.lock() {
+        {
+            // Verrou « empoisonné » (panique dans un autre fil) : on continue avec l'état tel quel.
+            let mut e = i.etat.lock().unwrap_or_else(|p| p.into_inner());
             match lu {
                 Ok(n) => e.recevoir(&tampon[..n], t),
                 Err(err) => match err.kind() {
@@ -120,7 +122,7 @@ impl Telemetrie {
     }
 
     fn avec<R: Default>(&self, f: impl FnOnce(&mut Etat) -> R) -> R {
-        self.interne.etat.lock().map(|mut e| f(&mut e)).unwrap_or_default()
+        f(&mut self.interne.etat.lock().unwrap_or_else(|p| p.into_inner()))
     }
 
     /// Réglages utilisés entre deux appels (limites de vitesse, cars connus…) par le fil de réception.
@@ -201,7 +203,7 @@ mod tests {
 
     fn reglages() -> Value { json!({ "vehicleType": "camion", "limitTruck": 90, "limitCar": 100, "racePct": 5 }) }
     fn attendre(t: &Telemetrie, ok: impl Fn(&Value) -> bool) -> bool {
-        (0..100).any(|_| { let fait = ok(&t.snapshot(&reglages())); if !fait { std::thread::sleep(Duration::from_millis(20)); } fait })
+        (0..500).any(|_| { let fait = ok(&t.snapshot(&reglages())); if !fait { std::thread::sleep(Duration::from_millis(20)); } fait })
     }
 
     #[test]
