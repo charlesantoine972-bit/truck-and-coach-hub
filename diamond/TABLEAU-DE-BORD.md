@@ -33,6 +33,8 @@ Ordre décidé avec Charles : d'abord le rangement noyau / interface, puis le pl
 - [ ] **Supprimer la branche `diamond-passerelle`** de `telemetrie-entreprise`. Pourquoi : identique à `diamond`, plus utile. Comment : après la vérification de la passerelle par Charles.
 - [ ] **Titre complet des Releases** (« Diamond 1.1.4 » au lieu de « Diamond 1.1 »). Pourquoi : le workflow ne garde que deux chiffres. Comment : `$titre` dans `.github/workflows/diamond.yml`. Faisable maintenant, si Charles le veut.
 
+- [ ] **PROPOSITION — Visualiseur 3D des livrées** (atelier d'idées demandé par Charles le 9 décembre). Pourquoi : voir si une livrée tombe bien sur le camion (Volvo FH, Scania R) sans la boucle exporter → jeu → concessionnaire. Comment : voir `diamond/propositions/visualiseur-3d-livrees.md` (ordre conseillé : générateur de mod de livrée → lecteur d'archives qui sort les textures, avec plafonds → gabarit exact à plat avec rechargement automatique → 3D pour FH et R ; « OpenIV complet » écarté). Où : programme séparé `tch-livree/` (GPL), `tch-map/lecteur/`, Market → Créer une livrée. Prérequis : décisions de Charles (périmètre, écriture dans `Documents/<jeu>/mod`, place de l'outil tant que le Market est masqué), licences et EULA vérifiées, contrat de sécurité.
+
 ### Constats des agents (8 décembre)
 
 Relecture du 8 décembre par les agents spécialisés ; lot de corrections demandé par Charles le 9 décembre (phase 1). Les numéros de ligne sont indicatifs.
