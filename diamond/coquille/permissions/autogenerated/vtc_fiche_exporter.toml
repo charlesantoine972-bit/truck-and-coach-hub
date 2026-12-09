@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vtc-fiche-exporter"
+description = "Enables the vtc_fiche_exporter command without any pre-configured scope."
+commands.allow = ["vtc_fiche_exporter"]
+
+[[permission]]
+identifier = "deny-vtc-fiche-exporter"
+description = "Denies the vtc_fiche_exporter command without any pre-configured scope."
+commands.deny = ["vtc_fiche_exporter"]

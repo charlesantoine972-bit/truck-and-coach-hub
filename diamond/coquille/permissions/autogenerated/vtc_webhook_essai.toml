@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vtc-webhook-essai"
+description = "Enables the vtc_webhook_essai command without any pre-configured scope."
+commands.allow = ["vtc_webhook_essai"]
+
+[[permission]]
+identifier = "deny-vtc-webhook-essai"
+description = "Denies the vtc_webhook_essai command without any pre-configured scope."
+commands.deny = ["vtc_webhook_essai"]

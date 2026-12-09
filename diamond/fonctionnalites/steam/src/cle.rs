@@ -44,7 +44,7 @@ fn lire_fichier(f: &Path) -> Contenu {
 }
 
 /// Écrit `fichier.tmp`, le force sur le disque, puis le renomme : jamais de fichier à moitié écrit.
-pub(crate) fn ecrire_atomique(f: &Path, texte: &str) -> Result<(), String> {
+pub fn ecrire_atomique(f: &Path, texte: &str) -> Result<(), String> {
     let echec = |e: std::io::Error| format!("Impossible d’écrire {} : {e}", f.file_name().unwrap_or_default().to_string_lossy());
     if let Some(parent) = f.parent() {
         fs::create_dir_all(parent).map_err(echec)?;

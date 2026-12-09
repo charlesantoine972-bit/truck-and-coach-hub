@@ -1,0 +1,32 @@
+/* Espace du jeu → VTC (lot 11 de la 1.2) : fiche chauffeur, Discord de la VTC, Prêt pour le convoi.
+   Seulement des tokens (app/commun/tokens.css) ; l'accent orange reste réservé aux actions. */
+.vtc-pile{display:flex;flex-direction:column;gap:var(--gap-bloc);max-width:960px}
+.vtc-pile > .panel{display:flex;flex-direction:column;gap:var(--sp-12)}
+.vtc-pile h2{margin:0}
+.vtc-pile p{margin:0;line-height:1.6}
+.vtc-actions{display:flex;flex-wrap:wrap;gap:var(--sp-8);align-items:center}
+.vtc-msg{min-height:1.5em;color:var(--soft);font-size:var(--fs-second)}
+.vtc-msg:empty{min-height:0}
+
+/* Fiche chauffeur */
+.vtc-fiche-tete{display:flex;align-items:center;gap:var(--sp-16);flex-wrap:wrap}
+.vtc-fiche-tete > div{flex:1;min-width:200px}
+.vtc-declaratif{border:var(--border) solid var(--ctl);color:var(--text);border-radius:var(--radius-pill);padding:var(--sp-4) var(--sp-12);font-size:var(--fs-second);font-weight:var(--fw-demi)}
+
+/* Discord de la VTC */
+/* Champs : composant commun .field (commun/boutons-et-champs.css) ; seule la zone de texte, absente du composant, est ajoutée ici. */
+.vtc-pile .field textarea{min-height:160px;padding:var(--sp-8) var(--sp-12);resize:vertical;line-height:1.5;border-radius:10px;border:var(--border) solid var(--ctl);background:var(--bg);color:var(--text);font-size:var(--fs-second);font-family:inherit}
+.vtc-interrupteur{display:flex;align-items:center;gap:var(--sp-8);font-weight:var(--fw-demi);color:var(--text)}
+.vtc-liste{margin:0;padding-left:var(--sp-20);line-height:1.7;color:var(--soft)}
+
+/* Prêt pour le convoi */
+.vtc-controles{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-8)}
+.vtc-controles li{display:flex;gap:var(--sp-12);align-items:flex-start;padding:var(--sp-12);border:var(--border) solid var(--line);border-radius:var(--radius-md);background:var(--bg)}
+.vtc-controles li > div{flex:1;display:flex;flex-direction:column;gap:var(--sp-4)}
+.vtc-controles li .btn{align-self:flex-start;margin-top:var(--sp-4)}
+.vtc-etat{flex:none;min-width:88px;font-weight:var(--fw-demi);font-size:var(--fs-second)}
+.vtc-etat.ok{color:var(--ok)} .vtc-etat.non{color:var(--danger)} .vtc-etat.attention{color:var(--warn)}
+.vtc-mods{margin:0;padding-left:var(--sp-20);line-height:1.7;font-size:var(--fs-second);color:var(--soft)}
+
+/* Entrées du menu (même rendu que les autres, sans style en ligne) */
+#navHub .navbtn[data-view^="vtc-"] > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

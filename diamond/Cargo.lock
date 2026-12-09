@@ -4234,7 +4234,10 @@ dependencies = [
 name = "tch-discord"
 version = "1.2.0"
 dependencies = [
+ "base64 0.22.1",
+ "chrono",
  "serde_json",
+ "tch-steam",
  "windows-sys 0.61.2",
 ]
 
@@ -4614,6 +4617,8 @@ dependencies = [
 name = "truck-coach-hub-diamond"
 version = "1.2.0"
 dependencies = [
+ "base64 0.22.1",
+ "chrono",
  "dunce",
  "serde_json",
  "tauri",

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vtc-webhook-effacer"
+description = "Enables the vtc_webhook_effacer command without any pre-configured scope."
+commands.allow = ["vtc_webhook_effacer"]
+
+[[permission]]
+identifier = "deny-vtc-webhook-effacer"
+description = "Denies the vtc_webhook_effacer command without any pre-configured scope."
+commands.deny = ["vtc_webhook_effacer"]

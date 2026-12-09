@@ -164,3 +164,19 @@ Fonctions ajoutées par Diamond (`diamond/coquille/src/pont.js` → `diamond/coq
 | ⚠ `locaux.diagnostic(avecReglages, interface)` | appel | `locaux_diagnostic` | Rapport texte (versions, système, plugin, jeu, journaux ; réglages masqués si demandés), enregistré où le joueur choisit. | vrai / faux ; clés `tch.*` | `data = {fichier}` ou `null` |
 | ⚠ `locaux.exporterTableau(contenu)` | appel | `locaux_exporter_tableau` | Changements du tableau de bord (Paramètres → Avancé, mode développeur) enregistrés où le joueur choisit. Contenu vérifié : JSON, 1 Mo au plus. Branchée dans le pont le 9 décembre 2026 (constat f des agents). | texte JSON | `data = {fichier}` ou `null` (annulé) |
 | `locaux.onRaccourci(cb)` | événement | `raccourci-jeu` | Raccourci en jeu pressé (tauri-plugin-global-shortcut). | — | `'hud'` ou `'bandeau'` |
+
+## Diamond seulement : espace du jeu → VTC (`vtc.*`, lot 11 de la 1.2)
+
+Ajoutées le 9 décembre 2026 (`diamond/coquille/src/pont.js` → `diamond/coquille/src/commandes/vtc.rs`, logique du webhook dans `diamond/fonctionnalites/discord/src/webhook.rs`). Interface : `app/fonctionnalites/vtc/`. « Prêt pour le convoi » n'a pas de fonction propre : il réutilise `mods.analyser`, `atelier.profiles`, `atelier.convoy` et `pluginStatus`. Réponses `{ok, data}` ou `{ok: false, error}`, jamais de rejet. **L'adresse du webhook n'est jamais renvoyée à l'interface ni écrite dans un message.** Client HTTPS des envois : celui de `tch-steam` (`http::envoyer_json` : rustls, HTTPS seulement, 10 s, aucune redirection), à fusionner dans le client unique du lot 7.
+
+| Fonction | Type | Commande | Rôle | Reçoit | Renvoie |
+|---|---|---|---|---|---|
+| ⚠ `vtc.exporterFiche(format, donnees)` | appel | `vtc_fiche_exporter` | Enregistre la fiche chauffeur (dessinée par l'interface) là où le joueur choisit. Contenu vérifié par sa signature (PNG ou PDF), 15 Mo au plus. | `'png'` ou `'pdf'` ; base64 | `data = {fichier}` ou `null` (annulé) |
+| `vtc.webhook()` | appel | `vtc_webhook_etat` | État du webhook Discord de la VTC. | rien | `data = {configure, actif, semaine}` |
+| ⚠ `vtc.webhookEnregistrer(adresse)` | appel | `vtc_webhook_enregistrer` | Vérifie l'adresse (`https://discord.com/api/webhooks/<id>/<jeton>` ou variantes officielles `discordapp.com`, `ptb.`, `canary.`), la chiffre par Windows (DPAPI, sel propre) dans `discord-webhook.json`. N'active pas l'envoi. | adresse | `data = {configure, actif, semaine}` ; erreur si adresse refusée ou chiffrement indisponible |
+| ⚠ `vtc.webhookEffacer()` | appel | `vtc_webhook_effacer` | Oublie l'adresse et l'activation (supprime le fichier). | rien | `data = {configure: false, actif: false, semaine: null}` |
+| ⚠ `vtc.webhookActiver(on)` | appel | `vtc_webhook_activer` | Active ou coupe l'envoi. À l'activation, la semaine passée est notée comme faite (rien d'antérieur ne part). Refusé sans adresse. | vrai / faux | `data = {configure, actif, semaine}` |
+| ⚠ `vtc.webhookEssai()` | appel | `vtc_webhook_essai` | Message d'essai dans le salon, **seulement si l'envoi est activé**. | rien | `data = true` ; erreur claire (non activé, adresse refusée par Discord, limite, délai) |
+| ⚠ `vtc.webhookSemaine()` | appel | `vtc_webhook_semaine` | Rapport de la semaine en cours (missions terminées depuis lundi), envoyé tout de suite si l'envoi est activé. | rien | `data = true` ; erreur si aucune mission ou envoi refusé |
+
+Envois automatiques (sans appel de l'interface, seulement si l'envoi est activé) : chaque mission **livrée** (trajet, cargaison, km, note A à E du débrief, bénéfice), dès sa fin (`boucles.rs`, événement « job ») ; le rapport de la semaine passée, une fois, vérifié toutes les 10 min. Aucune mention Discord n'est déclenchée (`allowed_mentions` vide).
