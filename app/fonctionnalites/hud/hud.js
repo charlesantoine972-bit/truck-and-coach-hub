@@ -2,10 +2,11 @@
    Fonctions et déclarations déplacées telles quelles depuis app/index.html.
    Le branchement au démarrage (boutons, état initial, premiers affichages) est dans app/demarrage.js. */
 
-// L'interrupteur #hudOnNav est dans la carte HUD de la page Modes de jeu (plus dans le menu) : on met à jour son état écrit.
-// Page HUD et Paramètres → HUD : état écrit seulement (un seul interrupteur, dans la tuile HUD de Modes de jeu).
+// Interrupteurs : #hudOnNav (tuile HUD de Modes de jeu) et #hudOn (page HUD), synchronisés ; Paramètres → HUD : état écrit.
+// Paramètres → HUD : état écrit seulement ; les deux interrupteurs (tuile, page HUD) restent synchronisés.
 function syncHudDot(){
   const on = document.getElementById('hudOnNav').checked;
+  const p = document.getElementById('hudOn'); if (p) p.checked = on;
   const t = on ? 'HUD activé' : 'HUD désactivé';   // réécrit seulement s'il change (zones role=status : pas d'annonce répétée)
   document.querySelectorAll('[data-hud-etat]').forEach(e => { if (e.textContent !== t) e.textContent = t; e.classList.toggle('on', on); });
   if (typeof syncHudCarte === 'function') syncHudCarte();
@@ -62,7 +63,7 @@ async function renderCoachDiag(){
     'autres : ' + (c.otherConfigs || []).join(', ')].join('\n');
 }
 function renderHudPage(){
-  document.getElementById('hudOnNav').checked = hudSt.on; syncHudDot();
+  document.getElementById('hudOnNav').checked = hudSt.on; syncHudDot();   // syncHudDot recopie l'état sur #hudOn
   for (const profile of ['truck', 'bus']) {
     const options = hudSt[profile];
     const style = HUD_SELECTABLE_STYLES.includes(options.style) ? options.style : 'bandeau';

@@ -16,7 +16,7 @@ pub mod cle;
 pub mod http;
 pub mod profil;
 
-pub use actus::{nettoyer_texte, steam_news};
+pub use actus::{adresse_actu, nettoyer_texte, steam_news};
 pub use cle::{ecrire_cle, effacer_cle, profil_steam, statut_integration};
 pub use profil::{cle_api_valide, steam_id_valide};
 

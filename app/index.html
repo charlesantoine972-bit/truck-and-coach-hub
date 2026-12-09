@@ -2,11 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: tchmap: https://raw.githubusercontent.com; frame-src http://127.0.0.1:*">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: tchmap: http://tchmap.localhost https://raw.githubusercontent.com; connect-src 'self' ipc: http://ipc.localhost; frame-src http://127.0.0.1:*">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="data/villes.js"></script>
-<script src="data/notes-version.js"></script>
 <script src="data/illustrations.js"></script>
 <title>Truck &amp; Coach Hub</title>
 <!-- Styles : un fichier par fonctionnalité (app/fonctionnalites/<nom>/) ou commun (app/commun/).
@@ -383,7 +382,7 @@
           <button class="btn" id="supHelp" style="align-self:flex-start">Ouvrir Settings → Aide &amp; infos</button></div>
         <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Signaler un problème</h2>
           <p class="muted" style="margin:0;font-size:14px;line-height:1.6">Décris ce qui ne marche pas, avec ta version et une capture si possible. Tu peux le faire sur la page GitHub du projet.</p>
-          <a class="btn" href="https://github.com/charlesantoine972-bit/truck-and-coach-hub/issues" target="_blank" rel="noopener" style="align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center">Ouvrir les signalements GitHub</a></div>
+          <a class="btn" data-link="signalements" href="https://github.com/charlesantoine972-bit/truck-and-coach-hub/issues" target="_blank" rel="noopener" style="align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center">Ouvrir les signalements GitHub</a></div>
         <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">À propos</h2>
           <p class="muted" style="margin:0;font-size:14px;line-height:1.6"><b data-app-name>Truck &amp; Coach Hub</b>, <span id="supVer">version</span>. Télémétrie, HUD et outils pour Euro Truck Simulator 2 et American Truck Simulator.</p>
           <button class="btn" id="supNotes" style="align-self:flex-start">Voir les notes de version</button></div>
@@ -417,7 +416,7 @@
       <div class="panel hudbar">
         <div class="hudbar-l"><b>Afficher le bandeau en jeu</b><span class="muted" id="hudVehicleDetected" role="status">En attente du jeu</span></div>
         <button class="btn" id="hudOpenOptions" style="display:flex;align-items:center;gap:8px"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>Réglages du HUD</button>
-        <span class="mode-etat" id="hudEtatPage" data-hud-etat role="status">HUD désactivé</span><button type="button" class="btn" data-vers-tuile-hud>Ouvrir la tuile HUD</button>
+        <label class="switch" style="width:46px;height:26px"><input type="checkbox" id="hudOn" role="switch" aria-label="Afficher le bandeau en jeu"><span></span></label>
       </div>
       <div class="hudprev">
         <div class="panel hudcard">
@@ -797,7 +796,7 @@
       <div class="optcat" id="oc-hud" role="tabpanel" aria-label="HUD">
         <div class="ochead"><h2>HUD</h2><p>Le bandeau affiché par-dessus le jeu. Les aperçus sont dans la page HUD du Hub.</p></div>
         <div class="optgroup"><h3>Affichage</h3>
-          <div class="setrow"><div class="lab"><b>Afficher le bandeau en jeu</b><span>Commun aux bandeaux camion et car. Il s’allume et s’éteint depuis la tuile HUD de Modes de jeu (ou avec son raccourci clavier).</span></div><div class="ctl"><span class="mode-etat" id="hudEtatOpt" data-hud-etat role="status">HUD désactivé</span><button type="button" class="btn" data-vers-tuile-hud>Ouvrir la tuile HUD</button></div></div>
+          <div class="setrow"><div class="lab"><b>Afficher le bandeau en jeu</b><span>Commun aux bandeaux camion et car. Il s’allume et s’éteint depuis la tuile HUD de Modes de jeu ou la page HUD (ou avec son raccourci clavier).</span></div><div class="ctl"><span class="mode-etat" id="hudEtatOpt" data-hud-etat role="status">HUD désactivé</span><button type="button" class="btn" data-vers-tuile-hud>Ouvrir la tuile HUD</button></div></div>
           <div class="setrow"><div class="lab"><b>Profil actif en jeu</b><span>Le bandeau car s’affiche dès que tu montes dans un car (modèle reconnu, ou car déjà utilisé pour un service). Sinon, le profil choisi dans Options → Conduite reste actif et ne change pas à la sélection d’une mission camion.</span></div><div class="ctl"><span class="muted" id="hudVehicleDetectedOpt" role="status">En attente du jeu</span></div></div>
         </div>
         <div class="optgroup"><h3>Bandeau camion</h3>
@@ -837,7 +836,7 @@
         <div class="optgroup"><h3>Éléments visibles</h3>
           <div class="setrow"><div class="lab"><b>Menu latéral réduit</b><span>N’affiche que les icônes dans le menu de gauche. Tu peux aussi le réduire ou l’agrandir avec le bouton à côté du logo.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="navMiniSwitch" role="switch" aria-label="Menu latéral réduit"><span></span></label></div></div>
           <div class="setrow"><div class="lab"><b>Menu centré en hauteur</b><span>Place les pages du menu de gauche au milieu, entre le titre de l’espace et Paramètres, comme sur l’écran principal. Éteint : les pages partent du haut, sous le titre.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="navCentreSwitch" role="switch" aria-label="Menu centré en hauteur"><span></span></label></div></div>
-          <div class="setrow"><div class="lab"><b>Pages en préparation</b><span>Affiche les pages pas encore terminées, marquées « Bientôt » : les pages de paramètres prévues (Compte, Notifications, Données, Gestion, Raccourcis, Langue, Audio, Avancé…)<span class="seulement-classique"> et la Marketplace (barre globale et menu des espaces)</span>. Les contenus « À venir » de la Marketplace ne changent pas.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="soonSwitch" role="switch" aria-label="Afficher les pages en préparation"><span></span></label></div></div>
+          <div class="setrow"><div class="lab"><b>Pages en préparation</b><span>Affiche les pages pas encore terminées, marquées « Bientôt » : les pages de paramètres prévues (Compte, Notifications, Données, Gestion, Raccourcis, Langue, Audio, Avancé…) et la Marketplace (Market, dans la barre globale). Les contenus « À venir » de la Marketplace ne changent pas.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="soonSwitch" role="switch" aria-label="Afficher les pages en préparation"><span></span></label></div></div>
           <div class="setrow"><div class="lab"><b>Éditeur de partie <span class="muted" style="font-weight:600">· ETS2</span></b><span>Affiche l’espace de triche : argent, XP, compétences, camions, remorques et cars. Masqué quand le Mode réaliste est actif.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" data-atg="ets2" role="switch" aria-label="Activer l’Éditeur de partie pour ETS2"><span></span></label></div></div>
           <div class="setrow"><div class="lab"><b>Éditeur de partie <span class="muted" style="font-weight:600">· ATS</span></b><span>Affiche l’espace de triche : argent, XP, compétences, camions, remorques et Road Trip. Masqué quand le Mode réaliste est actif.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" data-atg="ats" role="switch" aria-label="Activer l’Éditeur de partie pour ATS"><span></span></label></div></div>
           <div class="setrow" id="betaRow"><div class="lab"><b>Programme bêta</b><span id="betaDesc">Affiche les notes de la version bêta et le lien pour installer Truck &amp; Coach Hub Bêta, une appli séparée qui s’installe à côté de celle-ci. N’installe rien et ne change pas ta version.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="betaSwitch" role="switch" aria-label="Programme bêta"><span></span></label></div></div>
@@ -919,7 +918,7 @@
       <div class="optcat" id="oc-aide" role="tabpanel" aria-label="Aide &amp; infos">
         <div class="ochead"><h2>Aide &amp; infos</h2><p>Ce que l’appli reçoit du jeu et, bientôt, une fiche « comment ça marche » pour chaque fonction.</p></div>
         <div class="optgroup"><h3>Licences</h3>
-          <div class="setrow"><div class="lab"><b>TCH Map</b><span>La carte est un programme séparé et libre (GNU GPL v3), fondé sur TruckSim Maps de truckermudgeon. Son code source complet est public.</span></div><div class="ctl"><a class="btn" href="https://github.com/charlesantoine972-bit/truck-and-coach-hub/tree/main/tch-map" target="_blank" rel="noopener">Code source</a></div></div>
+          <div class="setrow"><div class="lab"><b>TCH Map</b><span>La carte est un programme séparé et libre (GNU GPL v3), fondé sur TruckSim Maps de truckermudgeon. Son code source complet est public.</span></div><div class="ctl"><a class="btn" data-link="code-carte" href="https://github.com/charlesantoine972-bit/truck-and-coach-hub/tree/main/tch-map" target="_blank" rel="noopener">Code source</a></div></div>
           <div class="setrow"><div class="lab"><b>Autres composants</b><span>MapLibre GL JS (BSD-3), world-atlas (ISC), Natural Earth (domaine public), DecryptTruck (MIT), ETS2-City-Coordinate-Retriever (MIT). Données des jeux © SCS Software.</span></div></div>
         </div>
         <div class="optgroup" id="optInfos"><h3>Données du jeu</h3>
@@ -976,7 +975,7 @@
           <div class="panel" style="font-size:13px;line-height:1.6">
             <div class="soft" id="mapTileStatus">Fond historique (ETS2 <span id="mapVerE">1.49</span>, ATS <span id="mapVerA">1.48</span>). Pour inclure les DLC officiels possédés, génère les tuiles avec TsMap depuis les fichiers locaux du jeu (zoom 0–8), puis importe le dossier ici. L’application ne modifie ni ne téléverse ces fichiers.</div>
             <div class="between" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap">
-              <a class="btn" href="https://github.com/dariowouters/ts-map" target="_blank" rel="noreferrer" style="height:32px;font-size:12px">Générateur TsMap</a>
+              <a class="btn" data-link="tsmap" href="https://github.com/dariowouters/ts-map" target="_blank" rel="noreferrer" style="height:32px;font-size:12px">Générateur TsMap</a>
               <button class="btn" id="mapImport" style="height:32px;font-size:12px">Importer les tuiles ETS2</button>
               <button class="btn hidden" id="mapLegacy" style="height:32px;font-size:12px">Revenir au fond historique</button>
             </div>

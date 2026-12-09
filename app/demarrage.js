@@ -376,8 +376,9 @@ document.getElementById('coachDiagCopy').onclick = async () => {
   catch { setText('coachDiagMsg', 'Copie impossible.'); }
   setTimeout(() => setText('coachDiagMsg', ''), 2500);
 };
-document.getElementById('hudOnNav').onchange = (e) => { syncHudDot(); hudSave({ on: e.target.checked }); };
-// Page HUD et Paramètres → HUD : lien vers le seul interrupteur, dans la tuile HUD de Modes de jeu
+// Deux interrupteurs synchronisés (décision de Charles du 9 décembre) : tuile HUD de Modes de jeu et page HUD
+['hudOn', 'hudOnNav'].forEach(id => document.getElementById(id).onchange = (e) => { ['hudOn', 'hudOnNav'].forEach(o => { document.getElementById(o).checked = e.target.checked; }); syncHudDot(); hudSave({ on: e.target.checked }); });
+// Paramètres → HUD : bouton vers la tuile HUD de Modes de jeu (l'interrupteur y est aussi, comme sur la page HUD)
 document.getElementById('hudRetourModes').onclick = () => { go('modes'); document.getElementById('mainContent').focus(); };   // retour neutre (pas de focus laissé sur la page HUD cachée)
 document.querySelectorAll('[data-vers-tuile-hud]').forEach(b => b.onclick = () => { go('modes'); const s = document.getElementById('hudOnNav'); if (s) s.focus(); });
 document.querySelectorAll('[data-hud-profile] [data-hstyle]').forEach(b => b.onclick = () => hudSave({ opt: { style: b.dataset.hstyle } }, b.closest('[data-hud-profile]').dataset.hudProfile));
@@ -449,7 +450,10 @@ if (HAS_APP){
   document.getElementById('btnLaunch').onclick = () => launch(activeGame === 'ats' ? 'ats' : 'ets2');
   syncLaunch();
   bindAts();
-  document.querySelectorAll('[data-link]').forEach(b => b.onclick = async () => {
+  // Liens (boutons et liens externes, y compris les actus affichées plus tard) : toujours par openLink, table fixe côté Rust
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-link]'); if (!b) return;
+    e.preventDefault();
     const ok = await window.tel.openLink(b.dataset.link);
     if (!ok && b.dataset.link === 'mods') setText('launchHint', 'Dossier des mods introuvable (Documents\\Euro Truck Simulator 2\\mod).');
   });

@@ -25,15 +25,19 @@ pub const JEUX: [(&str, &str, &str); 2] = [
 const STEAM_IDS: [(&str, u32); 2] = [("ets2", 227_300), ("ats", 270_880)];
 
 /// Liens connus de `openLink(key)` : jamais d'adresse libre venant de l'interface.
-const LIENS: [(&str, &str); 5] = [
+const LIENS: [(&str, &str); 8] = [
     ("truckersmp", "https://truckersmp.com"),
     ("trucky", "https://truckyapp.com"),
     ("trucksbook", "https://trucksbook.eu"),
     ("haulmp", "https://haulmp.com"),
     ("github", "https://github.com/charlesantoine972-bit/truck-and-coach-hub/releases"),
+    // Aide → signalements ; Paramètres → Aide & infos → TCH Map (code source exigé par la GPL) ; Carte → TsMap.
+    ("signalements", "https://github.com/charlesantoine972-bit/truck-and-coach-hub/issues"),
+    ("code-carte", "https://github.com/charlesantoine972-bit/truck-and-coach-hub/tree/main/tch-map"),
+    ("tsmap", "https://github.com/dariowouters/ts-map"),
 ];
 
-/// Adresse web d'un lien connu (`truckersmp`, `trucky`, `trucksbook`, `haulmp`, `github`).
+/// Adresse web d'un lien connu (`truckersmp`, `trucky`, `trucksbook`, `haulmp`, `github`, `signalements`, `code-carte`, `tsmap`).
 pub fn lien(cle: &str) -> Option<&'static str> {
     LIENS.iter().find(|(k, _)| *k == cle).map(|(_, url)| *url)
 }
@@ -60,7 +64,7 @@ mod tests {
     fn liens_connus_seulement() {
         assert_eq!(lien("truckersmp"), Some("https://truckersmp.com"));
         assert_eq!(lien("github"), Some("https://github.com/charlesantoine972-bit/truck-and-coach-hub/releases"));
-        for k in ["trucky", "trucksbook", "haulmp"] { assert!(lien(k).unwrap().starts_with("https://")); }
+        for k in ["trucky", "trucksbook", "haulmp", "signalements", "code-carte", "tsmap"] { assert!(lien(k).unwrap().starts_with("https://")); }
         assert_eq!(lien("https://exemple.com"), None);
         assert_eq!(lien("mods"), None, "les mods passent par dossier_mods");
     }

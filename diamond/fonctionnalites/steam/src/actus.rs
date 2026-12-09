@@ -105,8 +105,24 @@ pub fn actus_avec(jeu: &str, cache: &CacheActus, obtenir: Obtenir, maintenant: I
 
 /// `steamNews(game)` : articles `[{game, title, text, url, date}]`. L'appelant enveloppe en `{ok, items}` / `{ok:false, error}`.
 pub fn steam_news(jeu: &str) -> Result<Value, String> {
+    actus_avec(jeu, cache(), &http::obtenir, Instant::now())
+}
+
+fn cache() -> &'static CacheActus {
     static CACHE: OnceLock<CacheActus> = OnceLock::new();
-    actus_avec(jeu, CACHE.get_or_init(CacheActus::default), &http::obtenir, Instant::now())
+    CACHE.get_or_init(CacheActus::default)
+}
+
+/// `openLink("actu:<jeu>:<adresse>")` : l'adresse n'est acceptée que si c'est celle d'un article des actus Steam
+/// déjà reçues par Rust pour ce jeu (https) ; aucune autre adresse venue de l'interface n'est ouverte.
+pub fn adresse_actu(jeu: &str, adresse: &str) -> Option<String> {
+    adresse_actu_dans(cache(), jeu, adresse)
+}
+
+fn adresse_actu_dans(cache: &CacheActus, jeu: &str, adresse: &str) -> Option<String> {
+    let e = cache.entrees.lock().unwrap_or_else(|e| e.into_inner());
+    let connue = e.get(jeu)?.1.as_array()?.iter().any(|a| a["url"].as_str() == Some(adresse));
+    (connue && adresse.starts_with("https://")).then(|| adresse.to_string())
 }
 
 #[cfg(test)]
@@ -190,5 +206,16 @@ mod tests {
         assert!(a.is_ok(), "{a:?}");
         let a = a.unwrap();
         assert!(a.as_array().unwrap().iter().all(|n| n["url"].as_str().unwrap().starts_with("https://")));
+    }
+
+    #[test]
+    fn adresse_d_une_actu_seulement_si_recue_de_steam() {
+        let c = CacheActus::default();
+        assert_eq!(adresse_actu_dans(&c, "ets2", "https://store.steampowered.com/news/1"), None, "rien reçu");
+        c.entrees.lock().unwrap().insert("ets2".into(), (Instant::now(), json!([{ "url": "https://store.steampowered.com/news/1" }, { "url": "http://x.fr" }])));
+        assert_eq!(adresse_actu_dans(&c, "ets2", "https://store.steampowered.com/news/1").as_deref(), Some("https://store.steampowered.com/news/1"));
+        assert_eq!(adresse_actu_dans(&c, "ets2", "https://exemple.com/piege"), None, "adresse inconnue refusée");
+        assert_eq!(adresse_actu_dans(&c, "ets2", "http://x.fr"), None, "pas https");
+        assert_eq!(adresse_actu_dans(&c, "ats", "https://store.steampowered.com/news/1"), None, "autre jeu");
     }
 }

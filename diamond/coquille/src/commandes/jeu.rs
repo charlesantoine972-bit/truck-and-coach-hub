@@ -54,6 +54,12 @@ pub fn lien_ouvrir(app: AppHandle, n: State<Noyau>, key: Value) -> Result<bool, 
         app.opener().open_url(url, None::<&str>).map_err(|e| format!("Le navigateur ne s'est pas ouvert : {e}"))?;
         return Ok(true);
     }
+    // Actu Steam affichée dans Actus : « actu:<jeu>:<adresse> », ouverte seulement si Rust a reçu cet article de Steam.
+    if let Some((jeu, adresse)) = cle.strip_prefix("actu:").and_then(|r| r.split_once(':')) {
+        let Some(url) = tch_steam::adresse_actu(jeu, adresse) else { return Ok(false) };
+        app.opener().open_url(url, None::<&str>).map_err(|e| format!("Le navigateur ne s'est pas ouvert : {e}"))?;
+        return Ok(true);
+    }
     if cle == "mods" {
         let jeu = n.reglages()["activeGame"].as_str().unwrap_or("ets2").to_string();
         let Some(dir) = tch_jeu::dossier_mods(&n.documents, &jeu) else { return Ok(false) };

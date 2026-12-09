@@ -58,7 +58,8 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _dir| {
             if let Some(f) = app.get_webview_window("principale") { let _ = f.unminimize(); let _ = f.set_focus(); }
         }))
-        .plugin(tauri_plugin_opener::init())
+        // Liens : seulement par openLink (table fixe côté Rust) ; pas d'ouverture automatique des liens de la page.
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(locaux::plugin_raccourcis())
@@ -79,7 +80,8 @@ fn main() {
             app.manage(etat_carte);
             app.manage(mise_a_jour::creer(&handle));
             let version = tch_mises_a_jour::version_affichee(&app.package_info().version.to_string());
-            let adresse = format!("index.html?v={}", version.replace(' ', "%20"));
+            // v : numéro affiché (« Diamond 1.1 ») ; n : numéro complet (1.1.4), pour retrouver la bonne note de version.
+            let adresse = format!("index.html?v={}&n={}", version.replace(' ', "%20"), app.package_info().version.to_string().replace('+', "%2B"));
             let mut fenetre = WebviewWindowBuilder::new(app, "principale", WebviewUrl::App(adresse.into()))
                 .title("Truck & Coach Hub Diamond")
                 .inner_size(1280.0, 820.0)

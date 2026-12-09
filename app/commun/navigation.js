@@ -245,7 +245,10 @@ function applySoon(show, save){
   store.set('showSoon', !!show);
   if (show) delete document.documentElement.dataset.hideSoon; else document.documentElement.dataset.hideSoon = '1';
   document.getElementById('soonSwitch').checked = !!show;
-  if (!show && typeof state !== 'undefined' && state.side === 'market') { if (typeof railTab !== 'undefined' && railTab === 'market') setRail('game'); go('accueil'); }   // Marketplace en préparation
+  if (!show && typeof state !== 'undefined' && state.side === 'market') {   // Marketplace en préparation : on la quitte
+    if (state.view === 'reglages') { state.side = 'hub'; if (typeof settingsFrom !== 'undefined' && settingsFrom === 'market') settingsFrom = 'hub'; }   // dans les Paramètres : on y reste, Retour mènera à l'espace du jeu
+    else { if (typeof railTab !== 'undefined' && railTab === 'market') setRail('game'); go('accueil'); }
+  }
   if (!show && typeof optCat !== 'undefined' && typeof catVisible === 'function' && !catVisible(optCat)) openOptCat('general');   // page de paramètres en préparation
   if (save && window.tel) window.tel.setSettings({ showSoon: !!show });
 }

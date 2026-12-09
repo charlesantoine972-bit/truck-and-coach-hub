@@ -135,3 +135,28 @@ test('liens : Retour et « Game » ramènent d’où l’on vient (Market, Ctrl+
     assert.deepStrictEqual(erreurs, [], 'erreurs JavaScript');
   } finally { await navigateur.close(); }
 });
+
+test('lot 3 de la 1.2 : liens externes par openLink, Market masqué avec les pages en préparation, deux interrupteurs HUD synchronisés', { skip: !chromium && 'Playwright absent' }, async (t) => {
+  let navigateur;
+  try { navigateur = await chromium.launch(); } catch (e) { t.skip('navigateur de Playwright non installé'); return; }
+  try {
+    const { page, erreurs } = await ouvrir(navigateur);
+    // Chaque lien externe (nouvel onglet) passe par openLink (data-link) : jamais une adresse ouverte par la page
+    const sansCle = await page.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].filter((a) => !a.dataset.link).map((a) => a.getAttribute('href')));
+    assert.deepStrictEqual(sansCle, [], 'liens externes sans clé openLink');
+    // Market : masqué quand « Pages en préparation » est éteint, visible quand il est allumé (Diamond compris)
+    const market = () => page.evaluate(() => getComputedStyle(document.querySelector('.railbtn[data-rail="market"]')).display !== 'none');
+    await page.evaluate(() => { showLauncher(true); applySoon(false); });
+    assert.strictEqual(await market(), false, 'Market masqué (pages en préparation éteintes)');
+    await page.evaluate(() => applySoon(true));
+    assert.strictEqual(await market(), true, 'Market visible (pages en préparation allumées)');
+    // HUD : l'interrupteur de la page HUD et celui de la tuile de Modes de jeu restent d'accord
+    await page.evaluate(() => { showLauncher(false); go('hud'); });
+    await page.click('#v-hud .switch');
+    assert.deepStrictEqual(await page.evaluate(() => [document.getElementById('hudOn').checked, document.getElementById('hudOnNav').checked]), [true, true], 'page HUD → tuile');
+    await page.evaluate(() => go('modes'));
+    await page.click('#modeCarte-hud .switch');
+    assert.deepStrictEqual(await page.evaluate(() => [document.getElementById('hudOn').checked, document.getElementById('hudOnNav').checked]), [false, false], 'tuile → page HUD');
+    assert.deepStrictEqual(erreurs, [], 'erreurs JavaScript');
+  } finally { await navigateur.close(); }
+});

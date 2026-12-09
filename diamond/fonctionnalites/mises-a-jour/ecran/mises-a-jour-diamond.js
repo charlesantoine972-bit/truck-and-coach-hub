@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NOTES = __NOTES_DIAMOND__;
-  // data/notes-version.js (commun) affecte window.NOTES_VERSION / NOTES_BETA : ses valeurs sont ignorées ici.
+  // Seules ces notes existent (les notes de la version classique ne sont plus chargées) ; personne ne peut les remplacer.
   for (const [nom, valeur] of [['NOTES_VERSION', NOTES], ['NOTES_BETA', []]]) {
     Object.defineProperty(window, nom, { get: () => valeur, set: () => {}, configurable: false });
   }
