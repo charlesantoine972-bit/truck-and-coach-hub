@@ -39,6 +39,8 @@ pub fn surveiller(app: &AppHandle) {
 
 /// Installateur déjà lancé par « Installer et fermer » : rien à refaire à la fermeture.
 static DEJA_LANCEE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// « Installer et fermer » en cours (pendant l'attente avant le lancement) : un second appel est refusé.
+static INSTALLATION_EN_COURS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// « Installer à la fermeture de l'appli » : une mise à jour déjà téléchargée et vérifiée s'installe en
 /// silence quand le joueur ferme l'appli (sans relancer l'appli ensuite).
@@ -63,18 +65,33 @@ pub async fn version_verifier(app: AppHandle) -> Result<Value, String> {
 #[tauri::command]
 pub fn version_telecharger(m: State<MisesAJour>) -> bool { m.telecharger() }
 
-/// Arrête la télémétrie et la carte (programmes Node qui bloqueraient l'installateur), lance l'installateur (silencieux, il relance Diamond à la fin) puis ferme l'appli.
+/// « Installer et fermer » : l'historique est enregistré et la carte arrêtée (ses programmes Node bloqueraient
+/// l'installateur ; elle se relance à la demande), puis l'installateur est lancé (silencieux, il relance Diamond à la
+/// fin) ; SEULEMENT s'il a démarré, la télémétrie s'arrête (mission notée « interrompue ») et l'appli se ferme.
+/// Refusé (faux, raison dans le journal) pendant une analyse des mods (son Node bloquerait aussi l'installateur),
+/// pendant une autre installation, ou si l'installateur ne démarre pas (antivirus…) : l'appli continue alors.
 #[tauri::command]
-pub fn version_installer(app: AppHandle, m: State<MisesAJour>, n: State<Noyau>) -> bool {
-    let Some((programme, arguments)) = m.commande_installation() else { return false };
-    n.telemetrie.arreter();
-    app.state::<crate::commandes::carte::EtatCarte>().arreter();
-    std::thread::spawn(move || {
+pub async fn version_installer(app: AppHandle) -> bool {
+    use std::sync::atomic::Ordering::SeqCst;
+    let refus_mods = |a: &AppHandle| {
+        let oui = crate::commandes::mods::analyse_en_cours();
+        if oui { crate::locaux::journaliser(a, "info", "Installation de la mise à jour remise : analyse des mods en cours"); }
+        oui
+    };
+    if refus_mods(&app) || DEJA_LANCEE.load(SeqCst) || INSTALLATION_EN_COURS.swap(true, SeqCst) { return false; }
+    let Some((programme, arguments)) = app.state::<MisesAJour>().commande_installation() else { INSTALLATION_EN_COURS.store(false, SeqCst); return false };
+    let a = app.clone();
+    let lancee = tauri::async_runtime::spawn_blocking(move || {
         std::thread::sleep(Duration::from_millis(1200));
+        if refus_mods(&a) { return false; }   // une analyse a pu démarrer pendant l'attente
+        a.state::<Noyau>().telemetrie.sauver_maintenant();
+        a.state::<crate::commandes::carte::EtatCarte>().arreter();
         match std::process::Command::new(&programme).args(arguments).spawn() {
-            Ok(_) => { DEJA_LANCEE.store(true, std::sync::atomic::Ordering::SeqCst); app.exit(0) }
-            Err(e) => eprintln!("Installation de la mise à jour impossible : {e}"),
+            Ok(_) => { DEJA_LANCEE.store(true, SeqCst); a.state::<Noyau>().telemetrie.arreter(); true }
+            Err(e) => { crate::locaux::journaliser(&a, "erreur", &format!("Installation de la mise à jour impossible : {e}")); false }
         }
-    });
-    true
+    }).await.unwrap_or(false);
+    INSTALLATION_EN_COURS.store(false, SeqCst);
+    if lancee { app.exit(0) }
+    lancee
 }

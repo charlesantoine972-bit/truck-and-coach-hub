@@ -5,6 +5,8 @@
 const vNum = (x) => { const s = String(shownVer(x) || ''); return /^\d/.test(s) ? 'v' + s : s; };
 
 let autoInstall = false, installing = false;
+// Message d'installation refusée : gardé tant que la version prête n'a pas changé (sinon effacé à chaque rafraîchissement)
+let installRefus = null;
 async function refreshUpdate(){
   if (!HAS_APP) return;
   const u = await window.tel.updateStatus();
@@ -13,7 +15,8 @@ async function refreshUpdate(){
     ready: ['var(--loaded)', vNum(u.version) + ' prête'], error: ['var(--muted)', 'hors ligne'], failed: ['var(--race)', 'téléchargement interrompu'] };
   const m = M[u.state] || M.idle;
   document.getElementById('hUpdate').innerHTML = `<span class="d" style="background:${m[0]}"></span>Mises à jour : ${m[1]}`;
-  renderUpdatePanel(u);
+  if (installRefus && (u.state !== 'ready' || u.version !== installRefus.version)) installRefus = null;
+  renderUpdatePanel(u, installRefus && installRefus.texte);
   // bannière dans le menu
   const ban = document.getElementById('updBanner'), show = ['available', 'downloading', 'ready', 'failed'].includes(u.state);
   ban.classList.toggle('hidden', !show);
@@ -35,11 +38,18 @@ async function startUpdate(){
   renderUpdatePanel(u); refreshUpdate();
 }
 async function doInstall(version){
-  installing = true;
-  setText('installingTitle', `Installation de la v${version}…`);
+  if (installing) return;   // double clic (bandeau puis panneau, Entrée) : une seule installation
+  installing = true; installRefus = null;
+  setText('installingTitle', `Installation de la ${vNum(version)}…`);
   document.getElementById('installing').classList.remove('hidden');
   const ok = await window.tel.installUpdate();
-  if (!ok) { installing = false; document.getElementById('installing').classList.add('hidden'); }
+  if (!ok) {
+    // Installation refusée (analyse des mods en cours, installateur bloqué…) : le dire, sans réessayer en boucle
+    installing = false; autoInstall = false; document.getElementById('installing').classList.add('hidden');
+    installRefus = { version, texte: 'L’installation n’a pas pu démarrer (une analyse des mods est peut-être en cours, ou l’antivirus a bloqué l’installateur). Réessaie dans un moment.' };
+    renderUpdatePanel(await window.tel.updateStatus(), installRefus.texte);
+    announce('L’installation de la mise à jour n’a pas pu démarrer.');
+  }
 }
 function renderUpdatePanel(u, extra){
   setText('updCurrent', vNum(u.current));

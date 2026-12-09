@@ -187,6 +187,9 @@ impl Telemetrie {
         self.avec(|e| e.dernier_paquet.map(|p| p.elapsed()))
     }
 
+    /// Enregistre l'historique tout de suite (avant une installation : l'installateur peut fermer l'appli de force).
+    pub fn sauver_maintenant(&self) { self.avec(|e| { e.sale = true; e.sauver(); }) }
+
     /// `stop()` : mission en cours notée « interrompue », sauvegarde finale, port libéré.
     pub fn arreter(&self) {
         self.interne.arret.store(true, Ordering::SeqCst);

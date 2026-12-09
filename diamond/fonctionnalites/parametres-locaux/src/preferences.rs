@@ -59,10 +59,15 @@ pub struct Preferences { fichier: PathBuf, valeurs: Value }
 
 impl Preferences {
     /// Lit le fichier ; une valeur absente ou abîmée reprend sa valeur par défaut (jamais d'erreur).
+    /// Un fichier illisible n'est jamais écrasé : il est d'abord mis de côté (`….corrompu-<ms>.json`).
     pub fn charger(dossier: &Path) -> Self {
         let fichier = dossier.join(FICHIER);
-        let lu: Map<String, Value> = std::fs::read(&fichier).ok()
-            .and_then(|o| serde_json::from_slice(&o).ok()).unwrap_or_default();
+        let octets = std::fs::read(&fichier).ok();
+        let lu: Option<Map<String, Value>> = octets.as_deref().and_then(|o| serde_json::from_slice(o).ok());
+        if octets.is_some() && lu.is_none() {
+            let _ = std::fs::rename(&fichier, fichier.with_extension(format!("corrompu-{}.json", crate::maintenant_ms())));
+        }
+        let lu = lu.unwrap_or_default();
         let mut valeurs = defauts();
         for (k, v) in lu { if let Ok(propre) = verifier(&k, &v) { valeurs[k.as_str()] = propre; } }
         Preferences { fichier, valeurs }
@@ -129,6 +134,10 @@ mod tests {
         assert_eq!(p.nombre("journalJours"), 7, "valeur hors liste : défaut");
         std::fs::write(d.join(FICHIER), "{ abîmé").unwrap();
         assert!(Preferences::charger(&d).oui("majRecherche"));
+        // Le fichier abîmé est mis de côté, jamais écrasé par la prochaine modification.
+        assert!(!d.join(FICHIER).exists());
+        let garde = std::fs::read_dir(&d).unwrap().flatten().find(|e| e.file_name().to_string_lossy().contains(".corrompu-")).unwrap();
+        assert_eq!(std::fs::read_to_string(garde.path()).unwrap(), "{ abîmé");
     }
 
     #[test]

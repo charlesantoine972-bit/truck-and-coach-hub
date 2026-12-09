@@ -14,6 +14,10 @@ pub fn dossiers_classiques(diamond: &Path) -> Vec<PathBuf> {
 pub fn reprendre_historique(diamond: &Path, candidats: &[PathBuf]) -> Option<PathBuf> {
     let cible = diamond.join(crate::historique::FICHIER);
     if cible.exists() { return None; }
+    // Diamond a déjà eu un historique (copie de secours, ou fichier abîmé mis de côté) : on ne le remplace jamais.
+    if diamond.join(crate::historique::SECOURS).exists() { return None; }
+    let abime = std::fs::read_dir(diamond).ok().is_some_and(|l| l.flatten().any(|e| e.file_name().to_string_lossy().starts_with("donnees.corrompu-")));
+    if abime { return None; }
     for dossier in candidats {
         let source = dossier.join(crate::historique::FICHIER);
         let Ok(texte) = std::fs::read(&source) else { continue };
@@ -47,6 +51,25 @@ mod tests {
         std::fs::write(normale.join("donnees.json"), r#"{"jobs":[2]}"#).unwrap();
         assert_eq!(reprendre_historique(&diamond, &c), None, "déjà présent : rien n'est recopié");
         assert_eq!(std::fs::read_to_string(beta.join("donnees.json")).unwrap(), "{ abîmé", "original intact");
+        let _ = std::fs::remove_dir_all(&racine);
+    }
+
+    #[test]
+    fn jamais_par_dessus_un_historique_diamond() {
+        let racine = std::env::temp_dir().join(format!("tch-reprise-bak-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&racine);
+        let diamond = racine.join("fr.telemetrie.entreprise.diamond");
+        let normale = racine.join("Truck and Coach Hub");
+        std::fs::create_dir_all(&normale).unwrap();
+        std::fs::create_dir_all(&diamond).unwrap();
+        std::fs::write(normale.join("donnees.json"), r#"{"jobs":[1]}"#).unwrap();
+        let c = dossiers_classiques(&diamond);
+        std::fs::write(diamond.join("donnees.bak.json"), r#"{"jobs":[]}"#).unwrap();
+        assert_eq!(reprendre_historique(&diamond, &c), None, "copie de secours de Diamond : pas de reprise");
+        std::fs::remove_file(diamond.join("donnees.bak.json")).unwrap();
+        std::fs::write(diamond.join("donnees.corrompu-2026-12-09.json"), "{").unwrap();
+        assert_eq!(reprendre_historique(&diamond, &c), None, "fichier abîmé mis de côté : pas de reprise");
+        assert!(!diamond.join("donnees.json").exists());
         let _ = std::fs::remove_dir_all(&racine);
     }
 }

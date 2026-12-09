@@ -103,10 +103,11 @@ pub enum Cible {
     Dossier(PathBuf),
 }
 
-/// Nom simple d'un fichier (`path.basename`, séparateurs `/` et `\`) ; `.` et `..` refusés.
+/// Nom simple d'un fichier (`path.basename`, séparateurs `/` et `\`) ; `.`, `..` et tout nom avec `:` refusés
+/// (sous Windows, « C:x » ferait sortir du dossier des mods : un préfixe de lecteur remplace le chemin).
 fn nom_simple(t: &str) -> &str {
     let n = t.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("");
-    if n == "." || n == ".." { "" } else { n }
+    if n == "." || n == ".." || n.contains(':') { "" } else { n }
 }
 
 /// `mods.ouvrir(q)` avec `q = {game, workshopId?, fichier?}`. `documents` : dossier Documents de l'utilisateur.

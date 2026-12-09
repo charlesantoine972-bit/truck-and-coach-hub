@@ -42,7 +42,11 @@ impl Reglages {
         let fichier = dossier.join(FICHIER);
         let (lus, etat) = lire_reglages(&fichier, maintenant());
         let bloque = match &etat { Lecture::Erreur(e) => Some(e.clone()), _ => None };
-        (Self { fichier, valeurs: fusionner(&Value::Object(lus)), bloque }, etat)
+        let r = Self { fichier, valeurs: fusionner(&Value::Object(lus)), bloque };
+        // Réglages restaurés (ou repris par défaut) : enregistrés tout de suite, pour ne pas repartir
+        // sans fichier au lancement suivant. En cas d'échec, la prochaine modification réessaie.
+        if matches!(etat, Lecture::Restaure(_) | Lecture::Defaut(_)) { let _ = r.enregistrer(&r.valeurs); }
+        (r, etat)
     }
 
     /// Réglages déjà en mémoire (ex. lus par [`crate::lire`]), enregistrés dans ce dossier.
@@ -248,6 +252,19 @@ mod tests {
         assert!(r.set_settings(&json!({ "pseudo": "Jo" })).unwrap_err().starts_with("Réglages non enregistrés"));
         assert!(r.set_game("ats").is_err());
         assert_eq!(r.valeurs(), &avant, "réglages en mémoire inchangés");
+    }
+
+    #[test]
+    fn reglages_restaures_enregistres_au_demarrage() {
+        let d = dossier("restaure");
+        std::fs::write(d.join("reglages.bak.json"), r#"{"pseudo":"James"}"#).unwrap();
+        std::fs::write(d.join(FICHIER), "{ abîmé").unwrap();
+        let (r, etat) = Reglages::charger(&d);
+        assert_eq!(etat.etat(), "restaure");
+        assert_eq!(r.valeurs()["pseudo"], "James");
+        assert_eq!(sur_disque(&d)["pseudo"], "James", "écrit tout de suite");
+        let (_, etat) = Reglages::charger(&d);
+        assert_eq!(etat, Lecture::Ok, "relu normalement au lancement suivant");
     }
 
     #[test]

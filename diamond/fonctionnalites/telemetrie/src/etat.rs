@@ -104,7 +104,10 @@ impl Etat {
             dossier, historique: historique.clone(), ecriture_permise, derniere_sauvegarde: None, erreur_sauvegarde: None,
             arrete: false, horloge: heure_systeme, date_locale: historique::date_locale,
         };
-        if matches!(historique["etat"].as_str(), Some("restaure" | "defaut" | "bloque")) { e.emettre(Evenement::Historique(historique)); }
+        if matches!(historique["etat"].as_str(), Some("restaure" | "defaut" | "bloque")) { e.emettre(Evenement::Historique(historique.clone())); }
+        // Historique restauré (ou repris à zéro) : enregistré tout de suite. Sinon donnees.json resterait absent
+        // jusqu'au prochain trajet, et la reprise de la version classique pourrait le remplacer au lancement suivant.
+        if matches!(historique["etat"].as_str(), Some("restaure" | "defaut")) { e.sale = true; e.sauver(); }
         e
     }
 

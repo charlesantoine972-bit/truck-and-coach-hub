@@ -11,6 +11,9 @@ use tch_mods::Cible;
 
 static EN_COURS: AtomicBool = AtomicBool::new(false);
 
+/// Une analyse des mods tourne (son programme Node bloquerait l'installateur d'une mise à jour).
+pub fn analyse_en_cours() -> bool { EN_COURS.load(Ordering::SeqCst) }
+
 /// `mods.analyser(game)` → `{ok, data: rapport}` ; progression par l'événement `mods-progression`.
 #[tauri::command]
 pub async fn mods_analyser(app: AppHandle, game: Value) -> Value {

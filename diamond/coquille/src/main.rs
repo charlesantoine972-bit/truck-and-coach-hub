@@ -63,6 +63,11 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(locaux::plugin_raccourcis())
         .register_asynchronous_uri_scheme_protocol("tchmap", carte::protocole)
+        // Fenêtre principale fermée : l'appli s'arrête, même si la fenêtre du HUD est ouverte
+        // (sinon un processus invisible resterait, et relancer Diamond ne ferait plus rien).
+        .on_window_event(|fenetre, evenement| {
+            if fenetre.label() == "principale" && matches!(evenement, tauri::WindowEvent::Destroyed) { fenetre.app_handle().exit(0); }
+        })
         .setup(|app| {
             let handle = app.handle().clone();
             let n = Noyau::creer(&handle)?;
@@ -90,6 +95,12 @@ fn main() {
             prevenir_reglages(&handle, &handle.state::<Noyau>());
             boucles::demarrer(&handle);
             locaux::demarrer(&handle);
+            // Restes d'une analyse des mods interrompue (sauvegardes déchiffrées dans le dossier temporaire du
+            // système) et fichiers temporaires de plus d'une heure : effacés au démarrage, comme « Nettoyer ».
+            let d = handle.state::<Noyau>().dossier.clone();
+            std::thread::spawn(move || {
+                tch_parametres_locaux::stockage::nettoyer(&d, &std::env::temp_dir(), std::time::Duration::from_secs(3600), std::time::SystemTime::now());
+            });
             mise_a_jour::surveiller(&handle);
             // Comme la version classique : 20 s après le démarrage, la carte du jeu se prépare si besoin.
             let a = handle.clone();

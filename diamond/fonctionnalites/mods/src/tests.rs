@@ -137,6 +137,9 @@ fn cible_a_ouvrir() {
     assert_eq!(ouvrir_cible(&json!({ "game": "ats", "fichier": "C:\\x\\..\\carte.scs" }), &d), Cible::Montrer(mods.join("carte.scs")));
     assert_eq!(ouvrir_cible(&json!({ "game": "ats", "fichier": "../../American Truck Simulator/mod/carte.scs/" }), &d), Cible::Montrer(mods.join("carte.scs")));
     assert_eq!(ouvrir_cible(&json!({ "game": "ats", "fichier": ".." }), &d), Cible::Dossier(mods.clone()));
+    // « C:carte.scs » (préfixe de lecteur sans séparateur) ferait sortir du dossier sous Windows : refusé.
+    #[cfg(not(windows))] std::fs::write(mods.join("C:carte.scs"), "x").unwrap();   // même s'il existe
+    assert_eq!(ouvrir_cible(&json!({ "game": "ats", "fichier": "C:carte.scs" }), &d), Cible::Dossier(mods.clone()));
     assert_eq!(ouvrir_cible(&json!({ "game": "ats", "fichier": "absent.scs" }), &d), Cible::Dossier(mods));
     assert_eq!(ouvrir_cible(&json!(null), &d), Cible::Dossier(d.join("Euro Truck Simulator 2/mod")));
 }

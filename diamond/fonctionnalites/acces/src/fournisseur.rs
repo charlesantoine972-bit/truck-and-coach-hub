@@ -33,8 +33,12 @@ impl Donnees {
     }
 
     /// Lecture tolérante : fichier absent ou abîmé → aperçu neuf ; éléments mal formés ignorés.
+    /// Un fichier abîmé n'est jamais écrasé : il est d'abord mis de côté (`….corrompu-<ms>.json`).
     fn lire(f: &Path) -> Self {
-        let Ok(v) = fs::read_to_string(f).map_err(|_| ()).and_then(|t| serde_json::from_str::<Value>(&t).map_err(|_| ())) else {
+        let Ok(t) = fs::read(f) else { return Self::neuves() };
+        let Ok(v) = serde_json::from_slice::<Value>(&t) else {
+            let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+            let _ = fs::rename(f, f.with_extension(format!("corrompu-{ms}.json")));
             return Self::neuves();
         };
         let objets = |l: &Value| -> Vec<Value> { l.as_array().into_iter().flatten().filter(|x| x.is_object()).cloned().collect() };

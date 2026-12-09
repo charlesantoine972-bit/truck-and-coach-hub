@@ -133,6 +133,8 @@ pub fn copie_auto(app: &AppHandle) -> Option<String> {
 
 /// Remplace tes données par un export ou une copie, après avoir copié l'existant (`avant`).
 /// Les réglages passent un par un par les vérifications habituelles : une valeur refusée est ignorée.
+/// Une écriture impossible (disque plein, réglages illisibles au démarrage) n'est PAS une valeur refusée :
+/// tout s'arrête avec la vraie raison, avant de toucher à l'historique (la copie « avant » est gardée).
 pub fn appliquer(app: &AppHandle, v: &Value, avant: &str, interface_actuelle: Option<&Value>) -> Result<Value, String> {
     echange::resume(v)?;
     let l = app.state::<Locaux>();
@@ -144,24 +146,43 @@ pub fn appliquer(app: &AppHandle, v: &Value, avant: &str, interface_actuelle: Op
     if let Some(r) = v.get("reglages").filter(|r| r.is_object()) {
         let actif_avant = n.reglages()["activeGame"].as_str().unwrap_or("ets2").to_string();
         let (modifs, _) = echange::decouper_reglages(r);
-        for (jeu, m) in modifs {
-            if let Some(g) = &jeu { if let Ok(e) = verrou(&n.reglages).set_game(g) { n.apres(&e); } }
+        // Écriture impossible : on s'arrête à la première, sans toucher à l'historique.
+        let (mut ecrits, mut panne): (usize, Option<String>) = (0, None);
+        'reprise: for (jeu, m) in modifs {
+            if let Some(g) = &jeu {
+                match verrou(&n.reglages).set_game(g) {
+                    Ok(e) => n.apres(&e),
+                    Err(e) if ecriture_impossible(&e) => { panne = Some(e); break 'reprise; }
+                    Err(_) => {}
+                }
+            }
             for (k, x) in m {
                 let mut une = serde_json::Map::new();
                 une.insert(k.clone(), x);
                 match verrou(&n.reglages).set_settings(&Value::Object(une)) {
-                    Ok(e) => n.apres(&e),
+                    Ok(e) => { ecrits += 1; n.apres(&e) }
+                    Err(e) if ecriture_impossible(&e) => { panne = Some(e); break 'reprise; }
                     Err(_) => ignores.push(k),
                 }
             }
         }
+        // Toujours : jeu actif d'avant remis, et l'interface prévenue (même après une panne en cours de route).
         if let Ok(e) = verrou(&n.reglages).set_game(&actif_avant) { n.apres(&e); }
         let _ = app.emit_to("principale", "settings-changed", n.reglages());
+        if let Some(e) = panne { return Err(arret(&e, avant, ecrits > 0)); }
     }
     if let Some(h) = v.get("historique") { n.telemetrie.remplacer_donnees(h)?; }
     ignores.sort(); ignores.dedup();
     journaliser(app, "info", &format!("Données reprises ({avant}). Réglages ignorés : {}", if ignores.is_empty() { "aucun".into() } else { ignores.join(", ") }));
     Ok(json!({ "interface": v.get("interface").and_then(|i| echange::interface_propre(i).ok()), "ignores": ignores }))
+}
+
+/// Erreur d'écriture du fichier des réglages (et non valeur refusée) : voir `Reglages::enregistrer`.
+fn ecriture_impossible(e: &str) -> bool { e.starts_with("Réglages non enregistrés") }
+
+fn arret(e: &str, avant: &str, en_partie: bool) -> String {
+    let quoi = if en_partie { "Une partie de tes réglages a pu être remplacée ; ton historique n’a pas été touché" } else { "Rien n’a été remplacé" };
+    format!("{e} {quoi}. Tes données d’avant sont dans la copie « {avant} ».")
 }
 
 /// Au démarrage : raccourcis, puis toutes les 10 min copie automatique et ménage des journaux.

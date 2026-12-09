@@ -45,7 +45,8 @@ pub fn fusionner(lus: &Value) -> Value {
 }
 
 /// Lit les réglages du dossier donné (G5) : fichier illisible mis de côté et copie de secours reprise,
-/// copie de secours du jour faite si besoin. Ne réécrit jamais `reglages.json` lui-même.
+/// copie de secours du jour faite si besoin. Ne réécrit `reglages.json` qu'après une restauration ou une reprise
+/// par défaut (pour ne pas repartir sans fichier au lancement suivant).
 /// Pour modifier ensuite les réglages, préférer [`Reglages::charger`].
 pub fn lire(dossier: &Path) -> (Value, Lecture) {
     let (r, etat) = Reglages::charger(dossier);

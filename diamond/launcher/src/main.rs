@@ -18,7 +18,14 @@ fn dossier(app: &AppHandle) -> PathBuf {
     d
 }
 fn lire(app: &AppHandle, nom: &str, defaut: Value) -> Value {
-    std::fs::read_to_string(dossier(app).join(nom)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(defaut)
+    let f = dossier(app).join(nom);
+    let Ok(t) = std::fs::read(&f) else { return defaut };
+    serde_json::from_slice(&t).unwrap_or_else(|_| {
+        // Fichier abîmé : mis de côté plutôt qu'écrasé à la prochaine écriture.
+        let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+        let _ = std::fs::rename(&f, f.with_extension(format!("corrompu-{ms}.json")));
+        defaut
+    })
 }
 fn ecrire(app: &AppHandle, nom: &str, v: &Value) -> Result<(), String> {
     let f = dossier(app).join(nom);

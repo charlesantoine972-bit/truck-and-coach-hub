@@ -320,3 +320,15 @@ fn vues_journal_carte_capacites_et_messages() {
     t.recevoir(br#"{"type":"shutdown"}"#, n);
     assert!(t.snapshot(n)["live"].is_null());
 }
+
+// Lot 2 de la 1.2 : un historique restauré au démarrage est écrit tout de suite sur le disque.
+#[test]
+fn historique_restaure_enregistre_au_demarrage() {
+    let d = crate::historique::tests::dossier("restaure-ecrit");
+    std::fs::write(d.join("donnees.bak.json"), r#"{"jobs":[{"from":"Paris"}],"days":{}}"#).unwrap();
+    std::fs::write(d.join("donnees.json"), "{ abîmé").unwrap();
+    let _e = crate::Etat::nouveau(Some(d.clone()));
+    let lu: serde_json::Value = serde_json::from_slice(&std::fs::read(d.join("donnees.json")).unwrap()).unwrap();
+    assert_eq!(lu["jobs"][0]["from"], "Paris", "la copie de secours reprise est enregistrée");
+    let _ = std::fs::remove_dir_all(&d);
+}

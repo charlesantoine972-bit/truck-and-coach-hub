@@ -125,3 +125,15 @@ fn fichier_abime_et_echec_d_ecriture() {
     assert_eq!(ids(&a.ranks().unwrap()).len(), 4);
     let _ = fs::remove_dir_all(&d);
 }
+
+#[test]
+fn apercu_abime_mis_de_cote() {
+    let d = dossier("abime");
+    fs::create_dir_all(&d).unwrap();
+    fs::write(d.join(FICHIER), "{ abîmé").unwrap();
+    let a = ApercuLocal::new(&d);
+    assert_eq!(a.session("76561198000000000").unwrap()["rankId"], "fondateur", "aperçu neuf");
+    assert!(!d.join(FICHIER).exists(), "le fichier abîmé n'est plus à sa place");
+    let garde = fs::read_dir(&d).unwrap().flatten().find(|e| e.file_name().to_string_lossy().contains(".corrompu-")).unwrap();
+    assert_eq!(fs::read_to_string(garde.path()).unwrap(), "{ abîmé", "gardé tel quel");
+}
