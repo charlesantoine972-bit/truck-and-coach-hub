@@ -499,7 +499,7 @@
     <!-- ===== Fonctionnalité : Atelier livrée — fonctionnalites/livree/ (programme séparé tch-livree, lancé par Diamond) ===== -->
     <section id="v-livree" class="hidden">
       <h1 id="livreeTitre" tabindex="-1">Atelier livrée</h1>
-      <p class="soft page-chapo">Les templates de peinture (gabarits) de tes véhicules, tirés de ton jeu installé : une image à plat à ouvrir comme calque dans ton logiciel de dessin. Ton jeu et tes mods ne sont jamais modifiés.</p>
+      <p class="soft page-chapo">Les templates de peinture (gabarits) de tes véhicules, tirés de ton jeu installé : vois le véhicule en 3D, essaie ta livrée dessus, et exporte le template à plat à ouvrir comme calque dans ton logiciel de dessin. Ton jeu et tes mods ne sont jamais modifiés.</p>
       <div class="livree">
         <div class="panel livree-choix">
           <div class="livree-etape"><h2 id="livreeJeuTitre">1. Jeu</h2>
@@ -514,10 +514,32 @@
           <p class="soft livree-etat" id="livreeEtat" role="status"></p>
         </div>
         <div class="panel livree-apercu">
-          <h2>Aperçu à plat</h2>
-          <figure><div class="livree-feuille" id="livreeFeuille" hidden><img id="livreeImg" alt=""></div>
-            <figcaption class="livree-legende" id="livreeLegende" hidden></figcaption></figure>
-          <p class="livree-vide" id="livreeVide"></p>
+          <h2 class="sr-only">Aperçu</h2>
+          <div class="livree-onglets" id="livreeOnglets" role="tablist" aria-label="Aperçu du template">
+            <button type="button" role="tab" id="livreeTab-3d" data-livree-onglet="3d" aria-controls="livreePan-3d" aria-selected="true">Vue 3D</button>
+            <button type="button" role="tab" id="livreeTab-plat" data-livree-onglet="plat" aria-controls="livreePan-plat" aria-selected="false" tabindex="-1">À plat</button>
+          </div>
+          <div role="tabpanel" id="livreePan-3d" aria-labelledby="livreeTab-3d" class="livree-panneau">
+            <div class="livree-scene" id="livreeScene" hidden><canvas id="livreeCanvas" tabindex="0" role="application" aria-roledescription="vue 3D" aria-label="Véhicule en 3D" aria-describedby="livree3dAide"></canvas></div>
+            <p class="livree-legende" id="livree3dAide" hidden>Glisse pour tourner, molette pour zoomer, ou utilise les boutons ci-dessous. Au clavier, sur la vue : flèches pour tourner, + et - pour zoomer, 0 pour recentrer.</p>
+            <div class="livree-commandes" id="livree3dCommandes" role="group" aria-label="Tourner et zoomer" hidden>
+              <button type="button" class="btn" data-livree-geste="gauche" aria-label="Tourner à gauche">←</button><button type="button" class="btn" data-livree-geste="droite" aria-label="Tourner à droite">→</button><button type="button" class="btn" data-livree-geste="haut" aria-label="Voir de plus haut">↑</button><button type="button" class="btn" data-livree-geste="bas" aria-label="Voir de plus bas">↓</button><button type="button" class="btn" data-livree-geste="plus" aria-label="Zoomer">+</button><button type="button" class="btn" data-livree-geste="moins" aria-label="Dézoomer">−</button><button type="button" class="btn" id="livreeRecentrer">Recentrer</button>
+            </div>
+            <div class="livree-actions" id="livree3dActions" hidden>
+              <button type="button" class="btn" id="livreeImporter">Importer ma livrée…</button>
+              <button type="button" class="btn" id="livreeRetirer" hidden>Retirer ma livrée</button>
+              <button type="button" class="btn" id="livreeExporter3d">Exporter ce template (PNG)</button>
+              <label class="livree-case" id="livreeAccCase"><input type="checkbox" id="livreeAccessoires"> Montrer les accessoires peints</label>
+              <input type="file" id="livreeFichier" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
+            <p class="soft livree-etat" id="livree3dEtat" role="status"></p>
+            <p class="livree-vide" id="livree3dVide"></p>
+          </div>
+          <div role="tabpanel" id="livreePan-plat" aria-labelledby="livreeTab-plat" class="livree-panneau" hidden>
+            <figure><div class="livree-feuille" id="livreeFeuille" hidden><img id="livreeImg" alt=""></div>
+              <figcaption class="livree-legende" id="livreeLegende" hidden></figcaption></figure>
+            <p class="livree-vide" id="livreeVide"></p>
+          </div>
         </div>
       </div>
     </section>
@@ -1119,6 +1141,7 @@
 <script src="fonctionnalites/modes/conduite.js"></script>
 <script src="fonctionnalites/modes/economie.js"></script>
 <script src="fonctionnalites/modes/page.js"></script>
+<script src="fonctionnalites/livree/vue3d.js"></script>
 <script src="fonctionnalites/livree/livree.js"></script>
 <script src="fonctionnalites/modes/suivi.js"></script>
 <script src="fonctionnalites/carte/carte.js"></script>

@@ -1,4 +1,4 @@
-/* Atelier livrée (fonctionnalites/livree/) : tokens uniquement, sauf la feuille blanche de l'aperçu */
+/* Atelier livrée (fonctionnalites/livree/) : tokens uniquement, sauf la feuille blanche de l'aperçu et le fond de la vue 3D */
 .livree{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:var(--sp-16);align-items:start}
 @media (max-width:900px){.livree{grid-template-columns:minmax(0,1fr)}}
 .livree-choix{display:flex;flex-direction:column;gap:var(--sp-16)}
@@ -17,3 +17,26 @@
 .livree-feuille img{width:100%;height:auto;display:block}   /* l’aperçu garde les proportions du template (2:1 pour un car) */
 .livree-vide{color:var(--soft);padding:var(--sp-16);text-align:center}
 .livree-legende{margin:0;color:var(--soft);font-size:var(--fs-second);line-height:1.5}
+/* Onglets Vue 3D / À plat (même dessin que ceux de la Feuille de route) */
+.livree-onglets{display:flex;gap:var(--sp-4);border-bottom:var(--border) solid var(--line);overflow-x:auto}
+.livree-onglets [role="tab"]{background:transparent;border:0;border-bottom:var(--bar) solid transparent;color:var(--soft);font-size:var(--fs-second);padding:var(--sp-8) var(--sp-12);min-height:var(--target);white-space:nowrap}
+.livree-onglets [role="tab"]:hover{color:var(--text);background:var(--hover)}
+.livree-onglets [role="tab"][aria-selected="true"]{border-bottom-color:var(--accent);color:var(--text);font-weight:var(--fw-moyen)}
+.livree-onglets [role="tab"]:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
+.livree-panneau{display:flex;flex-direction:column;gap:var(--sp-12)}
+.livree-panneau[hidden]{display:none}
+/* Vue 3D : fond neutre clair, pour juger les couleurs de la livrée quel que soit le thème */
+.livree-scene{--livree-3d-piece:#5C636B;--livree-3d-verre:#1F2933;position:relative;width:100%;aspect-ratio:4/3;max-height:calc(100vh - 260px);min-height:240px;border:var(--border) solid var(--line);border-radius:var(--radius-md);background:linear-gradient(#F4F5F7,#D9DDE2);forced-color-adjust:none;overflow:hidden}
+.livree-scene[hidden]{display:none}
+.livree-scene canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.livree-scene canvas:active{cursor:grabbing}
+.livree-scene canvas:focus-visible{outline:none}
+/* Anneau de focus à l’extérieur de la scène, sur le fond du thème (le fond clair de la scène ne suit pas le thème) */
+.livree-scene:has(canvas:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px;overflow:visible}
+.livree-commandes{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
+.livree-commandes[hidden]{display:none}
+.livree-commandes .btn[data-livree-geste]{min-width:var(--target);justify-content:center}
+.livree-actions[hidden]{display:none}
+.livree-case{display:inline-flex;align-items:center;gap:var(--sp-8);min-height:var(--target);color:var(--soft);font-size:var(--fs-second)}
+.livree-case input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.livree-case[hidden]{display:none}

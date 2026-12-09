@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 'use strict';
 // TCH Livrée — templates de livrée tirés de l'installation du joueur (ETS2 / ATS).
-// Lecture seule des archives du jeu ; écrit seulement des PNG sous le dossier de sortie demandé.
+// Lecture seule des archives du jeu ; écrit seulement des PNG (et, avec --3d, leur modèle .tch3d) sous le dossier de sortie demandé.
 //
-//   node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule volvo.fh_2024] [--taille 4096] [--langue fr_fr] [--json]
+//   node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule volvo.fh_2024] [--taille 4096] [--langue fr_fr] [--json] [--3d]
 //   node tch-livree/gabarits.js <dossier du jeu> --liste [--langue fr_fr] [--json]
 //
 // --json : une ligne JSON par message sur la sortie standard (pour Truck & Coach Hub, qui lance ce programme à part) :
 //   {type:'liste', vehicules:[{categorie, id, nom}]}                  (avec --liste)
 //   {type:'debut', vehicules}                                         (nombre de véhicules à traiter)
 //   {type:'vehicule', categorie, id, nom, prevus}                     (début d'un véhicule ; prevus = templates au plus)
-//   {type:'template', id, sorte:'cabine'|'accessoire', nom, fichier}  (fichier relatif au dossier de sortie, séparateur /)
+//   {type:'template', id, sorte:'cabine'|'accessoire', nom, fichier, modele3d?}  (relatifs au dossier de sortie, séparateur / ;
+//                                                                     modele3d avec --3d : modèle de la vue 3D, voir enregistrer3d)
 //   {type:'erreur', id?, message}                                     (avec id : ce véhicule est passé, les autres continuent)
 //   {type:'fin', total, erreurs, code}
 //
@@ -22,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const { openArchive } = require('../tch-map/lecteur/archive.js');
-const { lirePmd, lirePmg, trianglesUv } = require('./modele.js');
+const { lirePmd, lirePmg, trianglesUv, maillage } = require('./modele.js');
 const { lireSii } = require('./sii.js');
 const { png } = require('./png.js');
 const { toile, remplir, tracer } = require('./dessin.js');
@@ -33,7 +34,11 @@ const TRAIT_ACCESSOIRE = [30, 100, 220, 255];
 const CATEGORIES = [['truck', 'Camions'], ['bus', 'Cars'], ['trailer_owned', 'Remorques']];
 const PRINCIPAUX = ['cabin', 'body', 'chassis'];
 const OPTIONS = new Set(['vehicule', 'taille', 'langue']);
-const DRAPEAUX = new Set(['json', 'liste']);
+const DRAPEAUX = new Set(['json', 'liste', '3d']);
+/** Taille maximale d'un modèle 3D écrit (au-delà, pas de vue 3D pour ce template). */
+const MAX_3D = 64 * 1024 * 1024;
+/** Drapeaux d'un groupe de la vue 3D. */
+const PEINT = 1, ACCESSOIRE = 2, VERRE = 4;
 const PROFONDEUR_MAX = 6;
 
 /** Valeur SII en liste (un champ peut être écrit seul ou en tableau). */
@@ -85,22 +90,25 @@ function nomFichier(s) {
 /** Nom court d'un modèle (« cab_121h4 »), sûr comme morceau de nom de fichier. */
 const nomModele = m => nomFichier(texte(m).split(/[\\/]/).pop().replace(/\.pmd$/i, ''));
 
-function creerLecteurModeles(jeu) {
+/** `avec3d` : garde aussi la géométrie (groupes de la vue 3D) ; `modeles.groupes(pmd, variante)` la donne. */
+function creerLecteurModeles(jeu, avec3d = false) {
   const effets = new Map(), modeles = new Map();
-  const peint = mat => {
-    if (!mat) return false;
-    if (!effets.has(mat)) { const b = jeu.lire(mat); const m = b && b.toString('latin1').match(/(?:effect|material)\s*:\s*"([^"]+)"/); effets.set(mat, !!(m && /truckpaint/.test(m[1]))); }
+  const effet = mat => {
+    if (!mat) return '';
+    if (!effets.has(mat)) { const b = jeu.lire(mat); const m = b && b.toString('latin1').match(/(?:effect|material)\s*:\s*"([^"]+)"/); effets.set(mat, m ? m[1] : ''); }
     return effets.get(mat);
   };
+  const peint = mat => /truckpaint/.test(effet(mat));
   // Le masque de la pièce donne, par emplacement de texture (4 bits chacun), le jeu d'UV utilisé.
   // La peinture de livrée suit l'emplacement 1 (vérifié sur cabines, cars et accessoires d'ETS2 1.62).
   const jeuUvPeinture = p => { const k = (p.masque >>> 4) & 0xf; return k < p.nbUv ? k : Math.min(1, p.nbUv - 1); };
-  /** Triangles UV de peinture d'un modèle (.pmd), pour une variante (toutes finitions confondues). */
-  return (pmd, variante) => {
+  /** Triangles UV de peinture d'un modèle (.pmd), pour une variante (toutes finitions confondues),
+   *  et ses groupes 3D (pièces visibles sauf ombres : drapeaux PEINT, VERRE). */
+  const lire = (pmd, variante) => {
     pmd = texte(pmd).replace(/^\//, '');
     const cle = `${pmd}|${texte(variante)}`;
     if (modeles.has(cle)) return modeles.get(cle);
-    const tris = [];
+    const tris = [], groupes = [];
     try {
       const bd = jeu.lire(pmd), bg = jeu.lire(pmd.replace(/\.pmd$/, '.pmg'));
       if (bd && bg) {
@@ -115,14 +123,24 @@ function creerLecteurModeles(jeu) {
           for (let k = Math.max(0, p.premier); k < fin; k++) visibles.add(k);
         });
         g.pieces.forEach((p, i) => {
-          if (!visibles.has(i) || !d.looks.some(l => peint(l.materiaux[p.materiau]))) return;
-          for (const t of trianglesUv(g, p, jeuUvPeinture(p))) tris.push(t);
+          if (!visibles.has(i)) return;
+          const estPeint = d.looks.some(l => peint(l.materiaux[p.materiau]));
+          if (estPeint) for (const t of trianglesUv(g, p, jeuUvPeinture(p))) tris.push(t);
+          if (!avec3d) return;
+          const e = effet(d.looks[0] && d.looks[0].materiaux[p.materiau]);
+          if (/shadow/.test(e)) return;   // ombres seules : invisibles en jeu
+          const m = maillage(g, p, estPeint ? jeuUvPeinture(p) : -1);
+          if (m && m.idx.length) groupes.push({ ...m, drapeaux: (estPeint ? PEINT : 0) | (/glass/.test(e) ? VERRE : 0) });
         });
       }
     } catch (e) { console.warn(`  modèle illisible ${pmd} : ${e.message}`); }
-    modeles.set(cle, tris);
-    return tris;
+    const r = { tris, groupes };
+    modeles.set(cle, r);
+    return r;
   };
+  const modelesUv = (pmd, variante) => lire(pmd, variante).tris;
+  modelesUv.groupes = (pmd, variante) => lire(pmd, variante).groupes;
+  return modelesUv;
 }
 
 function blocs(jeu, dossier) {
@@ -152,6 +170,28 @@ function enregistrer(racine, fichier, taille, couches, format) {
   fs.writeFileSync(cible, png(largeur, hauteur, t.px));
 }
 
+/** Modèle 3D d'un template (fichier « .tch3d », lu par l'appli) : en-tête « TCH3 », version 1, nombre de groupes ;
+ *  par groupe (drapeaux, sommets, indices) ; puis par groupe : positions f32×3, normales f32×3, UV f32×2, indices u16
+ *  (complétés à 4 octets). Renvoie false si le modèle est vide ou trop lourd (pas de vue 3D). */
+function enregistrer3d(racine, fichier, groupes) {
+  const cible = path.resolve(fichier);
+  if (!cible.startsWith(path.resolve(racine) + path.sep)) throw new Error(`chemin refusé : ${fichier}`);
+  if (!groupes.length) return false;
+  const pad = n => (n * 2 + 3) & ~3;
+  let taille = 12 + 12 * groupes.length;
+  for (const g of groupes) taille += 32 * (g.pos.length / 3) + pad(g.idx.length);
+  if (taille > MAX_3D) return false;
+  const b = Buffer.alloc(taille);
+  b.write('TCH3', 0, 'latin1'); b.writeUInt32LE(1, 4); b.writeUInt32LE(groupes.length, 8);
+  let o = 12;
+  for (const g of groupes) { b.writeUInt32LE(g.drapeaux, o); b.writeUInt32LE(g.pos.length / 3, o + 4); b.writeUInt32LE(g.idx.length, o + 8); o += 12; }
+  const copier = t => { Buffer.from(t.buffer, t.byteOffset, t.byteLength).copy(b, o); o += t.byteLength; };
+  for (const g of groupes) { copier(g.pos); copier(g.nor); copier(g.uv); copier(g.idx); o = (o + 3) & ~3; }
+  fs.mkdirSync(path.dirname(cible), { recursive: true });
+  fs.writeFileSync(cible, b);
+  return true;
+}
+
 /** Pièces principales d'une sorte (cabin, body, chassis). Plusieurs fiches peuvent utiliser le même modèle
  *  (ex. cabine 4x2 et 8x4) : un seul template, avec les accessoires prévus pour l'une ou l'autre. */
 function groupesDe(jeu, tr, base, sorte) {
@@ -175,7 +215,7 @@ function nomDuVehicule(jeu, tr, cat, id) {
 }
 
 /** `signal` reçoit les messages du véhicule (début, puis un par template écrit) pour la sortie --json. */
-function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, signal = () => {}) {
+function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, signal = () => {}, avec3d = false) {
   const base = `def/vehicle/${cat}/${id}`;
   let nomVehicule = nomDuVehicule(jeu, tr, cat, id);
   // Deux véhicules du même nom (ex. iveco.hiway et iveco.stralis) : on ajoute l'identifiant.
@@ -217,7 +257,14 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
   const parSorte = PRINCIPAUX.map(sorte => [sorte, groupesDe(jeu, tr, base, sorte)]);
   const prevus = parSorte.reduce((t, [, g]) => t + g.size, 0) + accessoires.filter(x => x.propre).length;
   signal({ type: 'vehicule', id, nom: nomVehicule, prevus });
-  const ecrit = (sorte, nom, fichier) => signal({ type: 'template', id, sorte, nom, fichier: path.relative(racine, fichier).split(path.sep).join('/') });
+  const relatif = f => path.relative(racine, f).split(path.sep).join('/');
+  // Avec --3d : le modèle 3D du template à côté du PNG (même nom, « .tch3d »), annoncé par `modele3d`.
+  const ecrit = (sorte, nom, fichier, groupes) => {
+    const m = { type: 'template', id, sorte, nom, fichier: relatif(fichier) };
+    const f3d = fichier.replace(/\.png$/, '.tch3d');
+    if (avec3d && f3d !== fichier && enregistrer3d(racine, f3d, groupes())) m.modele3d = relatif(f3d);
+    signal(m);
+  };
   for (const [sorte, groupes] of parSorte) {
     const suffixe = `.${sorte}`;
     for (const gr of groupes.values()) {
@@ -225,9 +272,9 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       if (!tris.length) continue;
       // Accessoires peints avec la texture de cette pièce : pas de texture propre, pas réservés à une livrée,
       // et soit prévus pour elle, soit sans restriction sur ce type de pièce.
-      const partages = accessoires.filter(a => !a.propre && !a.pour.some(s => s.endsWith('.paint_job'))
-        && (!a.pour.some(s => s.endsWith(suffixe)) || a.pour.some(s => gr.fiches.has(s))))
-        .flatMap(a => modeles(a.modele, a.variante));
+      const accPartages = accessoires.filter(a => !a.propre && !a.pour.some(s => s.endsWith('.paint_job'))
+        && (!a.pour.some(s => s.endsWith(suffixe)) || a.pour.some(s => gr.fiches.has(s))));
+      const partages = accPartages.flatMap(a => modeles(a.modele, a.variante));
       // La variante apparaît dans le nom quand ce n'est pas celle par défaut (ex. silo avec ou sans crochet).
       const variante = gr.variante && gr.variante !== 'default' ? `, ${gr.variante}` : '';
       const fichier = path.join(dossier, nomFichier(`${nomFichier(gr.nom)} (${nomModele(gr.modele)}${variante})`) + '.png');
@@ -235,7 +282,9 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       faits.add(fichier);
       const format = [...gr.fiches].map(x => formatPiece.get(x)).find(Boolean);
       enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]], format);
-      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier);
+      // En 3D : toute la pièce principale, et les seules parties peintes des accessoires partagés (à montrer sur demande).
+      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => [...modeles.groupes(gr.modele, gr.variante),
+        ...accPartages.flatMap(a => modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT).map(x => ({ ...x, drapeaux: x.drapeaux | ACCESSOIRE })))]);
       n++;
     }
   }
@@ -246,13 +295,13 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
     if (faits.has(fichier)) continue;
     faits.add(fichier);
     enregistrer(racine, fichier, taille, [[tris, TRAIT]], formatAcc.get(a.court));
-    ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier);
+    ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier, () => modeles.groupes(a.modele, a.variante));
     n++;
   }
   return { nom: nomVehicule, n };
 }
 
-const USAGE = 'usage : node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule id] [--taille 256-8192] [--langue fr_fr] [--json]\n'
+const USAGE = 'usage : node tch-livree/gabarits.js <dossier du jeu> <dossier de sortie> [--vehicule id] [--taille 256-8192] [--langue fr_fr] [--json] [--3d]\n'
   + '        node tch-livree/gabarits.js <dossier du jeu> --liste [--langue fr_fr] [--json]';
 
 /** `ecrire` : sortie des lignes JSON (la sortie standard ; remplaçable pour les essais). */
@@ -298,12 +347,12 @@ function principal(argv, ecrire = l => process.stdout.write(l + '\n')) {
       .filter(id => !opt.vehicule || id === opt.vehicule).map(id => [cat, libelle, id]));
     if (opt.vehicule && !aFaire.length) { erreur({ message: `véhicule inconnu : ${opt.vehicule}` }, `véhicule inconnu : ${opt.vehicule}`); return finir(1); }
     message({ type: 'debut', vehicules: aFaire.length });
-    const modeles = creerLecteurModeles(jeu);
+    const modeles = creerLecteurModeles(jeu, !!opt['3d']);
     const nomsPris = new Set();
     for (const [cat, libelle, id] of aFaire) {
       try {
         const r = vehicule(jeu, tr, modeles, cat, id, sortie, path.join(sortie, libelle), taille, nomsPris,
-          m => message(m.type === 'vehicule' ? { ...m, categorie: cat } : m));
+          m => message(m.type === 'vehicule' ? { ...m, categorie: cat } : m), !!opt['3d']);
         if (r.n && !json) console.log(`${libelle} / ${r.nom} : ${r.n} template(s)`);
         total += r.n;
       } catch (e) { erreurs++; erreur({ id, message: e.message }, `${libelle} / ${id} : erreur, véhicule passé (${e.message})`); }

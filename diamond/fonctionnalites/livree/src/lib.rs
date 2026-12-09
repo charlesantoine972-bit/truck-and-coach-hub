@@ -17,7 +17,7 @@ pub const DELAI_LISTE: Duration = Duration::from_secs(120);
 pub const DELAI_VEHICULE: Duration = Duration::from_secs(15 * 60);
 /// Mémoire maximale donnée à Node (une toile de 4096 px pèse 64 Mo).
 const MEMOIRE_NODE: &str = "--max-old-space-size=3072";
-/// Taille maximale d'un template montré dans l'appli.
+/// Taille maximale d'un template ou d'un modèle 3D montré dans l'appli.
 const APERCU_MAX: u64 = 64 * 1024 * 1024;
 
 static EN_COURS: AtomicBool = AtomicBool::new(false);
@@ -174,10 +174,12 @@ pub fn chemin_sur(racine: &Path, relatif: &str) -> Result<PathBuf, String> {
 }
 
 fn png(p: &Path) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_case("png")) }
+fn tch3d(p: &Path) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_case("tch3d")) }
 
 /// Dessine les templates d'un véhicule dans `racine` (vidé avant : seul le dernier véhicule est gardé).
 /// `progression` reçoit `{etape: 'debut'|'template', fait, prevus, nom?}`.
-/// Résultat : `{id, nom, categorie, dossier, templates: [{sorte: 'cabine'|'accessoire', nom, fichier}], erreurs: [texte]}`.
+/// Résultat : `{id, nom, categorie, dossier, templates: [{sorte: 'cabine'|'accessoire', nom, fichier, modele3d?}], erreurs: [texte]}`
+/// (`modele3d` : son modèle pour la vue 3D, absent si le modèle est vide ou trop lourd).
 pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str, langue: &str, delai: Duration,
     progression: &dyn Fn(Value)) -> Result<Value, String> {
     if !vehicule_valide(vehicule) { return Err("Véhicule refusé.".into()); }
@@ -187,7 +189,7 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
     std::fs::create_dir_all(racine).map_err(|_| "Impossible de créer le dossier des templates.".to_string())?;
     let mut info = json!({ "id": vehicule, "nom": vehicule, "categorie": "" });
     let (mut templates, mut erreurs, mut prevus) = (Vec::new(), Vec::new(), 0u64);
-    let code = lancer(p, &[dossier_jeu.as_os_str(), racine.as_os_str(), "--vehicule".as_ref(), vehicule.as_ref(), "--langue".as_ref(), langue.as_ref()],
+    let code = lancer(p, &[dossier_jeu.as_os_str(), racine.as_os_str(), "--vehicule".as_ref(), vehicule.as_ref(), "--langue".as_ref(), langue.as_ref(), "--3d".as_ref()],
         delai, &mut |m| match m["type"].as_str() {
             Some("vehicule") if m["id"] == vehicule => {
                 info = json!({ "id": vehicule, "nom": m["nom"], "categorie": m["categorie"] });
@@ -197,7 +199,10 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
             Some("template") => {
                 let f = m["fichier"].as_str().unwrap_or("");
                 if chemin_sur(racine, f).is_ok_and(|c| png(&c)) {
-                    templates.push(json!({ "sorte": if m["sorte"] == "accessoire" { "accessoire" } else { "cabine" }, "nom": m["nom"], "fichier": f }));
+                    let mut t = json!({ "sorte": if m["sorte"] == "accessoire" { "accessoire" } else { "cabine" }, "nom": m["nom"], "fichier": f });
+                    let m3 = m["modele3d"].as_str().unwrap_or("");
+                    if chemin_sur(racine, m3).is_ok_and(|c| tch3d(&c)) { t["modele3d"] = json!(m3); }
+                    templates.push(t);
                     progression(json!({ "etape": "template", "fait": templates.len(), "prevus": prevus }));
                 }
             }
@@ -229,6 +234,17 @@ pub fn apercu(racine: &Path, fichier: &str) -> Result<String, String> {
     if std::fs::metadata(&f).map_or(true, |m| m.len() > APERCU_MAX) { return Err("Template trop lourd pour l’aperçu.".into()); }
     let octets = std::fs::read(&f).map_err(|_| "Template illisible.".to_string())?;
     Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(octets)))
+}
+
+/// Modèle 3D d'un template pour la vue 3D de l'appli, en base64 (format « TCH3 » décrit dans `tch-livree/gabarits.js`).
+pub fn modele3d(racine: &Path, fichier: &str) -> Result<String, String> {
+    if en_cours() { return Err("Templates en préparation : attends la fin.".into()); }
+    let f = chemin_sur(racine, fichier)?;
+    if !tch3d(&f) || !f.is_file() { return Err("Fichier refusé.".into()); }
+    if std::fs::metadata(&f).map_or(true, |m| m.len() > APERCU_MAX) { return Err("Modèle trop lourd pour la vue 3D.".into()); }
+    let octets = std::fs::read(&f).map_err(|_| "Modèle 3D illisible.".to_string())?;
+    if !octets.starts_with(b"TCH3") { return Err("Modèle 3D illisible.".into()); }
+    Ok(base64::engine::general_purpose::STANDARD.encode(octets))
 }
 
 /// Nom libre dans `dossier` : `nom`, sinon `nom (2)`, `nom (3)`… (jamais d'écrasement). `fichier` : garder l'extension à la fin.

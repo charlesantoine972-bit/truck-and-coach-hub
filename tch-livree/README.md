@@ -10,7 +10,7 @@ Truck & Coach Hub n'est pas libre : les deux sont des **programmes séparés**. 
 node tch-livree/gabarits.js "<dossier du jeu>" "<dossier de sortie>" [--vehicule volvo.fh_2024] [--taille 4096] [--langue fr_fr]
 ```
 
-Lecture seule des archives `.scs` du jeu ; il écrit seulement des PNG dans le dossier de sortie, rangés ainsi :
+Lecture seule des archives `.scs` du jeu ; il écrit seulement des PNG (et, avec `--3d`, leur modèle `.tch3d` à côté) dans le dossier de sortie, rangés ainsi :
 
 - `Camions/`, `Cars/`, `Remorques/` → un dossier par véhicule (nom traduit dans la langue du jeu) ;
 - un PNG par **cabine** (ou **caisse** / **châssis** de remorque), nommé `<nom> (<modèle>).png` :
@@ -19,7 +19,7 @@ Lecture seule des archives `.scs` du jeu ; il écrit seulement des PNG dans le d
   - une variante autre que celle par défaut est ajoutée au nom (ex. `chassis, hook_var`) ;
 - `Accessoires/` : un PNG par accessoire qui a **sa propre texture** de peinture (jupes, pare-soleil, rétroviseurs…).
 
-Avec `--json`, une ligne JSON par message sur la sortie standard (`debut`, `vehicule`, `template`, `erreur`, `fin` ; détail en tête de `gabarits.js`) ; `--liste` donne seulement la liste des véhicules (`node tch-livree/gabarits.js "<dossier du jeu>" --liste --json`). C'est ainsi que Truck & Coach Hub Diamond le lance (page « Atelier livrée ») : comme programme séparé, avec un dossier de sortie imposé et un délai maximal.
+Avec `--json`, une ligne JSON par message sur la sortie standard (`debut`, `vehicule`, `template`, `erreur`, `fin` ; détail en tête de `gabarits.js`) ; `--3d` écrit aussi, à côté de chaque PNG, le modèle 3D du template (`.tch3d`, annoncé par `modele3d` ; format en tête de `enregistrer3d`) pour la vue 3D de l'appli ; `--liste` donne seulement la liste des véhicules (`node tch-livree/gabarits.js "<dossier du jeu>" --liste --json`). C'est ainsi que Truck & Coach Hub Diamond le lance (page « Atelier livrée ») : comme programme séparé, avec un dossier de sortie imposé et un délai maximal.
 
 Fond transparent, PNG aux proportions de la texture du jeu (lues dans le nom du masque de livrée : carré pour une cabine de FH6, 2:1 pour un car, 8:1 pour un pare-soleil ; carré si inconnu), plus grand côté à 4096 px par défaut (de 256 à 8192 avec `--taille`) : à ouvrir comme calque dans un logiciel de dessin, la livrée se peint dessous.
 

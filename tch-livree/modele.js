@@ -56,7 +56,9 @@ function lirePmg(b) {
   const pieces = [];
   for (let k = 0; k < nPiece; k++) {
     const o = oPiece + 100 * k;
-    pieces.push({ index: i(o), sommets: i(o + 4), masque: b.readUInt32LE(o + 8), nbUv: i(o + 12), materiau: i(o + 16), pas: i(o + 60), uv: i(o + 72), triangles: i(o + 96) });
+    // o+20 : sphère englobante, o+36 et o+48 : boîte englobante ; puis le pas des sommets et les décalages de leurs champs.
+    pieces.push({ index: i(o), sommets: i(o + 4), masque: b.readUInt32LE(o + 8), nbUv: i(o + 12), materiau: i(o + 16), pas: i(o + 60),
+      position: i(o + 64), normale: i(o + 68), uv: i(o + 72), triangles: i(o + 96) });
   }
   return { b, parties, pieces };
 }
@@ -80,4 +82,31 @@ function trianglesUv(g, piece, jeu) {
   return t;
 }
 
-module.exports = { jeton, lirePmd, lirePmg, trianglesUv };
+/** Sommets d'une pièce pour la vue 3D : positions, normales (zéros si absentes), UV du jeu `jeu` (zéros si -1)
+ *  et triangles (indices 16 bits). null si la pièce est incohérente. */
+function maillage(g, piece, jeu) {
+  const { b } = g;
+  const { pas, sommets, triangles, position, normale, uv } = piece;
+  const nTri = Math.floor(piece.index / 3);
+  const fin = (o, t) => o >= 0 && o + pas * (sommets - 1) + t <= b.length;
+  if (sommets <= 0 || sommets > 65536 || pas < 12 || !fin(position, 12) || nTri <= 0 || triangles < 0 || triangles + 6 * nTri > b.length) return null;
+  const avecNormale = normale >= 0 && fin(normale, 12);
+  const avecUv = jeu >= 0 && jeu < piece.nbUv && uv >= 0 && pas >= 8 * (jeu + 1) && fin(uv, 8 * jeu + 8);
+  const pos = new Float32Array(3 * sommets), nor = new Float32Array(3 * sommets), tex = new Float32Array(2 * sommets);
+  for (let j = 0; j < sommets; j++) {
+    for (let c = 0; c < 3; c++) {
+      pos[3 * j + c] = b.readFloatLE(position + pas * j + 4 * c);
+      if (avecNormale) { const x = b.readFloatLE(normale + pas * j + 4 * c); nor[3 * j + c] = Number.isFinite(x) ? x : 0; }
+    }
+    if (avecUv) { const o = uv + pas * j + 8 * jeu; const u = b.readFloatLE(o), v = b.readFloatLE(o + 4); tex[2 * j] = Number.isFinite(u) ? u : 0; tex[2 * j + 1] = Number.isFinite(v) ? v : 0; }
+  }
+  const idx = [];
+  for (let k = 0; k < nTri; k++) {
+    const o = triangles + 6 * k, a = b.readUInt16LE(o), c = b.readUInt16LE(o + 2), d = b.readUInt16LE(o + 4);
+    if (a < sommets && c < sommets && d < sommets) idx.push(a, c, d);
+  }
+  if (!pos.every(Number.isFinite)) return null;
+  return { pos, nor, uv: tex, idx: Uint16Array.from(idx) };
+}
+
+module.exports = { jeton, lirePmd, lirePmg, trianglesUv, maillage };

@@ -60,6 +60,13 @@ pub async fn livree_apercu(app: AppHandle, fichier: Value) -> Value {
     ok_data(r.map(Value::String))
 }
 
+/// `livree.modele(fichier)` → `{ok, data: '<base64>'}` : le modèle 3D (`modele3d` d'un template rendu par `generer`).
+#[tauri::command]
+pub async fn livree_modele(app: AppHandle, fichier: Value) -> Value {
+    let r = bloquant(&app, move |n| tch_livree::modele3d(&racine(n), &texte(&fichier))).await.and_then(|r| r);
+    ok_data(r.map(Value::String))
+}
+
 /// `livree.exporter(chemin)` : le joueur choisit un dossier, le template (ou tout le véhicule si `chemin` est son
 /// dossier) y est copié sans rien écraser. → `{ok, data: {chemin, fichiers}}`, ou `{ok: true, data: {annule: true}}`.
 #[tauri::command]
