@@ -147,7 +147,8 @@ async function livreeExporter(tout){
 
 /* Branchement */
 (function livreeBrancher(){
-  livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); };
+  // Depuis la tuile des Modes de jeu : on change d'espace, annoncé comme depuis la liste des espaces
+  livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); announce('Atelier livrée, page Atelier livrée'); };
   livEl('livreeJeu').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-jeu]');
     if (!b || b.disabled || b.dataset.jeu === livree.jeu) return;

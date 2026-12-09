@@ -10,7 +10,7 @@ const lastView = { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', e
 const EDITEUR_VIEWS = ['at-carriere', 'at-camion', 'at-remorque', 'at-coach'];
 /* Espace Entreprise : même mécanique que l'espace Paramètres (le menu du Hub est remplacé par le sien, avec Retour) */
 const ENT_VIEWS = ['entreprise', 'feuilleRoute', 'flotte', 'garages', 'finances', 'telemetrie'];
-const EN_JEU_VIEWS = ['accueil', 'cartePerso', 'hud', 'modes', 'livree'];
+const EN_JEU_VIEWS = ['accueil', 'cartePerso', 'hud', 'modes'];
 let lastEnJeu = 'accueil';   // page du groupe « Général » (ex-« En jeu ») où revenir avec Retour
 const inEntreprise = () => state.side === 'hub' && ENT_VIEWS.includes(state.view);
 function setSide(side){
