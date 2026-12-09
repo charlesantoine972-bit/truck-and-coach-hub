@@ -2,3 +2,5 @@ node_modules/
 dist/
 resources/tools/
 verif/
+# Plugin du jeu construit par diamond/fonctionnalites/plugin/construire.cjs (npm run plugin), jamais versionné
+resources/plugin/truck_coach_hub_diamond.dll

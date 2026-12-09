@@ -1,0 +1,21 @@
+[package]
+name = "tch-plugin"
+description = "Plugin de télémétrie du jeu (ETS2 / ATS) propre à Diamond, en Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# Compilée en tch_plugin.dll, posée dans `bin\win_x64\plugins` du jeu sous le nom truck_coach_hub_diamond.dll
+# (copie par construire.cjs). Une bibliothèque nommée comme l'exe de la coquille partagerait son .pdb dans target/.
+# cdylib : la DLL chargée par le jeu ; rlib : pour les tests et l'exemple de comparaison.
+crate-type = ["cdylib", "rlib"]
+
+# Aucune dépendance : le plugin tourne dans le processus du jeu, moins il embarque, mieux c'est.
+[dependencies]
+
+[dev-dependencies]
+# Essai de bout en bout : les messages du plugin lus par la vraie télémétrie de Diamond.
+tch-telemetrie = { path = "../telemetrie" }
+serde_json.workspace = true

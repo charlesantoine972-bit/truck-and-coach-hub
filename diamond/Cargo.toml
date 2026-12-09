@@ -6,6 +6,7 @@ resolver = "2"
 members = [
   "coquille",
   "fonctionnalites/telemetrie",
+  "fonctionnalites/plugin",
   "fonctionnalites/parametres",
   "fonctionnalites/hud",
   "fonctionnalites/mises-a-jour",

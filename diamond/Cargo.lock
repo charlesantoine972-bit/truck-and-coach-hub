@@ -4291,6 +4291,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tch-plugin"
+version = "1.2.0"
+dependencies = [
+ "serde_json",
+ "tch-telemetrie",
+]
+
+[[package]]
 name = "tch-steam"
 version = "1.2.0"
 dependencies = [

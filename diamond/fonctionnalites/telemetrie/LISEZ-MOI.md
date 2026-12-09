@@ -1,6 +1,6 @@
 # Télémétrie
 
-Reçoit les messages du plugin du jeu (UDP local `127.0.0.1:47311`, JSON) et compte les kilomètres.
+Reçoit les messages du plugin du jeu (UDP local `127.0.0.1:47321`, JSON ; plugin `truck_coach_hub_diamond.dll`, crate `plugin`) et compte les kilomètres.
 C'est le portage en Rust de `src/telemetry.js` et `src/coach.js` de la version classique, **avec le même comportement** :
 mêmes missions suivies, mêmes km chargé / à vide, même historique, mêmes réponses pour l'interface.
 
