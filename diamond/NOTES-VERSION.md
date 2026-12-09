@@ -4,11 +4,9 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
-## Suite de la 1.2 — en préparation
+## Diamond 1.2.0 — en préparation · Carte fidèle au jeu, appli plus sûre
 
-Direction artistique unifiée pour le reste des pages, launcher aux couleurs de l'appli, message « Activé — Annuler » des Modes de jeu, plugin du jeu en Rust, Atelier livrée, contrôle de toutes les pages. Suivi détaillé : `TABLEAU-DE-BORD.md`.
-
-## Diamond 1.2.0 — 9 décembre 2026 · Carte fidèle au jeu, appli plus sûre
+Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont le plugin du jeu en Rust, Atelier livrée, catalogue du jeu), jamais avant (décision de Charles du 9 décembre). Prévu aussi : direction artistique unifiée pour le reste des pages, launcher aux couleurs de l'appli, message « Activé — Annuler » des Modes de jeu, contrôle de toutes les pages. Les notes ci-dessous sont déjà prêtes et seront complétées ; la date sera mise à la sortie. Suivi détaillé : `TABLEAU-DE-BORD.md`.
 
 **Améliorations**
 
