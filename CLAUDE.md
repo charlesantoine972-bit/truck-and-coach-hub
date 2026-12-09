@@ -29,3 +29,17 @@ Avant toute action dans ce dépôt :
 4. Vérifier : `npm test` (racine), `cargo test --workspace` (dans `diamond/`), et si l'interface change `python3 .claude/outils/captures_avant_apres.py <commit de départ> . --sortie verif/` puis `node tools/contrastes.mjs`.
 5. Lancer `gardien-brief-app` (demande, commit de départ). Verdict CONFORME / NON CONFORME / NON VÉRIFIABLE.
 6. Commit, cocher le tableau de bord avec le commit, et dire à Charles ce qui n'a pas pu être vérifié (vrai jeu, pont Rust, Windows).
+
+## Revue de l'équipe (demande de Charles, 9 décembre 2026)
+
+Charles veut que les agents interviennent **avant** qu'il voie le travail, comme une équipe de collègues.
+
+1. **Avant chaque push et avant la réponse finale à Charles**, en plus du gardien, lancer l'expert du domaine touché (au moins un) :
+   - Rust (`diamond/fonctionnalites`, `diamond/launcher`) → `rust-refactoring-specialist` et `code-reviewer` ;
+   - coquille, mises à jour, installeur, plugin, HUD → `desktop-app-engineer` ;
+   - interface (`app/`) → `accessibility-auditor` et `ui-designer` (`ux-researcher` si un parcours change).
+2. **Si un agent trouve un défaut** dans ce qui vient d'être fait (bug, oubli, idée mal partie) : le corriger tout de suite avec la méthode `minimal-change-engineer`, relancer les tests et le gardien. Les agents de relecture ne modifient pas le code eux-mêmes : ils signalent, la session corrige.
+3. **Limite** : les agents ne réécrivent jamais une décision VALIDÉE ni ne sortent de la demande. Une meilleure idée hors demande devient une PROPOSITION dans la réponse, jamais un changement.
+4. **Transparence** : la réponse à Charles contient une section courte « Revue de l'équipe » : quels agents ont relu, ce qu'ils ont signalé, ce qui a été réécrit et pourquoi (« on était parti de X, l'agent Y a montré Z, on a réécrit en W »), leurs propositions, et le verdict du gardien.
+5. **Conseil** : quand Charles demande un avis (« qu'est-ce que tu me conseilles ? »), demander à l'expert concerné les options, leurs avantages et inconvénients et une recommandation, et la présenter comme son avis.
+6. **Quota** : Charles rationne son quota. Petit changement → gardien + un expert. Gros lot ou version publiée → les experts de tous les domaines touchés.
