@@ -1,8 +1,8 @@
 // Simulateur : imite le plugin du jeu pour tester l'application sans lancer ETS2.
-// Utilisation : node tools/simulateur.js   (l'application doit être ouverte)
+// Utilisation : node tools/simulateur.js   (l'application doit être ouverte ; port du plugin de Diamond, 47321)
 const dgram = require('dgram');
 const sock = dgram.createSocket('udp4');
-const send = (o) => sock.send(Buffer.from(JSON.stringify(o)), 47311, '127.0.0.1');
+const send = (o) => sock.send(Buffer.from(JSON.stringify(o)), 47321, '127.0.0.1');
 
 const truck = { brand: 'Scania', name: 'S 650 V8', 'license.plate': 'AB-123-CD' };
 const job = {

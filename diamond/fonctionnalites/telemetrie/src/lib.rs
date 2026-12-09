@@ -1,4 +1,4 @@
-//! Télémétrie : réception des messages du plugin du jeu (UDP local, 127.0.0.1:47311, JSON) et comptage
+//! Télémétrie : réception des messages du plugin du jeu (UDP local, 127.0.0.1:47321, JSON) et comptage
 //! des kilomètres, portage de `src/telemetry.js` et `src/coach.js` de la version classique.
 //! Sans Tauri : l'appelant passe les réglages (forme de getSettings()) et lit les évènements dans une file.
 mod coach;
@@ -26,7 +26,8 @@ use std::sync::{Arc, Mutex, Weak};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-pub const PORT: u16 = 47311;
+/// Port du plugin de Diamond (`truck_coach_hub_diamond.dll`, crate `tch-plugin`) ; la version classique garde le 47311.
+pub const PORT: u16 = 47321;
 const ATTENTE: Duration = Duration::from_millis(200); // cadence des minuteries quand le jeu n'envoie rien
 
 struct Interne {

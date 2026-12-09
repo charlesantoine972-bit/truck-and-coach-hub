@@ -3,3 +3,4 @@ coquille/gen/
 node_modules/
 coquille/binaires/
 launcher/gen/
+target-plugin/

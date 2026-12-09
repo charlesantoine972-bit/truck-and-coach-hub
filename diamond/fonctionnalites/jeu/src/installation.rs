@@ -6,8 +6,9 @@ use crate::outils::{code_erreur, sha256_hex};
 use serde_json::{json, Value};
 use std::path::Path;
 
-/// Nom de la DLL du plugin, dans `bin\win_x64\plugins`.
-pub const DLL_NAME: &str = "telemetrie_entreprise.dll";
+/// Nom de la DLL du plugin de Diamond (crate `tch-plugin`), dans `bin\win_x64\plugins`.
+/// L'ancien plugin (`telemetrie_entreprise.dll`, version classique) n'est jamais touché.
+pub const DLL_NAME: &str = "truck_coach_hub_diamond.dll";
 
 fn reponse(jeu: &Jeu, ok: bool, message: String) -> Value {
     let mut v = jeu.json();
@@ -16,11 +17,20 @@ fn reponse(jeu: &Jeu, ok: bool, message: String) -> Value {
     v
 }
 
+/// Écriture atomique : `.tmp` complet et forcé sur le disque (`sync_all`), puis renommage par-dessus
+/// l'ancienne DLL. Une coupure de courant laisse l'ancienne DLL ou la nouvelle, jamais une DLL tronquée
+/// (que le jeu chargerait au démarrage).
 fn copier(octets: &[u8], cible: &Path) -> std::io::Result<()> {
+    use std::io::Write;
     if let Some(dossier) = cible.parent() { std::fs::create_dir_all(dossier)?; }
     let mut tmp = cible.as_os_str().to_owned();
     tmp.push(".tmp");
-    let r = std::fs::write(&tmp, octets).and_then(|_| std::fs::rename(&tmp, cible));
+    let ecrire = || -> std::io::Result<()> {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(octets)?;
+        f.sync_all()
+    };
+    let r = ecrire().and_then(|_| std::fs::rename(&tmp, cible));
     if r.is_err() { let _ = std::fs::remove_file(&tmp); }
     r
 }
@@ -92,6 +102,25 @@ mod tests {
         std::fs::write(&dll, b"version 2").unwrap();
         assert_eq!(installer_dans(&jeux, &dll)[0]["message"], "Plugin mis à jour");
         assert_eq!(std::fs::read(&cible).unwrap(), b"version 2");
+    }
+
+    #[test]
+    fn plugin_de_diamond_a_cote_de_l_ancien_jamais_touche() {
+        let d = dossier("installation-ancien");
+        let dll = d.join("plugin.dll");
+        std::fs::write(&dll, b"diamond").unwrap();
+        let bin = faux_jeu(&d.join("ETS2"), "eurotrucks2.exe");
+        let plugins = bin.join("plugins");
+        std::fs::create_dir_all(&plugins).unwrap();
+        std::fs::write(plugins.join("telemetrie_entreprise.dll"), b"ancien").unwrap();
+        // Reste d'une installation coupée : remplacé, puis effacé par le renommage.
+        std::fs::write(plugins.join(format!("{DLL_NAME}.tmp")), b"tronq").unwrap();
+        let jeux = trouver_jeux_dans(&[], &[d.join("ETS2").to_string_lossy().into_owned()]);
+        assert_eq!(installer_dans(&jeux, &dll)[0]["message"], "Plugin installé");
+        assert_eq!(DLL_NAME, "truck_coach_hub_diamond.dll");
+        assert_eq!(std::fs::read(plugins.join(DLL_NAME)).unwrap(), b"diamond");
+        assert_eq!(std::fs::read(plugins.join("telemetrie_entreprise.dll")).unwrap(), b"ancien", "ancien plugin intact");
+        assert!(!plugins.join(format!("{DLL_NAME}.tmp")).exists());
     }
 
     #[test]

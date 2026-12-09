@@ -33,9 +33,13 @@ on:
 permissions:
   contents: read
 
+# Un nouveau push sur main annule le build en cours ; une publication (étiquette, ou bouton avec « Publier » /
+# « Brouillon ») ne l'est jamais : annulée au milieu, elle pourrait laisser une Release sans fiche ou un brouillon effacé.
+# L'annulation est décidée par le run qui ARRIVE : une publication par le bouton a donc son propre groupe, qu'un push
+# sur main ne partage pas (les étiquettes ont déjà le leur).
 concurrency:
-  group: diamond-${{ github.ref }}
-  cancel-in-progress: true
+  group: diamond-${{ github.ref }}${{ (inputs.publier || inputs.brouillon) && '-publication' || '' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && !(github.event_name == 'workflow_dispatch' && (inputs.publier || inputs.brouillon)) }}
 
 jobs:
   windows:
@@ -74,6 +78,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force coquille/binaires | Out-Null
           Copy-Item (Get-Command node).Source coquille/binaires/node-x86_64-pc-windows-msvc.exe
+      # Plugin du jeu en Rust (truck_coach_hub_diamond.dll, crate tch-plugin), CRT statique, posé dans resources/plugin/
+      # avant la coquille (ressource de l'installeur). Le script refuse une DLL sans les fonctions du SDK ou avec un CRT dynamique.
+      - name: Plugin du jeu (DLL Rust)
+        run: npm run plugin
       # Cohérence des commandes (main.rs, build.rs, capabilities, pont.js) : la coquille ne compile que sous Windows.
       - name: Test de la coquille (cohérence des commandes)
         run: cargo test -p truck-coach-hub-diamond
@@ -163,6 +171,14 @@ jobs:
           if ($etat -eq 'false') {
             # Release déjà publiée : jamais remplacée par un brouillon ; on y ajoute (ou remplace) seulement le launcher.
             if ($brouillon) { throw "La Release $tag est déjà publiée : pas de brouillon par-dessus." }
+            # Relance : la fiche lue par la mise à jour automatique doit être là, sinon les Diamond installées ne verraient
+            # jamais cette version. Elle n'est pas refaite ici (l'installeur reconstruit n'aurait pas la même empreinte).
+            $fichiers = @(gh release view $tag --repo "${{ github.repository }}" --json assets --jq '.assets[].name')
+            if ($LASTEXITCODE -ne 0) { throw "Release $tag illisible : relance impossible à vérifier." }
+            $installeur = $fichiers | Where-Object { $_ -like 'Truck-and-Coach-Hub-Diamond-Setup-*.exe' }
+            if ($fichiers -notcontains 'diamond-latest.json' -or -not $installeur) {
+              throw "La Release $tag est publiée sans sa fiche diamond-latest.json ou sans son installeur : la mise à jour automatique ne la verrait pas. Supprime la Release et l'étiquette, puis repousse l'étiquette."
+            }
             gh release upload $tag Truck-and-Coach-Hub-Launcher.exe --clobber --repo "${{ github.repository }}"; exit $LASTEXITCODE
           }
           # Ancien brouillon du même numéro : supprimé, pour que la Release corresponde toujours au dernier build.

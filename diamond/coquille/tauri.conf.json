@@ -46,7 +46,7 @@
       }
     },
     "resources": {
-      "../../resources/plugin/telemetrie_entreprise.dll": "plugin/telemetrie_entreprise.dll",
+      "../../resources/plugin/truck_coach_hub_diamond.dll": "plugin/truck_coach_hub_diamond.dll",
       "../../app/data/villes.js": "data/villes.js",
       "../../tch-map/": "tch-map/",
       "../../tch-mods/": "tch-mods/",
