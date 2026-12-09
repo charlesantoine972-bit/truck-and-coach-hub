@@ -4,9 +4,34 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
-## Diamond 1.2 — en préparation
+## Suite de la 1.2 — en préparation
 
-Direction artistique unifiée pour le reste des pages, launcher aux couleurs de l'appli, message « Activé — Annuler » des Modes de jeu, contrôle de toutes les pages. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+Direction artistique unifiée pour le reste des pages, launcher aux couleurs de l'appli, message « Activé — Annuler » des Modes de jeu, plugin du jeu en Rust, Atelier livrée, contrôle de toutes les pages. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+
+## Diamond 1.2.0 — 9 décembre 2026 · Carte fidèle au jeu, appli plus sûre
+
+**Améliorations**
+
+- Carte : le fond ne montre plus que les terres du jeu. Plus de grandes zones de terre loin de toute route (à l'est de la Finlande et des pays baltes, au nord de la Norvège, autour des îles britanniques) ; lacs et mers intérieures restent reconnus. La carte se refait toute seule au premier lancement de cette version.
+- Carte : de loin, une autoroute à deux chaussées est dessinée en un seul trait, comme sur la carte du jeu ; les deux chaussées réapparaissent en zoomant. Fini les trous dans les autoroutes vues de loin.
+- Accessibilité : le focus du clavier n'est plus caché sous la barre d'état, le contraste élevé de Windows reste lisible, les annonces sont plus courtes, une bulle d'aide s'ouvre au clavier, la carte est nommée et son zoom est en français, et les alertes du HUD ont un signe en plus de la couleur.
+- Page Mods : l'état est écrit en mots à côté de la pastille, et les couleurs suivent le thème et les modes de vision des couleurs.
+- La fenêtre « Nouveautés » tient compte du numéro complet de la version.
+
+**Changements**
+
+- Le HUD n'a plus qu'un seul interrupteur, le même sur la tuile de Modes de jeu et sur la page HUD ; ses réglages restent dans Paramètres → HUD.
+- Le Market est masqué quand « Pages en préparation » est éteint.
+- Les liens vers l'extérieur s'ouvrent par une liste fixe de l'appli.
+- Les notes de la version Electron ne sont plus dans l'appli.
+
+**Corrections**
+
+- Fermer la fenêtre arrête bien l'appli et son HUD.
+- « Installer et fermer » plus fiable : refusé pendant une analyse des mods, pas de double lancement ni de message en boucle, et la carte est arrêtée avant l'installation.
+- Tes données sont mieux protégées : un fichier de réglages ou d'historique abîmé est mis de côté au lieu d'être écrasé, les écritures sont forcées sur le disque, et la copie d'origine de `config.cfg` n'est plus jamais écrasée.
+- La télémétrie ne se tait plus après une erreur interne.
+- Des boutons « Retour » et des liens qui menaient au mauvais endroit sont réparés.
 
 ## Diamond 1.1.4 — 7 décembre 2026 · Diamond a sa propre maison
 

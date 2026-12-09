@@ -128,7 +128,7 @@ fn fichier_abime_et_echec_d_ecriture() {
 
 #[test]
 fn apercu_abime_mis_de_cote() {
-    let d = dossier("abime");
+    let d = dossier("abime-cote"); // dossier à part : « abime » sert à un autre test lancé en parallèle
     fs::create_dir_all(&d).unwrap();
     fs::write(d.join(FICHIER), "{ abîmé").unwrap();
     let a = ApercuLocal::new(&d);
