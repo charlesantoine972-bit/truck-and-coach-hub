@@ -17,6 +17,8 @@ const COMMANDES: &[&str] = &[
         "locaux_preferences", "locaux_preferences_ecrire", "locaux_notifier", "locaux_alerte_hud", "locaux_stockage",
         "locaux_nettoyer", "locaux_ouvrir_dossier", "locaux_exporter", "locaux_importer", "locaux_importer_confirmer",
         "locaux_copies", "locaux_copie_restaurer", "locaux_journal", "locaux_diagnostic", "locaux_exporter_tableau",
+        "vtc_fiche_exporter", "vtc_webhook_etat", "vtc_webhook_enregistrer", "vtc_webhook_effacer",
+        "vtc_webhook_activer", "vtc_webhook_essai", "vtc_webhook_semaine",
 ];
 
 /// Notes de version de Diamond (../NOTES-VERSION.md) converties pour l'écran « Notes de version » de l'appli :

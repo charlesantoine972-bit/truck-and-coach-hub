@@ -10,8 +10,32 @@ pub trait Chiffreur {
     fn dechiffrer(&self, chiffre: &[u8]) -> Result<Vec<u8>, String>;
 }
 
-/// Chiffrement du système d'exploitation (DPAPI sous Windows).
+/// Chiffrement du système d'exploitation (DPAPI sous Windows), avec le sel de la clé Steam.
 pub struct Systeme;
+
+/// Même chiffrement du système avec un autre sel (lot 11 : adresse du webhook Discord),
+/// pour qu'un secret ne puisse pas être déchiffré à la place d'un autre.
+pub struct SystemeSel(pub &'static [u8]);
+
+impl Chiffreur for SystemeSel {
+    #[cfg(windows)]
+    fn chiffrer(&self, clair: &[u8]) -> Result<Vec<u8>, String> {
+        dpapi::appeler(clair, self.0, true).map_err(|_| INDISPONIBLE.to_string())
+    }
+    #[cfg(windows)]
+    fn dechiffrer(&self, chiffre: &[u8]) -> Result<Vec<u8>, String> {
+        dpapi::appeler(chiffre, self.0, false)
+            .map_err(|_| "Le secret enregistré ne peut pas être relu (autre compte Windows ?). Enregistre-le de nouveau.".to_string())
+    }
+    #[cfg(not(windows))]
+    fn chiffrer(&self, _clair: &[u8]) -> Result<Vec<u8>, String> {
+        Err(INDISPONIBLE.to_string())
+    }
+    #[cfg(not(windows))]
+    fn dechiffrer(&self, _chiffre: &[u8]) -> Result<Vec<u8>, String> {
+        Err(INDISPONIBLE.to_string())
+    }
+}
 
 /// Sel supplémentaire passé à DPAPI : un autre programme de la session ne peut pas déchiffrer
 /// la clé « par hasard » sans le connaître (ce n'est pas un secret, juste une séparation).
@@ -90,5 +114,8 @@ mod tests {
         let c = Systeme.chiffrer(b"0123456789abcdef0123456789abcdef").unwrap();
         assert_ne!(&c[..], b"0123456789abcdef0123456789abcdef");
         assert_eq!(Systeme.dechiffrer(&c).unwrap(), b"0123456789abcdef0123456789abcdef");
+        let autre = SystemeSel(b"autre sel");
+        assert!(autre.dechiffrer(&c).is_err(), "un autre sel ne déchiffre pas la clé Steam");
+        assert_eq!(autre.dechiffrer(&autre.chiffrer(b"secret").unwrap()).unwrap(), b"secret");
     }
 }

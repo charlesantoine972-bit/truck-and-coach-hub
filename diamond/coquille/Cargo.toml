@@ -31,6 +31,9 @@ tch-mises-a-jour = { path = "../fonctionnalites/mises-a-jour" }
 tch-jeu = { path = "../fonctionnalites/jeu" }
 tch-atelier = { path = "../fonctionnalites/atelier" }
 tch-steam = { path = "../fonctionnalites/steam" }
+# Lot 11 de la 1.2 : fiche chauffeur reçue en base64, semaines du rapport Discord en heure locale.
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tch-discord = { path = "../fonctionnalites/discord" }
 tch-acces = { path = "../fonctionnalites/acces" }
 tch-carte = { path = "../fonctionnalites/carte" }

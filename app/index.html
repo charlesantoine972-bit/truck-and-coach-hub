@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="fonctionnalites/compte/compte.css">
 <link rel="stylesheet" href="fonctionnalites/news/news.css">
 <link rel="stylesheet" href="commun/cadre.css">
+<link rel="stylesheet" href="fonctionnalites/vtc/vtc.css">
 <link rel="stylesheet" href="hud-mission.css">
 <script src="units.js"></script>
 <script src="mission-time.js"></script>
@@ -187,6 +188,13 @@
         <button class="navbtn" data-view="modes"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Modes de jeu</span></button>
         <button class="navbtn" data-view="news" data-rail-vue="game"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5M9 11h6M9 14.5h6M9 18h4"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Actus</span></button>
         <button class="navbtn" data-view="support" data-rail-vue="game"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Aide</span></button>
+      </div>
+      <!-- VTC (lot 11 de la 1.2) : fiche chauffeur, Discord de la VTC, Prêt pour le convoi — fonctionnalites/vtc/ -->
+      <div class="navsec" id="navSecVtc">VTC</div>
+      <div class="navgroup" role="group" aria-labelledby="navSecVtc">
+        <button class="navbtn" data-view="vtc-fiche"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14.5 10h4M14.5 13.5h3"/></svg><span>Fiche chauffeur</span></button>
+        <button class="navbtn" data-view="vtc-discord"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M9 10.5h6M13 8.5l2 2-2 2"/></svg><span>Discord de la VTC</span></button>
+        <button class="navbtn" data-view="vtc-convoi"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/><path d="m10 17.5 2 2 4-4"/></svg><span>Prêt pour le convoi</span></button>
       </div>
       <div class="navsep" aria-hidden="true"></div>
       <button class="navbtn navspace" data-view="entreprise" id="navEntBtn" aria-describedby="navEntDesc"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M6.25 3.5a.75.75 0 0 0-.75.75V20.5h2v-2.75c0-.69.56-1.25 1.25-1.25h6.5c.69 0 1.25.56 1.25 1.25v2.75h2v-8.75a.75.75 0 0 0-.75-.75h-2a.75.75 0 0 1-.75-.75v-6a.75.75 0 0 0-.75-.75zM9 18v2.5h2.25V18zm3.75 0v2.5H15V18zm6.5 4H4.75a.75.75 0 0 1-.75-.75v-17C4 3.01 5 2 6.25 2h8c1.24 0 2.25 1 2.25 2.25V9.5h1.25c1.24 0 2.25 1 2.25 2.25v9.5c0 .41-.34.75-.75.75M7.5 6.5a1 1 0 1 1 2 0 1 1 0 0 1-2 0m1 6a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-3.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2M12 5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2m3.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2M12 9a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Entreprise</span><span class="navchev" aria-hidden="true">›</span></button>
@@ -389,6 +397,59 @@
         <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Discord et contact</h2>
           <p class="muted" style="margin:0;font-size:14px;line-height:1.6">Un serveur Discord et un contact direct sont prévus. Ils ne sont pas encore ouverts.</p>
           <span class="lbl" style="align-self:flex-start">BIENTÔT</span></div>
+      </div>
+    </section>
+    <!-- ===== Fonctionnalité : VTC (lot 11 de la 1.2) — fonctionnalites/vtc/ (hors espace Entreprise, gelé) ===== -->
+    <section id="v-vtc-fiche" class="hidden">
+      <h1>Fiche chauffeur</h1>
+      <p class="soft page-chapo">Ton « CV » de chauffeur pour candidater à une VTC, tiré de ton historique réel. Exporte-le en image ou en PDF.</p>
+      <div class="vtc-pile">
+        <div id="vtcFicheCorps"></div>
+        <div class="vtc-actions"><button type="button" class="btn primary" id="vtcFichePng">Exporter en image (PNG)</button><button type="button" class="btn" id="vtcFichePdf">Exporter en PDF</button></div>
+        <p class="vtc-msg" id="vtcFicheMsg" role="status"></p>
+      </div>
+    </section>
+    <section id="v-vtc-discord" class="hidden">
+      <h1>Discord de la VTC</h1>
+      <p class="soft page-chapo">Envoie tes livraisons et le rapport de la semaine dans le salon Discord de ta VTC, par un webhook.</p>
+      <div class="vtc-pile">
+        <form class="panel" id="vtcDiscordForm" aria-labelledby="vtcDiscordAdresseTitre">
+          <h2 id="vtcDiscordAdresseTitre">Adresse du salon</h2>
+          <p class="muted" id="vtcDiscordEtat">Aucune adresse enregistrée.</p>
+          <label class="field" for="vtcDiscordAdresse">Adresse du webhook (dans Discord : Paramètres du salon → Intégrations → Webhooks → Copier l’URL du webhook)
+            <input id="vtcDiscordAdresse" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"></label>
+          <p class="muted">Chiffrée par Windows sur ce PC, comme la clé Steam. Elle n’est jamais affichée ni envoyée ailleurs que dans ce salon.</p>
+          <div class="vtc-actions"><button type="submit" class="btn primary" id="vtcDiscordEnregistrer">Enregistrer l’adresse</button><button type="button" class="btn" id="vtcDiscordEffacer">Effacer l’adresse</button></div>
+        </form>
+        <div class="panel">
+          <h2>Envoi</h2>
+          <label class="vtc-interrupteur"><span class="switch"><input type="checkbox" id="vtcDiscordActif" role="switch" aria-describedby="vtcDiscordActifEtat"><span></span></span>Envoyer mes livraisons dans le salon</label>
+          <p class="muted" id="vtcDiscordActifEtat">Enregistre d’abord une adresse.</p>
+          <ul class="vtc-liste">
+            <li>Chaque livraison : trajet, cargaison, km, note de conduite (A à E) et bénéfice.</li>
+            <li>Le rapport de la semaine passée, une fois, au début de la semaine suivante.</li>
+            <li>Ton pseudo, s’il est réglé. Jamais ta position, ton SteamID ni tes réglages.</li>
+          </ul>
+          <p class="muted">Rien n’est envoyé tant que cet interrupteur est éteint.</p>
+          <div class="vtc-actions"><button type="button" class="btn" id="vtcDiscordEssai">Envoyer un message d’essai</button><button type="button" class="btn" id="vtcDiscordSemaine">Envoyer maintenant la semaine en cours</button></div>
+        </div>
+        <p class="vtc-msg" id="vtcDiscordMsg" role="status"></p>
+      </div>
+    </section>
+    <section id="v-vtc-convoi" class="hidden">
+      <h1>Prêt pour le convoi</h1>
+      <p class="soft page-chapo">Avant un convoi, vérifie que tu as les mods demandés par l’organisateur, les 128 places, le bon profil et le plugin.</p>
+      <div class="vtc-pile">
+        <div class="panel">
+          <h2>Ce que demande le convoi</h2>
+          <label class="field" for="vtcConvoiListe">Mods requis : un par ligne (nom du mod, nom du fichier ou lien du Workshop)
+            <textarea id="vtcConvoiListe" spellcheck="false"></textarea></label>
+          <label class="field" for="vtcConvoiProfil">Profil du convoi
+            <select id="vtcConvoiProfil"></select></label>
+          <div class="vtc-actions"><button type="button" class="btn primary" id="vtcConvoiVerifier">Vérifier</button><button type="button" class="btn" id="vtcConvoiAnalyser">Relancer l’analyse des mods</button></div>
+          <p class="vtc-msg" id="vtcConvoiMsg" role="status"></p>
+        </div>
+        <div class="panel" id="vtcConvoiResultat" hidden></div>
       </div>
     </section>
     <!-- ===== Fonctionnalité : HUD — fonctionnalites/hud/ (affichage par-dessus le jeu : app/hud*.js, app/hud.html) ===== -->
@@ -1091,6 +1152,10 @@
 <script src="fonctionnalites/entreprise/entreprise.js"></script>
 <script src="fonctionnalites/mises-a-jour/mises-a-jour.js"></script>
 <script src="fonctionnalites/notes-version/notes-version.js"></script>
+<script src="fonctionnalites/vtc/fiche.js"></script>
+<script src="fonctionnalites/vtc/discord.js"></script>
+<script src="fonctionnalites/vtc/convoi.js"></script>
+<script src="fonctionnalites/vtc/vtc.js"></script>
 <script src="demarrage.js"></script>
 <script src="game-content-ui.js"></script>
 </body>

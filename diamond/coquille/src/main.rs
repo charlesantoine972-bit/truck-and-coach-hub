@@ -10,7 +10,7 @@ mod hud;
 mod locaux;
 mod noyau;
 
-use commandes::{acces, atelier, carte, general, integrations, jeu, mise_a_jour, mods, parametres_locaux};
+use commandes::{acces, atelier, carte, general, integrations, jeu, mise_a_jour, mods, parametres_locaux, vtc};
 use noyau::Noyau;
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -132,6 +132,8 @@ fn main() {
             parametres_locaux::locaux_ouvrir_dossier, parametres_locaux::locaux_exporter, parametres_locaux::locaux_importer,
             parametres_locaux::locaux_importer_confirmer, parametres_locaux::locaux_copies, parametres_locaux::locaux_copie_restaurer,
             parametres_locaux::locaux_journal, parametres_locaux::locaux_diagnostic, parametres_locaux::locaux_exporter_tableau,
+            vtc::vtc_fiche_exporter, vtc::vtc_webhook_etat, vtc::vtc_webhook_enregistrer, vtc::vtc_webhook_effacer,
+            vtc::vtc_webhook_activer, vtc::vtc_webhook_essai, vtc::vtc_webhook_semaine,
         ])
         .build(tauri::generate_context!())
         .expect("Truck & Coach Hub Diamond n'a pas pu démarrer");

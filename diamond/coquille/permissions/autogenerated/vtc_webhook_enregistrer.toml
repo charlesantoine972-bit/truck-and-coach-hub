@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vtc-webhook-enregistrer"
+description = "Enables the vtc_webhook_enregistrer command without any pre-configured scope."
+commands.allow = ["vtc_webhook_enregistrer"]
+
+[[permission]]
+identifier = "deny-vtc-webhook-enregistrer"
+description = "Denies the vtc_webhook_enregistrer command without any pre-configured scope."
+commands.deny = ["vtc_webhook_enregistrer"]

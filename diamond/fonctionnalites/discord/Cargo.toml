@@ -7,6 +7,10 @@ publish.workspace = true
 
 [dependencies]
 serde_json.workspace = true
+# Lot 11 de la 1.2 (webhook Discord de la VTC) : client HTTPS et chiffrement du système de tch-steam.
+tch-steam = { path = "../steam" }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Pipes"] }

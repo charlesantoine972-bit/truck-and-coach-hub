@@ -1,5 +1,6 @@
 //! Travaux d'arrière-plan, comme les setInterval de main.js : HUD (200 ms), événements de la
-//! télémétrie, jeu détecté (2 s), couleur de Windows (5 s), Discord (10 s, fil à part car il peut attendre).
+//! télémétrie, jeu détecté (2 s), couleur de Windows (5 s), Discord (10 s, fil à part car il peut attendre ;
+//! le webhook de la VTC y vérifie aussi le rapport de la semaine toutes les 10 min).
 use crate::noyau::{verrou, Noyau};
 use serde_json::json;
 use std::time::Duration;
@@ -27,10 +28,12 @@ pub fn demarrer(app: &AppHandle) {
         }
     });
     let a = app.clone();
-    std::thread::spawn(move || loop {
+    std::thread::spawn(move || for tour in 0u64.. {
         std::thread::sleep(Duration::from_secs(10));
         let n = a.state::<Noyau>();
         if let Err(e) = n.discord.update(&n.telemetrie.snapshot(&n.reglages())) { eprintln!("Discord Rich Presence : {e}"); }
+        // Lot 11 : rapport de la semaine passée vers le Discord de la VTC (si activé), vérifié toutes les 10 min.
+        if tour % 60 == 6 { crate::commandes::vtc::rapport_si_du(&n); }
     });
 }
 
@@ -41,6 +44,8 @@ fn vehicules(app: &AppHandle) {
         let change = match &e {
             Evenement::Car(id) => verrou(&n.reglages).noter_vehicule_car(id, true),
             Evenement::PasCar(id) => verrou(&n.reglages).noter_vehicule_car(id, false),
+            // Lot 11 : livraison envoyée au Discord de la VTC (seulement si le joueur l'a activé).
+            Evenement::Mission(m) => { crate::commandes::vtc::livraison_terminee(&n, m); false }
             _ => false,
         };
         if change { n.telemetrie.definir_reglages(&n.reglages()); }

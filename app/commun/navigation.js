@@ -182,6 +182,7 @@ function go(view, rail){
   if (view === 'reglages') loadSettingsUI();
   if (view === 'at-saves') renderSaves();
   if (view === 'at-mods') renderMods();
+  if (view.startsWith('vtc-') && typeof vtcOuvrir === 'function') vtcOuvrir(view);   // VTC (lot 11) : fonctionnalites/vtc/
   atFloatShow(false);
   if (AT_PAGES.includes(view)) atEnsure().then(() => renderAtPage(view));
   if (view === 'at-jeu') renderConsole();

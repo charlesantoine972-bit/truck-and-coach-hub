@@ -4,11 +4,14 @@
 //! un seul `DiscordPresence` partagé. Aucune n'attend Discord plus de quelques secondes.
 //!
 //! Contrat : `testDiscordPresence(clientId)` → [`DiscordPresence::test`] (`{ok: true, message}` ou `{ok: false, error}`).
+//! Lot 11 de la 1.2 : [`webhook`] envoie les livraisons et le rapport de la semaine dans le salon de la VTC
+//! (par Internet, seulement si le joueur l'a activé) ; la présence ci-dessous reste locale.
 use serde_json::{json, Value};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub mod ipc;
+pub mod webhook;
 #[cfg(all(test, unix))]
 mod faux;
 use ipc::{Connexion, ErreurIpc};
