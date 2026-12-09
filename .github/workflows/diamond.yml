@@ -166,8 +166,12 @@ jobs:
           $tag = $env:ETIQUETTE -replace '^brouillon-', ''
           # Le canal « diamond » est obligatoire : c'est lui qui protège la bêta et l'officielle.
           if ($tag -notmatch '^v\d+\.\d+\.\d+-diamond\.\d+$') { throw "Étiquette refusée : $tag (attendu vX.Y.Z-diamond.N)" }
-          $etat = gh release view $tag --repo "${{ github.repository }}" --json isDraft --jq .isDraft 2> $null
-          $global:LASTEXITCODE = 0
+          # Toutes les Releases de ce numéro, brouillons compris (des builds interrompus ont pu laisser plusieurs brouillons
+          # du même numéro : `gh release view` n'en voit qu'un, et la création échouait ensuite).
+          $liste = gh api "repos/${{ github.repository }}/releases?per_page=100"
+          if ($LASTEXITCODE -ne 0) { throw "Liste des Releases illisible" }
+          $memes = @(($liste | ConvertFrom-Json) | Where-Object { $_.tag_name -eq $tag })
+          $etat = if (@($memes | Where-Object { -not $_.draft }).Count) { 'false' } elseif ($memes.Count) { 'true' } else { '' }
           if ($etat -eq 'false') {
             # Release déjà publiée : jamais remplacée par un brouillon ; on y ajoute (ou remplace) seulement le launcher.
             if ($brouillon) { throw "La Release $tag est déjà publiée : pas de brouillon par-dessus." }
@@ -182,7 +186,10 @@ jobs:
             gh release upload $tag Truck-and-Coach-Hub-Launcher.exe --clobber --repo "${{ github.repository }}"; exit $LASTEXITCODE
           }
           # Ancien brouillon du même numéro : supprimé, pour que la Release corresponde toujours au dernier build.
-          if ($etat -eq 'true') { gh release delete $tag --yes --repo "${{ github.repository }}"; if ($LASTEXITCODE -ne 0) { throw "Brouillon $tag impossible à remplacer" } }
+          foreach ($b in @($memes | Where-Object { $_.draft })) {
+            gh api -X DELETE "repos/${{ github.repository }}/releases/$($b.id)"
+            if ($LASTEXITCODE -ne 0) { throw "Brouillon $tag ($($b.id)) impossible à remplacer" }
+          }
           $exe = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
           $nom = "Truck-and-Coach-Hub-Diamond-Setup-$($tag.TrimStart('v')).exe"
           Copy-Item $exe.FullName $nom
