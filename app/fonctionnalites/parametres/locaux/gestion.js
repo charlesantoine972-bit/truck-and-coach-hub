@@ -105,9 +105,9 @@ PL_PAGES.gestion = () => {
   };
   plGroupes(page, [
     plGroupe('Profils de jeu', [
-      plLigne('Profil ETS2 suivi', atOk ? 'Le profil du jeu utilisé pour Entreprise et Truck & Coach Tools.' : plIndispo(), profil('ets2', 'ETS2')),
+      plLigne('Profil ETS2 suivi', atOk ? 'Le profil du jeu utilisé pour Entreprise, Santé de la partie et l’Éditeur de partie.' : plIndispo(), profil('ets2', 'ETS2')),
       plLigne('Profil ATS suivi', 'La même chose pour American Truck Simulator.', profil('ats', 'ATS')),
-      plLigne('Profils Steam Cloud', 'Inclure les profils synchronisés par Steam dans Entreprise et Truck & Coach Tools.',
+      plLigne('Profils Steam Cloud', 'Inclure les profils synchronisés par Steam dans Entreprise, Santé de la partie et l’Éditeur de partie.',
         plSwitch('Profils Steam Cloud', plGet('gestion.cloud'), v => { plSet('gestion.cloud', v); if (typeof atSel !== 'undefined') { atSel.profileId = null; atSel.slots = []; atSel.summary = null; } })),
     ]),
     plGroupe('Sauvegardes de profils', [

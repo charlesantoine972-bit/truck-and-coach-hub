@@ -62,7 +62,7 @@ document.getElementById('rail').addEventListener('click', e => {
   if (t === 'news') go('news', 'news');
   else if (t === 'map') go('cartePerso', 'map');
   else if (t === 'market') openMarketplace();
-  else if (t === 'settings') ouvrirParametres(lastOptCat.general, wasSel ? 'game' : railTab === 'game' ? ({ support: 'support-espace', news: 'news-espace' }[state.view] || 'hub') : railTab);   // depuis un espace (Ctrl+F) : Retour y ramène
+  else if (t === 'settings') ouvrirParametres(lastOptCat.choisie || lastOptCat.general, wasSel ? 'game' : railTab === 'game' ? ({ support: 'support-espace', news: 'news-espace' }[state.view] || 'hub') : railTab);   // depuis un espace (Ctrl+F) : Retour y ramène
   else if (t === 'support') go('support', 'support');
 });
 document.getElementById('rail').addEventListener('keydown', e => {
@@ -137,12 +137,12 @@ window.addEventListener('resize', autoNav);
 /* ---------- Options : catégories ---------- */
 let optCat = store.get('optCat', 'general');
 construirePagesBientot();   // pages « Bientôt disponible » : avant la recopie du menu ci-dessous (fonctionnalites/parametres/bientot/)
-document.getElementById('optNav').addEventListener('click', e => { const b = e.target.closest('[data-oc]'); if (b) { openOptCat(b.dataset.oc); document.querySelector('main').scrollTop = 0; } });
+document.getElementById('optNav').addEventListener('click', e => { const b = e.target.closest('[data-oc]'); if (b) { choisirOptCat(b.dataset.oc); document.querySelector('main').scrollTop = 0; } });
 document.getElementById('optNav').addEventListener('keydown', e => {
   if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   const bs = [...document.querySelectorAll('#optNav [data-oc]')], i = bs.findIndex(b => b.dataset.oc === optCat);
   const n = bs[(i + (['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : bs.length - 1)) % bs.length];
-  e.preventDefault(); openOptCat(n.dataset.oc); n.focus();
+  e.preventDefault(); choisirOptCat(n.dataset.oc); n.focus();
 });
 (() => {
   const nav = document.getElementById('navOptions');
@@ -151,7 +151,7 @@ document.getElementById('optNav').addEventListener('keydown', e => {
     c.className = 'navbtn' + (b.classList.contains('is-soon') ? ' is-soon' : ''); c.dataset.oc = b.dataset.oc;
     c.innerHTML = b.innerHTML.replace('width="18" height="18"', 'width="20" height="20"');
     c.querySelector('span').style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    c.onclick = () => { openOptCat(c.dataset.oc); document.querySelector('main').scrollTop = 0; };
+    c.onclick = () => { choisirOptCat(c.dataset.oc); document.querySelector('main').scrollTop = 0; };
     nav.append(c);
   });
   // Retour : la page d'origine, puis le focus sur son entrée de menu (sinon il resterait sur un bouton caché)
@@ -181,8 +181,18 @@ document.getElementById('entBack').onclick = () => {
   go(lastEnJeu || 'accueil');
   const b = document.getElementById('navEntBtn'); if (b) b.focus();
 };
+// Alt + ← : le bouton Retour visible de la page, partout où il y en a un (décision 16 de Charles, 9 décembre).
+// Ignoré pendant une fenêtre ouverte (div role="dialog" aria-modal, fond « inert ») et sur le choix du jeu.
+// Après le retour, le focus va au contenu s'il est resté sur un élément masqué.
+const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack', 'mkRetourAccueil'];
 document.addEventListener('keydown', e => {
-  if (e.altKey && e.key === 'ArrowLeft' && inEntreprise() && railTab === 'game') { e.preventDefault(); document.getElementById('entBack').click(); }
+  if (!e.altKey || e.key !== 'ArrowLeft' || e.ctrlKey || e.shiftKey || e.metaKey) return;
+  if (document.querySelector('[aria-modal="true"]:not(.hidden)')) return;
+  const b = BOUTONS_RETOUR.map(id => document.getElementById(id)).find(x => x && x.offsetParent !== null && !x.disabled && !x.closest('[inert]'));
+  if (!b) return;
+  e.preventDefault(); b.click();
+  const a = document.activeElement;
+  if (!a || a === document.body || a.offsetParent === null) { const m = document.getElementById('mainContent'); if (m) m.focus(); }
 });
 // Dernière catégorie ouverte par dossier (lue par openOptCat, donc déclarée avant le premier appel)
 const lastOptCat = Object.assign({ general: 'general', game: 'jeu' }, store.get('lastOptCat', {}));
@@ -324,6 +334,8 @@ document.getElementById('waitOpenPlugin').onclick = () => ouvrirParametres('jeu'
 document.getElementById('supHelp').onclick = () => ouvrirParametres('aide', railTab === 'support' ? 'support' : 'support-espace');
 document.getElementById('supNotes').onclick = () => ouvrirParametres('maj', railTab === 'support' ? 'support' : 'support-espace');
 document.getElementById('hudOpenOptions').onclick = () => ouvrirParametres('hud', 'hub');
+// Paramètres → HUD : lien vers la page HUD (aperçus) du jeu (lot 5 de la 1.2)
+document.getElementById('optVersPageHud').onclick = () => { if (!activeGame) { announce('Choisis d’abord un jeu pour voir la page HUD.'); return; } showLauncher(false); go('hud', 'game'); document.getElementById('mainContent').focus(); };
 
 /* ===== Navigation — voir commun/navigation.js ===== */
 const revealObs = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {

@@ -38,7 +38,7 @@ const DO_RUBRIQUES = [
   ['reglages', 'Tes réglages', 'Pseudo, SteamID, dossiers des jeux, apparence, réglages de chaque jeu (fichier reglages.json).'],
   ['historique', 'Ton historique de trajets', 'Missions, distances, revenus, positions sur la carte (fichier donnees.json). Sert à la Feuille de route et aux statistiques.'],
   ['steam', 'Ta clé API Steam', 'Chiffrée par Windows : elle n’est lisible que sur ce PC, avec ta session. Jamais exportée.'],
-  ['copiesProfils', 'Copies de tes profils du jeu', 'Faites avant chaque modification dans Truck & Coach Tools.'],
+  ['copiesProfils', 'Copies de tes profils du jeu', 'Faites avant chaque modification dans l’Éditeur de partie.'],
   ['copiesDonnees', 'Copies de tes données', 'Sauvegardes automatiques de tes réglages et de ton historique.'],
   ['journaux', 'Journaux', 'Ce que fait l’appli, pour comprendre un problème (Paramètres → Avancé).'],
 ];

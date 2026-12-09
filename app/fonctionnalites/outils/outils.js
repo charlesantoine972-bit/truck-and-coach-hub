@@ -60,6 +60,12 @@ function lvlTruck(xp){ let t = TRUCK_TIERS[0]; for (const x of TRUCK_TIERS) if (
 function lvlCoach(xp){ return xp < 3300 ? 'entre 0 et 4' : xp < 11100 ? 'entre 5 et 9' : xp < 75000 ? '10 ou plus' : '25 ou plus'; }
 const BIL = { ok: ['✓', 'var(--ok)'], warn: ['!', 'var(--warn)'], bad: ['✕', 'var(--race)'], info: ['i', 'var(--empty)'] };
 const AT_PAGE_NAMES = { 'at-remorque': 'Remorques', 'at-camion': 'Camions', 'at-profil': 'Profil', 'at-carriere': 'Carrière' };
+// Bilan → page de l'Éditeur de partie : bouton seulement si l'Éditeur est affiché (décision 6 de Charles, 9 décembre) ;
+// sinon, où l'activer.
+function lienEditeur(page){
+  if (typeof outilsAffiches !== 'undefined' && !outilsAffiches) return '<span class="muted" style="font-size:12px">Active l’Éditeur de partie dans Paramètres → Interface</span>';
+  return `<button class="btn" style="height:30px;font-size:12px" data-gopage="${page}">Ouvrir ${AT_PAGE_NAMES[page]}</button>`;
+}
 function bilanHtml(b){
   if (!b) return '';
   const ico = (l, sz = 22) => `<span aria-hidden="true" style="width:${sz}px;height:${sz}px;border-radius:50%;background:${BIL[l][1]};color:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:${sz > 20 ? 13 : 11}px;flex:none">${BIL[l][0]}</span>`;
@@ -70,7 +76,7 @@ function bilanHtml(b){
     <div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px">${ico(b.level)}${verdict}</div>
     ${b.money != null ? `<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${kpi('Compte en banque', nf(b.money) + ' €')}${kpi('Reste des prêts', nf(b.debt) + ' €')}${kpi('Garages', b.garages)}${kpi('Camions', b.trucks)}${kpi('Remorques', b.trailers)}${kpi('Chauffeurs', b.drivers)}${kpi('Usure max.', Math.round((b.worstWear || 0) * 100) + ' %')}${kpi('Jours en jeu', nf(b.gameDays))}</div>` : ''}
     ${loans ? `<details><summary class="soft" style="cursor:pointer;font-weight:600">Détail des prêts (${b.loans.length})</summary><ul class="soft" style="margin:8px 0 0;font-size:13px;line-height:1.8">${loans}</ul></details>` : ''}
-    ${b.alerts.length ? `<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">${b.alerts.map(a => `<li style="display:flex;gap:10px;align-items:center;font-size:14px">${ico(a.level, 18)}<span class="grow">${escM(a.text)}</span>${a.page && !(typeof pageMasqueeRealiste === 'function' && pageMasqueeRealiste(a.page)) ? `<button class="btn" style="height:30px;font-size:12px" data-gopage="${a.page}">Ouvrir ${AT_PAGE_NAMES[a.page]}</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${b.alerts.length ? `<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">${b.alerts.map(a => `<li style="display:flex;gap:10px;align-items:center;font-size:14px">${ico(a.level, 18)}<span class="grow">${escM(a.text)}</span>${a.page && !(typeof pageMasqueeRealiste === 'function' && pageMasqueeRealiste(a.page)) ? lienEditeur(a.page) : ''}</li>`).join('')}</ul>` : ''}
   </div>`;
 }
 function renderAtPage(view){

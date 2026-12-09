@@ -37,6 +37,9 @@ function syncOptMode(){
   setText('optGameTag', u.tag); setText('optGameName', u.name); setText('optCopyGame', 'Copier depuis ' + o.tag);
   if (typeof state !== 'undefined' && state.view === 'reglages') setText('spaceTitle', 'PARAMÈTRES');
 }
+/* Catégorie choisie par le joueur dans le menu des Paramètres (pas celles ouvertes par un lien, comme « Toutes les notes
+   de version ») : c'est elle que rouvre « Paramètres » de la barre globale (décision 7 de Charles, 9 décembre). */
+function choisirOptCat(cat){ openOptCat(cat); lastOptCat.choisie = optCat; store.set('lastOptCat', lastOptCat); }
 function openGameSettings(){ ouvrirParametres(lastOptCat.game || 'jeu', 'hub'); }
 // Réglages du jeu choisi : chargés côté appli (HUD, seuils, unités), puis l'interface suit
 async function loadGameSettings(g){
@@ -100,13 +103,13 @@ function syncSettingsRail(){
   if (!inRail) { const t = document.getElementById('optFolderTitle'); if (t) t.textContent = ''; return; }
   // Dans le mode Paramètres : seulement les catégories du dossier ouvert
   document.querySelectorAll('#navOptions [data-oc]').forEach(b => b.classList.toggle('hidden', !SET_FOLDERS[f].includes(b.dataset.oc)));
-  const t = document.getElementById('optFolderTitle'); if (t) t.textContent = ({ compte: 'Compte', appli: 'Appli', jeu: 'Jeu · ' + GAMES_UI[activeGame === 'ats' ? 'ats' : 'ets2'].tag, connexions: 'Liens', donnees: 'Données', aide: 'Aide' })[f];
+  const t = document.getElementById('optFolderTitle'); if (t) t.textContent = ({ compte: 'Compte', appli: 'Appli', jeu: 'Jeu · ' + GAMES_UI[activeGame === 'ats' ? 'ats' : 'ets2'].tag, connexions: 'Liens', donnees: 'Données', aide: 'Infos' })[f];
 }
 function openFolder(f){
   const cats = SET_FOLDERS[f].filter(catVisible);
   // Un dossier s'ouvre toujours sur sa première catégorie (Appli → Général) : plus prévisible que la dernière vue
   const pick = cats[0];
-  if (pick) openOptCat(pick);
+  if (pick) choisirOptCat(pick);   // dossier ouvert par le joueur : c’est lui que « Paramètres » rouvrira
   document.querySelector('main').scrollTop = 0;
 }
 function leaveSettings(){ document.getElementById('optBack').click(); }
@@ -119,6 +122,8 @@ function optIndex(){
   document.querySelectorAll('#v-reglages .optcat').forEach(cat => {
     const id = cat.id.replace(/^oc-/, '');
     const cname = (cat.querySelector('.ochead h2') || {}).textContent || id;
+    // Nom de l'onglet aussi cherché (ex. « plugin » → onglet « Jeu & plugin », dont le titre de page est « Jeu »)
+    const onglet = (document.querySelector('#optNav [data-oc="' + id + '"] span') || {}).textContent || '';
     cat.querySelectorAll('.setrow').forEach(r => {
       const b = r.querySelector('.lab b'); if (!b) return;
       if (r.closest('.hidden')) return;                        // réglage caché (ex. mode développeur pas débloqué)
@@ -128,7 +133,7 @@ function optIndex(){
       const group = h3 ? (h3.firstChild ? h3.firstChild.textContent : h3.textContent).trim() : '';
       const d = (r.querySelector('.lab span') || {}).textContent || '';
       const path = cname + (group ? ' › ' + group : '') + (soon ? ' · Bientôt disponible' : '');
-      const hay = norm(b.textContent + ' ' + d + ' ' + group + ' ' + cname + (soon ? ' bientot disponible' : ''));
+      const hay = norm(b.textContent + ' ' + d + ' ' + group + ' ' + cname + ' ' + onglet + (soon ? ' bientot disponible' : ''));
       if (soon && soonCache && r.closest('.is-soon')) {
         if (soonRow) out.push({ cat: 'affichage', el: soonRow, title: b.textContent.trim(), path: path + ' (active « Pages en préparation » pour la voir)', hay });
       } else out.push({ cat: id, el: r, title: b.textContent.trim(), path, hay });

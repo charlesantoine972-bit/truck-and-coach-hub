@@ -109,7 +109,7 @@ function renderModes(){
     carteMode({ id: 'annonces', titre: 'Annonces vocales', tag: 'Affichage', on: annoncesActives(),
       court: 'Lit à voix haute les alertes des modes et les arrêts du car.',
       desc: 'Lit à voix haute les alertes des modes (pause obligatoire, réserve, excès, livraison). Réglage commun aux deux jeux, le même que dans Paramètres → Audio.',
-      corps: '<div class="row mode-actions"><button type="button" class="btn" id="annoncesEssai">Essayer la voix</button></div>' }),
+      corps: '<div class="row mode-actions"><button type="button" class="btn" id="annoncesEssai">Essayer la voix</button><button type="button" class="btn" id="annoncesReglages">Choisir la voix</button></div>' }),
     carteMode({ id: 'carriere', titre: 'Carrière / comptabilité', tag: 'Règles', on: m.carriere, jeu,
       court: 'Charges fixes du mois et bilan comptable, aussi dans Entreprise → Finances.',
       desc: 'Charges fixes du mois et bilan comptable : revenus réels − dépenses réelles − charges fixes − coûts estimés. Le bilan s’affiche aussi dans Entreprise → Finances.',
@@ -163,6 +163,8 @@ function brancherModes(g, m, nomJeu){
   const bascule = (id, cle, nom) => { $('modeSw-' + id).onchange = (e) => { changerModes({ [cle]: e.target.checked }, g); announce(`${nom} : ${e.target.checked ? 'activé' : 'désactivé'}.`); redessiner('modeSw-' + id); }; };
   bascule('eco', 'eco', 'Éco-conduite'); bascule('confort', 'confort', 'Confort des passagers'); bascule('carriere', 'carriere', 'Carrière / comptabilité');
   $('modeSw-annonces').onchange = (e) => { store.set('audio.annonces', e.target.checked); announce(`Annonces vocales : ${e.target.checked ? 'activées' : 'désactivées'}.`); redessiner('modeSw-annonces'); };
+  // Activer ici, régler la voix dans Paramètres → Audio (lot 5 de la 1.2)
+  $('annoncesReglages').onclick = () => { ouvrirParametres('audio', 'hub'); const m = document.getElementById('mainContent'); if (m) m.focus(); };
   $('annoncesEssai').onclick = () => {
     const t = 'Pause obligatoire dans 15 minutes.';
     if (typeof tchDire === 'function') tchDire(t);

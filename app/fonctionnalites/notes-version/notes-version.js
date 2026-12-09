@@ -20,6 +20,10 @@ function rubHtml(notes) {
 }
 function betaOn() { return APP_BETA || !!store.get('betaProgram', false); }
 function renderNotes(current) {
+  // Diamond passe le numéro complet (?n=1.2.0) : les notes sont rangées par numéro complet (« Diamond 1.2.0 »),
+  // alors que `current` n'a que deux chiffres (« Diamond 1.2 ») — sans ça, « Ta version » ne s'affichait jamais.
+  const complet = new URLSearchParams(location.search).get('n');
+  if (complet) current = 'Diamond ' + complet;
   const box = document.getElementById('lNotesList');
   if (!box) return;
   const seg = document.getElementById('notesSeg');

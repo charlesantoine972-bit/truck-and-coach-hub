@@ -9,7 +9,7 @@ const PB_PAGE_DONNEES = {
       { titre: 'Tes réglages', desc: 'Pseudo, SteamID, dossiers des jeux, apparence, réglages de chaque jeu (fichier reglages.json).', ctl: { type: 'info', texte: 'Sur ce PC' } },
       { titre: 'Ton historique de trajets', desc: 'Missions, distances, revenus, positions sur la carte (fichier donnees.json). Sert à la Feuille de route et aux statistiques.', ctl: { type: 'info', texte: 'Sur ce PC' } },
       { titre: 'Ta clé API Steam', desc: 'Chiffrée par Windows : elle n’est lisible que sur ce PC, avec ta session.', ctl: { type: 'info', texte: 'Chiffrée' } },
-      { titre: 'Copies de tes profils du jeu', desc: 'Faites avant chaque modification dans Truck & Coach Tools.', ctl: { type: 'info', texte: 'Sur ce PC' } },
+      { titre: 'Copies de tes profils du jeu', desc: 'Faites avant chaque modification dans l’Éditeur de partie.', ctl: { type: 'info', texte: 'Sur ce PC' } },
       { titre: 'Ouvrir le dossier des données', desc: 'Le dossier où l’appli range tout ce qui précède.', ctl: { type: 'bouton', label: 'Ouvrir le dossier' } },
     ] },
     { titre: 'Exporter et importer', reglages: [

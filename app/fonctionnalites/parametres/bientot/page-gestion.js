@@ -6,12 +6,12 @@ const PB_PAGE_GESTION = {
   icone: ['M4 7h16M4 12h16M4 17h16', 'M8 5v4M15 10v4M10 15v4'],
   groupes: [
     { titre: 'Profils de jeu', reglages: [
-      { titre: 'Profil ETS2 suivi', desc: 'Le profil du jeu utilisé pour les statistiques et Truck & Coach Tools.', ctl: { type: 'liste', options: ['Détecté automatiquement'] } },
+      { titre: 'Profil ETS2 suivi', desc: 'Le profil du jeu utilisé pour les statistiques, Santé de la partie et l’Éditeur de partie.', ctl: { type: 'liste', options: ['Détecté automatiquement'] } },
       { titre: 'Profil ATS suivi', desc: 'La même chose pour American Truck Simulator.', ctl: { type: 'liste', options: ['Détecté automatiquement'] } },
       { titre: 'Profils Steam Cloud', desc: 'Inclure les profils synchronisés par Steam.', ctl: { type: 'switch', on: true } },
     ] },
     { titre: 'Sauvegardes de profils', reglages: [
-      { titre: 'Copie avant chaque modification', desc: 'Toujours activée dans Truck & Coach Tools : une copie est faite avant de toucher à ton profil.', ctl: { type: 'switch', on: true } },
+      { titre: 'Copie avant chaque modification', desc: 'Toujours activée dans l’Éditeur de partie : une copie est faite avant de toucher à ton profil.', ctl: { type: 'switch', on: true } },
       { titre: 'Copies gardées par profil', desc: 'Les plus anciennes sont effacées au-delà de ce nombre.', ctl: { type: 'liste', options: ['5', '10', '20', 'Toutes'], choix: 1 } },
       { titre: 'Dossier des copies', desc: 'L’endroit où les copies sont rangées.', ctl: { type: 'bouton', label: 'Changer de dossier…' } },
     ] },

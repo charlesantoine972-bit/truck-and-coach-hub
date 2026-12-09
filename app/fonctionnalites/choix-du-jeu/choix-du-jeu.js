@@ -5,7 +5,7 @@
 function showLauncher(on, force){
   // Revenir au menu principal referme tout ; une modification de sauvegarde pas appliquée est signalée avant.
   if (on && !force && typeof atDirty !== 'undefined' && atDirty && document.getElementById('launcher').classList.contains('hidden')) {
-    ask('Quitter sans appliquer ?', 'Tu as modifié des valeurs dans Truck &amp; Coach Tools sans cliquer sur « Appliquer à la sauvegarde ». Si tu reviens au menu principal, ces changements sont perdus. Ta sauvegarde n’a pas été modifiée.', 'Quitter sans appliquer')
+    ask('Quitter sans appliquer ?', 'Tu as modifié des valeurs dans l’Éditeur de partie sans cliquer sur « Appliquer à la sauvegarde ». Si tu reviens au menu principal, ces changements sont perdus. Ta sauvegarde n’a pas été modifiée.', 'Quitter sans appliquer')
       .then(ok => { if (ok) showLauncher(true, true); });
     return;
   }
@@ -50,13 +50,17 @@ function renderNews(current){
   const complet = new URLSearchParams(location.search).get('n');
   const n = complet ? list.find(x => x.version === 'Diamond ' + complet) : list.find(x => x.version === current) || (!current && list[0]);
   const box = document.getElementById('lNews');
-  if (!n || store.get('seenNotes', null) === n.version) { box.classList.add('hidden'); return; }
+  // Pastille « NOUVEAU » du pied de page : seulement s'il reste des notes non lues (décision 9 de Charles, 9 décembre)
+  const pastille = document.querySelector('.lf-badge');
+  const lu = () => { box.classList.add('hidden'); if (pastille) pastille.classList.add('hidden'); };
+  if (!n || store.get('seenNotes', null) === n.version) { lu(); return; }
+  if (pastille) pastille.classList.remove('hidden');
   setText('lNewsVer', n.version); setText('lNewsTitre', n.titre || '');
   const all = sortNotes(n.notes), items = all.slice(0, 4);
   document.getElementById('lNewsList').innerHTML = items.map(([t, txt]) => `<li><span class="tag t-${escM(t)}">${escM(RUB_TAG[t] || t)}</span><span>${escM(txt)}</span></li>`).join('')
     + (n.notes.length > items.length ? `<li class="muted" style="font-size:13px">… et ${n.notes.length - items.length} autre${n.notes.length - items.length > 1 ? 's' : ''} changement${n.notes.length - items.length > 1 ? 's' : ''}.</li>` : '');
   box.classList.remove('hidden');
-  const seen = () => { store.set('seenNotes', n.version); box.classList.add('hidden'); };
+  const seen = () => { store.set('seenNotes', n.version); lu(); };
   document.getElementById('lNewsOk').onclick = seen;
   document.getElementById('lNewsClose').onclick = seen;
   document.getElementById('lNewsAll').onclick = () => { seen(); showLauncher(false); settingsFrom = 'game'; openOptCat('maj'); go('reglages', 'settings'); };
