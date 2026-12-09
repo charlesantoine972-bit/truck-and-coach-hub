@@ -2,7 +2,9 @@
    un seul menu à gauche, contenu centré (1040 px au plus), même marge en haut et en bas, pages courtes centrées
    en hauteur, barre d'état en bas. Tuile = agir (outils, modes), info notée = lire. Entreprise : seul le cadre change.
    Chargée après les autres feuilles communes : elle ne fait que placer, elle ne change aucune fonction. */
-.main{--mpy:40px;--mpx:48px;display:flex;flex-direction:column}
+.main{--mpy:40px;--mpx:48px;display:flex;flex-direction:column;
+  /* Focus clavier jamais caché sous la barre d'état (en bas) ni sous la barre de page collante (en haut) (WCAG 2.4.11) */
+  scroll-padding-bottom:64px;scroll-padding-top:56px}
 .main > *{flex:none;min-width:0}
 main > section{width:100%;max-width:1040px;margin-inline:auto;box-sizing:border-box}
 /* Pages qui ont besoin de toute la place : carte, tablette */

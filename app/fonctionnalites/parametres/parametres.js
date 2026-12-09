@@ -144,7 +144,9 @@ function runOptSearch(){
   const words = q.split(/\s+/);
   const hits = optIndex().filter(x => words.every(w => x.hay.includes(w))).sort((a, b) => (norm(b.title).includes(words[0]) ? 1 : 0) - (norm(a.title).includes(words[0]) ? 1 : 0)).slice(0, 30);
   res.classList.remove('hidden');
-  res.innerHTML = hits.length ? hits.map((h, i) => `<button role="option" data-hit="${i}"><b>${escM(h.title)}</b><span>${escM(h.path)}</span></button>`).join('') : '<div class="none">Aucun réglage trouvé.</div>';
+  // Nombre de résultats annoncé une fois la frappe arrêtée (pas à chaque lettre)
+  clearTimeout(runOptSearch.annonce); runOptSearch.annonce = setTimeout(() => announce(hits.length ? `${hits.length} réglage${hits.length > 1 ? 's' : ''} trouvé${hits.length > 1 ? 's' : ''}` : 'Aucun réglage trouvé'), 600);
+  res.innerHTML = hits.length ? hits.map((h, i) => `<button data-hit="${i}"><b>${escM(h.title)}</b><span>${escM(h.path)}</span></button>`).join('') : '<div class="none">Aucun réglage trouvé.</div>';
   res.querySelectorAll('[data-hit]').forEach(b => b.onclick = () => {
     const h = hits[Number(b.dataset.hit)];
     document.getElementById('optQuery').value = ''; runOptSearch();

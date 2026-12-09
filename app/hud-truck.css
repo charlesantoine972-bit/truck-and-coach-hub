@@ -17,11 +17,17 @@
 .truck-mode{border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.05em;background:rgba(111,216,196,.16);color:#8fe6d4}
 .truck-mode.race{background:rgba(224,112,168,.22);color:#f2a6cc}
 .truck-panel.over-speed .coach-speed b{color:#ffb85c}
-.truck-bottom em{font-style:normal;color:#9a9ea7}
+.truck-bottom em{font-style:normal;color:#c9ccd2}   /* étiquettes plus claires : lisibles sur un ciel ou de la neige */
 .truck-bottom .coach-ico{width:16px;height:16px}
 .truck-bottom .coach-ico svg{width:13px;height:13px}
 .truck-bottom>span.warn b,.truck-bottom>span.warn em{color:#ffb85c}
 .truck-bottom>span.late b,.truck-bottom>span.late em{color:#ff8f96}
+/* Alerte signalée par un signe en plus de la couleur (WCAG 1.4.1) : ⚠ à surveiller, ‼ urgent */
+.truck-bottom>span.warn b::before,.truck-wear.warn b::before{content:"\26A0\FE0E";margin-right:3px}
+.truck-bottom>span.late b::before,.truck-wear.late b::before{content:"\203C\FE0E";margin-right:3px}
+/* Survitesse : place du signe toujours réservée, visible seulement en survitesse (le bandeau centré ne glisse pas) */
+.truck-panel .coach-speed b::before{content:"\26A0\FE0E";margin-right:3px;visibility:hidden}
+.truck-panel.over-speed .coach-speed b::before{visibility:visible}
 .truck-bottom>span{border-left:1px solid #ffffff20;padding:0 10px}
 .truck-bottom>span.first{border-left:0;padding-left:0}
 .truck-wear{display:inline-flex;align-items:center;gap:4px;color:#c9ccd2;font-size:12px}

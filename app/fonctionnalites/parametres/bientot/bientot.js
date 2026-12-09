@@ -74,7 +74,7 @@ function pbGroupe(g, marquerSoon){
   return grp;
 }
 function pbPage(p){
-  const cat = pbEl('div', { class: 'optcat is-soon pb-page', id: 'oc-' + p.id, role: 'tabpanel', 'aria-label': p.titre });
+  const cat = pbEl('div', { class: 'optcat is-soon pb-page', id: 'oc-' + p.id, role: 'region', 'aria-label': p.titre });
   cat.append(pbEl('div', { class: 'ochead' }, pbEl('h2', { text: p.titre }), pbEl('p', { text: p.intro })));
   const note = pbEl('div', { class: 'pb-note', role: 'note' }, pbEl('b', { text: 'Bientôt disponible.' }));
   note.append(' Cette page montre les réglages prévus. Ils ne sont pas encore actifs : les changer ne fait rien pour l’instant.');

@@ -18,13 +18,16 @@
 .coach-speed{color:#c9ccd2;font-size:12px}
 .coach-speed b{font-size:17px;font-weight:800;color:#fff}
 .coach-panel.over-speed .coach-speed b{color:#ffb85c}
+/* Survitesse : signe en plus de la couleur (WCAG 1.4.1), place réservée pour que le bandeau ne glisse pas */
+.coach-panel .coach-speed b::before{content:"\26A0\FE0E";margin-right:3px;visibility:hidden}
+.coach-panel.over-speed .coach-speed b::before{visibility:visible}
 .coach-limit{width:32px;height:32px;border-radius:50%;background:#fff;border:3.5px solid #d93a3a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#111;font-weight:800;font-size:13px;flex:none}
 .coach-stop b{font-weight:650;font-size:14px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .coach-timer{margin-left:4px;background:#1d3a6e;border:1px solid #3a6fcf;color:#9cc0ff;border-radius:999px;padding:3px 10px 3px 6px}
 .coach-timer b{font-weight:700}
 .coach-timer.late{background:#5a1f24;border-color:#c5474f;color:#ffb3b8}
 .coach-timer.neutral{background:#25303f;border-color:#41516a;color:#c3d3ea}
-.coach-bottom{display:flex;align-items:center;border-top:1px solid #ffffff17;padding-top:6px;font-size:11px;color:#9a9ea7}
+.coach-bottom{display:flex;align-items:center;border-top:1px solid #ffffff17;padding-top:6px;font-size:11px;color:#c9ccd2}
 .coach-bottom>span{display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid #ffffff20}
 .coach-bottom>span:first-child,.coach-bottom>[hidden]:first-child+span{padding-left:0;border-left:0}
 .coach-bottom>span:first-child{border-left:0}

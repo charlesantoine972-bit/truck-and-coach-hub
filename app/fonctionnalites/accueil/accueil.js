@@ -22,7 +22,7 @@ function syncLaunch(){
 
 /* ---------- Résumé de l'Accueil (bêta 5, étape D) : En cours, Dernier trajet, Mon entreprise ----------
    Rien d'inventé : chaque ligne n'apparaît que si la donnée existe. Rendu seulement quand le contenu change. */
-let accSig = '';
+let accSig = '', accMission = '';
 function renderAccueilResume(sn){
   if (!document.getElementById('accEnCours')) return;
   const j = sn && sn.job, live = (sn && sn.live) || {}, dernier = sn && Array.isArray(sn.jobs) && sn.jobs[0];
@@ -40,7 +40,13 @@ function renderAccueilResume(sn){
     ${reste ? `<div class="muted">Distance restante (GPS) : <b class="t-num">${reste}</b></div>` : ''}${liens}`;
   else if (sn && sn.connected) enCours = `<h2 class="t-sous">En cours</h2><p class="soft">Jeu connecté, pas de mission pour l’instant. Prends un contrat : il s’affichera ici.</p>${liens}`;
   else enCours = `<h2 class="t-sous">En cours</h2><p class="soft">Le jeu n’est pas lancé. Utilise le bouton ci-dessus pour le lancer : ta mission s’affichera ici.</p>`;
-  document.getElementById('accEnCours').innerHTML = enCours;
+  // Bloc redessiné sans zone annoncée (il change à chaque km) : focus clavier gardé, seule une nouvelle mission est annoncée.
+  const bloc = document.getElementById('accEnCours'), focus = bloc.contains(document.activeElement) ? document.activeElement.dataset.goto : null;
+  bloc.innerHTML = enCours;
+  if (focus) { const b = bloc.querySelector(`[data-goto="${focus}"]`); if (b) b.focus(); }
+  const mission = sn && sn.connected && j ? `${j.from || '—'} → ${j.to || '—'}` : '';
+  if (mission && mission !== accMission) announce('Mission en cours : ' + mission);
+  accMission = mission;
   document.getElementById('accDernier').innerHTML = `<h2 class="t-sous">Dernier trajet</h2>` + (dernier
     ? (typeof debriefMission === 'function' && debriefMission(dernier) ? debriefHtml(dernier) : `<div class="acc-route">${escM(dernier.from || '—')} → ${escM(dernier.to || '—')}</div><div class="muted">${new Date(dernier.ended).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${km(dernier.distance)} · ${escM(routeStatus(dernier).label)}</div>`)
     : etatVide('Aucun trajet terminé pour l’instant.', { compact: true })) + '<div class="acc-liens"><button class="btn" data-goto="feuilleRoute">Feuille de route</button></div>';

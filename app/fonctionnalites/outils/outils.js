@@ -7,6 +7,13 @@
 const AT_PAGES = ['at-profil', 'at-carriere', 'at-coach', 'at-remorque', 'at-camion'];
 // Barre Profil / Sauvegarde / Charger : une seule pour tout l'espace (détachée des pages, flottante en bas, au-dessus de la
 // barre d'état) — on choisit une fois et on passe d'une page à l'autre sans refaire la manipulation (demande de Charles)
+// Bulle de la « ? » (barre flottante) : Échap la ferme sans déplacer le focus ; elle revient au prochain survol ou focus
+document.addEventListener('keydown', e => { const h = document.getElementById('atHelp'); if (e.key !== 'Escape' || !h || h.classList.contains('ferme')) return;
+  if (document.activeElement === h) { h.classList.add('ferme'); e.stopPropagation(); }   // focus sur la « ? » : Échap ne ferme que la bulle
+  else if (h.matches(':hover')) h.classList.add('ferme');   // survol : la bulle se ferme, Échap sert aussi ailleurs
+}, true);
+document.addEventListener('focusin', e => { if (e.target.id === 'atHelp') e.target.classList.remove('ferme'); });
+document.addEventListener('mouseleave', e => { if (e.target.id === 'atHelp') e.target.classList.remove('ferme'); }, true);
 function atFloatShow(on){ const f = document.getElementById('atFloat'); on = on && AT_PAGES.includes(state.view) && f.innerHTML.trim() !== ''; f.classList.toggle('hidden', !on); document.getElementById('mainContent').classList.toggle('with-atfloat', on); }
 const atSel = { profiles: [], profileId: null, slots: [], slot: null, summary: null, info: null, msg: '' };
 const nf = n => Number(n || 0).toLocaleString('fr-FR');
@@ -38,7 +45,7 @@ function atSelHtml(){
     <label class="atf-f"><span>Profil</span><select id="atProf">${atSel.profiles.map(x => `<option value="${escM(x.id)}" ${x.id === atSel.profileId ? 'selected' : ''}>${escM(x.name)} (${x.game === 'ets2' ? 'ETS2' : 'ATS'}${x.cloud ? ', Steam Cloud' : ''})</option>`).join('')}</select></label>
     <label class="atf-f wide"><span>Sauvegarde</span><select id="atSlot">${atSel.slots.map(x => `<option value="${escM(x.slot)}" ${x.slot === atSel.slot ? 'selected' : ''}>${escM(x.label)} · ${fmtDate(x.modified)}</option>`).join('')}</select></label>
     <button class="btn primary" id="atLoad">${atSel.summary ? 'Relire' : 'Charger'}</button>
-    <span class="atf-help" id="atHelp" tabindex="0" role="note" title="${escM(tip)}" aria-label="${escM(tip)}">?</span>`;
+    <span class="atf-help" id="atHelp" tabindex="0" role="note" aria-label="${escM(tip)}">?</span>`;
 }
 function skillSel(id, skill, val){
   if (skill.adr) {

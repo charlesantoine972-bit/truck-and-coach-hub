@@ -18,7 +18,7 @@ function carteMode({ id, titre, tag, on, jeu, court, desc, corps }){
     <div class="tcard-b"><h2 id="modeTitre-${id}">${titre}</h2><p>${court}</p></div>
     <div class="tcard-f mode-pied"><span class="mode-etat${on ? ' on' : ''}" id="modeEtat-${id}">${etatTexte(on, jeu)}</span>
       <label class="switch"><input type="checkbox" role="switch" id="modeSw-${id}" ${on ? 'checked' : ''} aria-label="${escM(titre)}${jeu ? ' (' + jeu + ')' : ''}" aria-describedby="modeEtat-${id}"><span></span></label>
-      <button type="button" class="btn mode-details" data-details="${id}" aria-haspopup="dialog">Détails</button></div>
+      <button type="button" class="btn mode-details" data-details="${id}" aria-haspopup="dialog" aria-label="Détails : ${escM(titre)}">Détails</button></div>
     <div class="mode-detail" id="modeDetail-${id}" hidden><p class="soft">${desc}</p>${corps || ''}</div>
   </article>`;
 }

@@ -127,7 +127,8 @@ const FLAG_SVG = '<svg aria-hidden="true" focusable="false" width="30" height="3
 function mapInit(){
   if (M.map || !window.L) return;
   M.map = L.map('lmap', { crs: L.CRS.Simple, minZoom: 0, maxZoom: 10, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
-                          attributionControl: true, zoomControl: true, maxBoundsViscosity: 0.8, fadeAnimation: true });
+                          attributionControl: true, zoomControl: false, maxBoundsViscosity: 0.8, fadeAnimation: true });
+  L.control.zoom({ zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(M.map);   // boutons de zoom en français
   M.map.attributionControl.setPrefix(false);
   M.trail = L.layerGroup().addTo(M.map);
   M.jobs = L.layerGroup().addTo(M.map);
@@ -162,7 +163,7 @@ function mapSetFollow(on){
 function mapSetGame(game, force){
   if (!force && game === M.game) return;
   M.game = game;
-  document.querySelectorAll('[data-mapgame]').forEach(b => b.classList.toggle('on', b.dataset.mapgame === game));
+  document.querySelectorAll('[data-mapgame]').forEach(b => { b.classList.toggle('on', b.dataset.mapgame === game); b.setAttribute('aria-pressed', b.dataset.mapgame === game ? 'true' : 'false'); });
   if (M.tiles) M.tiles.remove();
   M.tileOk = 0; M.tileErr = 0;
   const mapInfo = M.info[game] || MAP_FALLBACK[game], size = mapInfo.tileSize || 512;

@@ -24,5 +24,6 @@ async function renderNewsPage(){
   if (!r.ok) { body.innerHTML = `<div class="empty">Actualités indisponibles pour le moment (${escM(r.error || 'hors ligne')}). Réessaie plus tard.</div>`; return; }
   newsCache[g] = r;
   if (!r.items.length) { body.innerHTML = '<div class="empty">Aucune annonce récente.</div>'; return; }
+  announce(`${r.items.length} actualité${r.items.length > 1 ? 's' : ''} ${GAMES_UI[g].tag}`);   // une phrase courte (la grille n'est plus une zone annoncée)
   body.innerHTML = '<div class="newsgrid">' + r.items.map(n => `<a class="newscard" data-link="actu:${g}:${escM(n.url)}" href="${escM(n.url)}" target="_blank" rel="noopener"><span class="nmeta"><span class="gtag">${GAMES_UI[g].tag}</span>${escM(n.date ? newsDate(n.date) : '')} · Steam</span><h3>${escM(n.title)}</h3><p>${escM(n.text)}</p><span class="nmore">Lire sur Steam →</span></a>`).join('') + '</div>';
 }

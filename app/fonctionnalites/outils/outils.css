@@ -27,6 +27,14 @@
   .atf-f select{height:36px;background:var(--bg);color:var(--text);border:1px solid var(--ctl);border-radius:10px;padding:0 10px;font:inherit;font-size:var(--fs-second)}
   .atfloat .btn{height:40px;flex:none}
   .atf-help{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:var(--fs-second);font-weight:var(--fw-gras);color:var(--soft);cursor:help}
+  /* Bulle de la « ? » visible au survol ET au clavier (avant : texte seulement dans title, invisible au focus — WCAG 1.4.13) */
+  .atf-help{position:relative}
+  .atf-help:hover::after,.atf-help:focus-visible::after{content:attr(aria-label);position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;max-width:320px;
+    padding:8px 10px;border-radius:var(--radius-md);background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+    font-size:var(--fs-meta);font-weight:var(--fw-normal);line-height:1.45;text-align:left;white-space:normal;z-index:50}
+  /* Pont invisible entre la « ? » et sa bulle : la souris peut aller sur la bulle sans qu'elle disparaisse ; Échap la ferme */
+  .atf-help:hover::before,.atf-help:focus-visible::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:10px}
+  .atf-help.ferme::after,.atf-help.ferme::before{display:none}
   .main.with-atfloat{padding-bottom:110px}
   .tart.il-on{padding:0}.tart.il-on::after{display:none}
   .tart .il{width:100%;height:100%;display:block}

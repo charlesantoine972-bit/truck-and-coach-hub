@@ -160,3 +160,32 @@ test('lot 3 de la 1.2 : liens externes par openLink, Market masqué avec les pag
     assert.deepStrictEqual(erreurs, [], 'erreurs JavaScript');
   } finally { await navigateur.close(); }
 });
+
+test('lot 4 de la 1.2 (accessibilité) : focus jamais caché sous la barre d’état, pas d’arrêt invisible, rôles justes', { skip: !chromium && 'Playwright absent' }, async (t) => {
+  let navigateur;
+  try { navigateur = await chromium.launch(); } catch (e) { t.skip('navigateur de Playwright non installé'); return; }
+  try {
+    const { page, erreurs } = await ouvrir(navigateur);
+    await page.setViewportSize({ width: 683, height: 384 });
+    // Tabulation dans Modes de jeu en petite fenêtre : chaque élément du contenu reste visible au-dessus de la barre d'état
+    await page.evaluate(() => go('modes'));
+    const caches = [];
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      const r = await page.evaluate(() => { const a = document.activeElement; if (!a.closest('main') || a.closest('.barre-etat')) return null;
+        const b = a.getBoundingClientRect(), e = document.getElementById('barreEtat').getBoundingClientRect();
+        return { nom: a.id || a.textContent.trim().slice(0, 20), visible: (Math.min(b.bottom, e.top) - Math.max(b.top, 0)) / b.height }; });
+      if (r && r.visible < 0.99) caches.push(`${r.nom} : ${Math.round(r.visible * 100)} %`);
+    }
+    assert.deepStrictEqual(caches, [], 'éléments en partie cachés sous la barre d’état');
+    const r = await page.evaluate(() => ({
+      main: document.getElementById('mainContent').tabIndex,
+      tabpanels: [...document.querySelectorAll('#v-reglages [role="tabpanel"]')].length,
+      recherche: document.getElementById('optResults').getAttribute('role'),
+      details: [...document.querySelectorAll('#v-modes .mode-details')].every((b) => /^Détails : ./.test(b.getAttribute('aria-label') || '')),
+      suivi: document.getElementById('autoTelSwitch').getAttribute('aria-label')
+    }));
+    assert.deepStrictEqual(r, { main: -1, tabpanels: 0, recherche: 'group', details: true, suivi: 'Ouvrir le Suivi de flotte au lancement du jeu' });
+    assert.deepStrictEqual(erreurs, [], 'erreurs JavaScript');
+  } finally { await navigateur.close(); }
+});

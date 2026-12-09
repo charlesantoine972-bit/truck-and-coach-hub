@@ -237,7 +237,7 @@
     </div>
   </aside>
 
-  <main class="main" id="mainContent" tabindex="0">
+  <main class="main" id="mainContent" tabindex="-1">
     <div class="pagebar" id="pageBar" aria-hidden="true"><span class="pb-crumb" id="pbCrumb"></span><b class="pb-title" id="pbTitle"></b></div>
     <!-- SANTÉ DE LA PARTIE / ÉDITEUR DE PARTIE -->
     <!-- ===== Fonctionnalité : Santé de la partie (toujours visible) et Éditeur de partie (réglage « Éditeur de partie ») — sauvegardes (fonctionnalites/sauvegardes/), mods (fonctionnalites/mods/), outils (fonctionnalites/outils/), console du jeu (fonctionnalites/atelier/) ===== -->
@@ -370,7 +370,7 @@
         <p class="soft" style="margin:0;max-width:760px;line-height:1.7">Les annonces officielles de SCS Software sur Steam et les nouveautés de l’appli.</p>
         <div class="seg" id="newsSeg" role="group" aria-label="Actualités à afficher"><button data-news="ets2">ETS2</button><button data-news="ats">ATS</button><button data-news="app">L’appli</button></div>
       </div>
-      <div id="newsBody" aria-live="polite"></div>
+      <div id="newsBody"></div>
     </section>
     <!-- ===== Fonctionnalité : Support (boutons branchés dans app/demarrage.js) ===== -->
     <section id="v-support" class="hidden">
@@ -550,7 +550,7 @@
         </div></details>
 
       <div class="acc-resume" aria-label="Résumé">
-        <div class="panel" id="accEnCours" aria-live="polite"></div>
+        <div class="panel" id="accEnCours"></div>
         <div class="panel" id="accDernier"></div>
         <div class="panel" id="accEntreprise"></div>
       </div>
@@ -762,13 +762,13 @@
       <div class="opts">
       <nav class="optnav" id="optNav" role="tablist" aria-label="Catégories des paramètres"><button data-oc="general" role="tab" aria-controls="oc-general"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Général</span></button><button data-oc="conduite" role="tab" aria-controls="oc-conduite"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.5M10.2 11 4 9.5M13.8 11 20 9.5"/></svg><span>Conduite</span></button><button data-oc="jeu" role="tab" aria-controls="oc-jeu"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="16" cy="11.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="14" r=".8" fill="currentColor"/></svg><span>Jeu &amp; plugin</span></button><button data-oc="hud" role="tab" aria-controls="oc-hud"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M7 9.5h5M7 12.5h8"/></svg><span>HUD</span></button><button data-oc="affichage" role="tab" aria-controls="oc-affichage"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8.5 21h7M12 17v4"/></svg><span>Interface</span></button><button data-oc="acces" role="tab" aria-controls="oc-acces"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.8" r="1.6"/><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v4.5M12 14l-3 6M12 14l3 6"/></svg><span>Accessibilité</span></button><button data-oc="integrations" role="tab" aria-controls="oc-integrations"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Steam &amp; Discord</span></button><button data-oc="compte" class="is-soon" role="tab" aria-controls="oc-compte"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l3 3M14.5 8.5l2 2"/></svg><span>Compte &amp; accès</span><span class="soon">Bientôt</span></button><button data-oc="maj" role="tab" aria-controls="oc-maj"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/></svg><span>Mises à jour</span></button><button data-oc="aide" role="tab" aria-controls="oc-aide"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.5v.4M12 16.8v.2"/></svg><span>Aide &amp; infos</span></button></nav>
       <div class="optbody">
-      <div class="optcat" id="oc-general" role="tabpanel" aria-label="Général">
+      <div class="optcat" id="oc-general" role="region" aria-label="Général">
         <div class="ochead"><h2>Général</h2><p>Comment l’appli se comporte au quotidien.</p></div>
         <div class="optgroup"><h3>Démarrage</h3>
-          <div class="setrow"><div class="lab"><b>Ouvrir le Suivi de flotte au lancement du jeu</b><span>Dès que le jeu se connecte, l’appli passe sur le Suivi de flotte. Elle ne passe pas devant le jeu : tu la retrouves prête avec Alt+Tab.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="autoTelSwitch" role="switch" aria-label="Ouvrir la télémétrie au lancement du jeu"><span></span></label></div></div>
+          <div class="setrow"><div class="lab"><b>Ouvrir le Suivi de flotte au lancement du jeu</b><span>Dès que le jeu se connecte, l’appli passe sur le Suivi de flotte. Elle ne passe pas devant le jeu : tu la retrouves prête avec Alt+Tab.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="autoTelSwitch" role="switch" aria-label="Ouvrir le Suivi de flotte au lancement du jeu"><span></span></label></div></div>
         </div>
       </div>
-      <div class="optcat" id="oc-conduite" role="tabpanel" aria-label="Conduite">
+      <div class="optcat" id="oc-conduite" role="region" aria-label="Conduite">
         <div class="ochead"><h2>Conduite</h2><p>Ton profil de chauffeur et la règle qui classe une mission en « réel » ou « course ».</p></div>
         <div class="optgroup"><h3>Chauffeur</h3>
           <div class="setrow"><div class="lab"><b>Pseudo</b><span>Le nom affiché sur l’écran d’accueil.</span></div><div class="ctl"><input id="sPseudo" type="text" maxlength="32" placeholder="ex. James" aria-label="Pseudo de chauffeur" style="width:220px"></div></div>
@@ -784,7 +784,7 @@
           <div class="setrow end"><span class="muted" id="saveMsg" style="font-size:13px"></span><button class="btn primary" id="btnSave">Enregistrer</button></div>
         </div>
       </div>
-      <div class="optcat" id="oc-jeu" role="tabpanel" aria-label="Jeu &amp; plugin">
+      <div class="optcat" id="oc-jeu" role="region" aria-label="Jeu &amp; plugin">
         <div class="ochead"><h2>Jeu &amp; plugin</h2><p>Le petit programme installé dans ETS2 et ATS qui envoie les données à l’appli.</p></div>
         <div class="optgroup"><h3>Plugin du jeu</h3>
           <div class="setrow col"><div id="pluginList" class="list" style="width:100%"></div>
@@ -793,7 +793,7 @@
             <div class="muted" style="font-size:13px">Ferme le jeu avant de réinstaller : il bloque le plugin tant qu’il tourne.</div></div>
         </div>
       </div>
-      <div class="optcat" id="oc-hud" role="tabpanel" aria-label="HUD">
+      <div class="optcat" id="oc-hud" role="region" aria-label="HUD">
         <div class="ochead"><h2>HUD</h2><p>Le bandeau affiché par-dessus le jeu. Les aperçus sont dans la page HUD du Hub.</p></div>
         <div class="optgroup"><h3>Affichage</h3>
           <div class="setrow"><div class="lab"><b>Afficher le bandeau en jeu</b><span>Commun aux bandeaux camion et car. Il s’allume et s’éteint depuis la tuile HUD de Modes de jeu ou la page HUD (ou avec son raccourci clavier).</span></div><div class="ctl"><span class="mode-etat" id="hudEtatOpt" data-hud-etat role="status">HUD désactivé</span><button type="button" class="btn" data-vers-tuile-hud>Ouvrir la tuile HUD</button></div></div>
@@ -813,7 +813,7 @@
           <div class="setrow col"><p class="muted" style="margin:0;font-size:13px;line-height:1.7">Le bandeau se pose <b>par-dessus</b> la fenêtre du jeu. Il est visible si le jeu est en <b>plein écran fenêtré</b> (fenêtre sans bordures). En plein écran « exclusif », le jeu passe devant et le bandeau ne se voit pas. Si tu ne le vois pas en roulant, passe le jeu en fenêtré sans bordures dans ses options graphiques. Le bandeau ne bloque jamais la souris ni le clavier.</p></div>
         </div>
       </div>
-      <div class="optcat" id="oc-affichage" role="tabpanel" aria-label="Interface">
+      <div class="optcat" id="oc-affichage" role="region" aria-label="Interface">
         <div class="ochead"><h2>Interface</h2><p>L’apparence de tout le logiciel et ce qui s’y affiche : Hub, Marketplace, Santé de la partie, Éditeur de partie et Paramètres.</p></div>
         <div class="optgroup"><h3>Couleurs</h3>
           <div class="setrow" style="flex-wrap:wrap"><div class="lab"><b>Thème</b><span>« Système » (par défaut) : suit le mode clair ou sombre de Windows. « Sombre » et « Clair » : fond gris foncé ou blanc, quel que soit le réglage de Windows. Le contraste élevé de Windows est toujours respecté.</span></div><div class="ctl"><div class="seg" id="themeSeg"><button data-theme-btn="systeme">Système</button><button data-theme-btn="sombre">Sombre</button><button data-theme-btn="clair">Clair</button></div></div></div>
@@ -843,7 +843,7 @@
           <div class="setrow hidden" id="betaDlRow"><div class="lab"><b>Truck &amp; Coach Hub Bêta</b><span>L’installateur est sur la page des versions : prends le fichier « Truck-and-Coach-Hub-Beta-Setup » de la plus récente version bêta (son numéro finit par « -beta », pas par « -diamond »).</span></div><div class="ctl"><button class="btn" id="betaDl">Télécharger la bêta</button></div></div>
         </div>
       </div>
-      <div class="optcat" id="oc-acces" role="tabpanel" aria-label="Accessibilité">
+      <div class="optcat" id="oc-acces" role="region" aria-label="Accessibilité">
         <div class="ochead"><h2>Accessibilité</h2><p>Pour lire et utiliser l’appli plus confortablement.</p></div>
         <div class="optgroup"><h3>Vision</h3>
           <div class="setrow" style="flex-wrap:wrap"><div class="lab"><b>Vision des couleurs</b><span>Couleurs adaptées si tu distingues mal certaines couleurs (daltonisme). Graphiques et indicateurs changent de teintes.</span></div><div class="ctl"><div class="seg" id="visionSeg"><button data-vision-btn="normale">Standard</button><button data-vision-btn="rg">Rouge-vert</button><button data-vision-btn="by">Bleu-jaune</button></div></div></div>
@@ -854,7 +854,7 @@
           <div class="setrow"><div class="lab"><b>Réduire les animations</b><span>Supprime les effets de mouvement.</span></div><div class="ctl"><label class="switch" style="width:46px;height:26px"><input type="checkbox" id="motionSwitch" role="switch" aria-label="Réduire les animations"><span></span></label></div></div>
         </div>
       </div>
-      <div class="optcat" id="oc-integrations" role="tabpanel" aria-label="Steam &amp; Discord">
+      <div class="optcat" id="oc-integrations" role="region" aria-label="Steam &amp; Discord">
         <div class="ochead"><h2>Steam &amp; Discord</h2><p>Facultatif. Steam lit ton profil public et vérifie ETS2 / ATS. Discord montre le jeu et l’état de conduite à ceux qui voient ta Rich Presence ; aucun trajet ni cargo n’est partagé.</p></div>
         <div class="optgroup"><h3>Steam</h3>
           <div class="setrow"><div class="lab"><b>SteamID64</b><span>Ton identifiant Steam à 17 chiffres.</span></div><div class="ctl"><input id="steamId" inputmode="numeric" maxlength="17" placeholder="7656119…" aria-label="SteamID64" style="width:220px"></div></div>
@@ -866,7 +866,7 @@
           <div class="setrow end"><span class="muted" id="discordStatus" style="font-size:13px" aria-live="polite"></span><button class="btn primary" id="btnDiscordTest">Enregistrer et tester</button></div>
         </div>
       </div>
-      <div class="optcat is-soon" id="oc-compte" role="tabpanel" aria-label="Compte &amp; accès">
+      <div class="optcat is-soon" id="oc-compte" role="region" aria-label="Compte &amp; accès">
         <div class="ochead"><h2>Compte &amp; accès</h2><p>Ton rang dans l’appli, tes clés d’activation et ta VTC. Les rangs donnent des accès en plus : versions bêta, outils expérimentaux, gestion de la VTC.</p></div>
         <div class="accnote" role="note"><b>Page en préparation.</b> Elle n’est pas encore reliée au serveur des comptes : ce que tu fais ici reste sur ce PC, rien n’est partagé, donné à quelqu’un ni protégé. Tu es Fondateur pour pouvoir tout essayer. Plus tard, le bot du Discord du projet lira ton rang ici pour te donner le rôle Discord qui correspond.</div>
         <div class="optgroup"><h3>Ton compte</h3>
@@ -905,7 +905,7 @@
         </div>
         <div class="setrow end"><button class="btn" id="accReset">Effacer l’aperçu</button></div>
       </div>
-      <div class="optcat" id="oc-maj" role="tabpanel" aria-label="Mises à jour">
+      <div class="optcat" id="oc-maj" role="region" aria-label="Mises à jour">
         <div class="ochead"><h2>Mises à jour</h2><p>L’appli vérifie toute seule au démarrage puis toutes les 30 minutes.</p></div>
         <div class="optgroup"><h3>Ta version</h3>
           <div class="setrow"><div class="lab"><b>Version installée : <span id="updCurrent">–</span></b><span id="updMsg">L'appli vérifie toute seule au démarrage puis toutes les 30 minutes.</span></div><div class="ctl"><button class="btn primary" id="btnUpdate">Rechercher une mise à jour</button></div></div>
@@ -915,7 +915,7 @@
           <div class="lnotes" id="lNotes"><div class="between" style="gap:12px;flex-wrap:wrap"><p class="muted" style="margin:0;font-size:13px" id="notesIntro">Ce qui a changé à chaque mise à jour. Lire les notes n’installe rien.</p><div class="seg hidden" id="notesSeg" role="tablist" aria-label="Notes à lire"><button data-notes="officielle" role="tab">Version officielle</button><button data-notes="beta" role="tab">Bêta</button></div></div><div id="lNotesList" style="display:flex;flex-direction:column;gap:10px"></div></div>
         </div>
       </div>
-      <div class="optcat" id="oc-aide" role="tabpanel" aria-label="Aide &amp; infos">
+      <div class="optcat" id="oc-aide" role="region" aria-label="Aide &amp; infos">
         <div class="ochead"><h2>Aide &amp; infos</h2><p>Ce que l’appli reçoit du jeu et, bientôt, une fiche « comment ça marche » pour chaque fonction.</p></div>
         <div class="optgroup"><h3>Licences</h3>
           <div class="setrow"><div class="lab"><b>TCH Map</b><span>La carte est un programme séparé et libre (GNU GPL v3), fondé sur TruckSim Maps de truckermudgeon. Son code source complet est public.</span></div><div class="ctl"><a class="btn" data-link="code-carte" href="https://github.com/charlesantoine972-bit/truck-and-coach-hub/tree/main/tch-map" target="_blank" rel="noopener">Code source</a></div></div>
@@ -947,7 +947,7 @@
       </div>
       <div class="lwrap">
         <div class="lmap">
-          <div id="lmap"></div>
+          <div id="lmap" role="region" aria-label="Carte : flèches pour déplacer, + et − pour zoomer"></div>
           <iframe id="tchFrame" class="tchframe hidden" title="Carte du jeu (TCH Map)" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe>
           <div class="ovl" style="top:12px;right:12px">
             <button class="btn on" id="mapFollow" title="Garder ton camion au centre de la carte">Suivre mon camion</button>
