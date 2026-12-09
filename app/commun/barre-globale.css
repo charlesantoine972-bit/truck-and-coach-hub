@@ -15,7 +15,7 @@
   body{padding-left:var(--railw)}
   #launcher{left:var(--railw)}
   html[data-rail="news"] .side,html[data-rail="map"] .side,html[data-rail="support"] .side{display:none}
-  /* Dans les espaces (Hub, Marketplace, Truck & Coach Tools) : mise en page 0.12.0.7, sans barre globale */
+  /* Dans les espaces (Espace du jeu, Santé de la partie, Éditeur de partie) : sans barre globale */
   html.in-space{--railw:0px}
   html.in-space .rail{display:none}
   .gamechip{display:none!important}

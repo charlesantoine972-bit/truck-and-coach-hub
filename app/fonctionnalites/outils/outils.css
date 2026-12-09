@@ -1,4 +1,4 @@
-/* Truck & Coach Tools : bandeau expérimental, fenêtre, analyses, copies, barre de profil flottante, illustrations, cartes d’outils (et quelques lignes de réglages : optrow, cvdlegend)
+/* Truck & Coach Tools : bandeau expérimental, fenêtre, analyses, copies, barre de profil flottante, illustrations, cartes d’outils (et quelques lignes de réglages : cvdlegend)
    (déplacé tel quel depuis app/index.html ; l'ordre de chargement des feuilles compte : voir app/LISEZ-MOI.md) */
   .expbanner{display:none;align-items:center;gap:10px;margin:-6px 0 18px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid var(--warn);font-size:var(--fs-second);color:var(--text)}
   [data-side="atelier"] .expbanner,[data-side="editeur"] .expbanner{display:flex}
@@ -67,9 +67,5 @@
   .tradio input{accent-color:var(--accent);margin-top:3px}.tradio span{display:flex;flex-direction:column;gap:2px}.tradio small{color:var(--muted);font-size:var(--fs-meta)}
   .tform input[type=range]{width:100%;accent-color:var(--accent)}
   .tmsg{margin-top:16px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--accent-soft);font-size:var(--fs-second)}
-  [data-theme="clair"] .hero{background:linear-gradient(180deg,#FFFFFF 0%,#F3F3F3 100%)}
-  .optrow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--line)}
-  .optrow > div:first-child{display:flex;flex-direction:column;gap:3px;max-width:560px;font-size:var(--fs-second)}
-  .optrow .muted{font-size:var(--fs-second);line-height:1.5}
   .cvdlegend{display:flex;flex-wrap:wrap;gap:16px;font-size:var(--fs-second);color:var(--soft);padding-top:14px;border-top:1px solid var(--line)}
   .cvdlegend span{display:flex;align-items:center;gap:8px} .cvdlegend i{width:28px;height:12px;border-radius:4px}

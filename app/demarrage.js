@@ -55,14 +55,14 @@ document.getElementById('rail').addEventListener('click', e => {
     const onSel = !document.getElementById('launcher').classList.contains('hidden');
     if (onSel) return;
     if (railTab === 'game' || !activeGame) showLauncher(true);      // retour au choix du jeu
-    else { showLauncher(false); go(lastView[state.side] || 'accueil'); }  // retour dans l'espace en cours
+    else { showLauncher(false); go(lastView[state.side === 'market' ? 'hub' : state.side] || 'accueil'); }  // retour dans l'espace en cours (depuis le Market : l'espace du jeu)
     return;
   }
   showLauncher(false);
   if (t === 'news') go('news', 'news');
   else if (t === 'map') go('cartePerso', 'map');
   else if (t === 'market') openMarketplace();
-  else if (t === 'settings') ouvrirParametres(lastOptCat.general, wasSel ? 'game' : railTab);
+  else if (t === 'settings') ouvrirParametres(lastOptCat.general, wasSel ? 'game' : railTab === 'game' ? ({ support: 'support-espace', news: 'news-espace' }[state.view] || 'hub') : railTab);   // depuis un espace (Ctrl+F) : Retour y ramène
   else if (t === 'support') go('support', 'support');
 });
 document.getElementById('rail').addEventListener('keydown', e => {
@@ -154,11 +154,21 @@ document.getElementById('optNav').addEventListener('keydown', e => {
     c.onclick = () => { openOptCat(c.dataset.oc); document.querySelector('main').scrollTop = 0; };
     nav.append(c);
   });
+  // Retour : la page d'origine, puis le focus sur son entrée de menu (sinon il resterait sur un bouton caché)
   document.getElementById('optBack').onclick = () => {
+    retourParametres();
+    if (!document.getElementById('launcher').classList.contains('hidden')) return;   // choix du jeu : il place lui-même le focus
+    const c = [...document.querySelectorAll('.side .navbtn[aria-current="page"], .railbtn[aria-current="page"]')].find(e => e.getClientRects().length);
+    if (c) c.focus();
+  };
+  const retourParametres = () => {
     if (railTab === 'settings') {
       if (settingsFrom === 'news') return go('news', 'news');
       if (settingsFrom === 'map') return go('cartePerso', 'map');
       if (settingsFrom === 'support') return go('support', 'support');
+      if (settingsFrom === 'market') return go(lastView.market || 'mk-discover', 'market');
+      if (settingsFrom === 'support-espace') return go('support', 'game');   // Aide ouverte depuis le menu de l'espace
+      if (settingsFrom === 'news-espace') return go('news', 'game');         // Actus ouvertes depuis le menu de l'espace
       if (settingsFrom === 'hub') return go(lastView[state.side] || 'accueil');   // ouvert depuis une page du jeu
       return showLauncher(true);       // ouvert depuis la page Jeux
     }
@@ -311,8 +321,8 @@ if (window.tel && window.tel.mods) {
 /* ===== Page News — voir fonctionnalites/news/news.js ===== */
 document.querySelectorAll('#newsSeg [data-news]').forEach(b => b.onclick = () => { newsTab = b.dataset.news; renderNewsPage(); });
 document.getElementById('waitOpenPlugin').onclick = () => ouvrirParametres('jeu', 'hub');
-document.getElementById('supHelp').onclick = () => ouvrirParametres('aide', 'support');
-document.getElementById('supNotes').onclick = () => ouvrirParametres('maj', 'support');
+document.getElementById('supHelp').onclick = () => ouvrirParametres('aide', railTab === 'support' ? 'support' : 'support-espace');
+document.getElementById('supNotes').onclick = () => ouvrirParametres('maj', railTab === 'support' ? 'support' : 'support-espace');
 document.getElementById('hudOpenOptions').onclick = () => ouvrirParametres('hud', 'hub');
 
 /* ===== Navigation — voir commun/navigation.js ===== */
@@ -330,8 +340,7 @@ document.querySelectorAll('[data-atg]').forEach(i => i.onchange = async (e) => {
   }
   atByGame[g] = want;
   let st = null;
-  if (window.tel && window.tel.setGameKey) st = await window.tel.setGameKey(g, 'atelier', want);
-  else if (window.tel && (activeGame === 'ats' ? 'ats' : 'ets2') === g) st = await window.tel.setSettings({ atelier: want });
+  if (window.tel) st = await window.tel.setGameKey(g, 'atelier', want);
   syncAtelierSwitches(st);
 });
 
@@ -464,7 +473,7 @@ if (HAS_APP){
       setText('saveMsg', cleanError(error, 'Enregistrement impossible.'));
     }
   };
-  // Messages d'erreur sans le préfixe technique d'Electron (« Error invoking remote method … »).
+  // Messages d'erreur sans préfixe technique (héritage de l'ancienne version : « Error invoking remote method … »).
   function cleanError(error, fallback) { return String((error && error.message) || fallback).replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '') || fallback; }
   document.getElementById('btnSteamTest').onclick = async () => {
     const status = document.getElementById('steamStatus');

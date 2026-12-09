@@ -5,7 +5,6 @@
   .lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid var(--line)}
   .logo{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:var(--fw-gras);font-size:var(--fs-second);flex:none}
   .lmain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:40px 32px}
-  .lgrid{width:100%;max-width:1080px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
   .lcard{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:16px;padding:28px;border-radius:22px;background:var(--panel);border:1px solid var(--line);color:var(--text);transition:transform .15s,border-color .15s}
   .lcard:hover,.lcard:focus-visible{transform:translateY(-2px);border-color:var(--c)}
   .lcard .ic{width:54px;height:54px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
@@ -45,5 +44,3 @@
   .lnotes details.rub-fold{background:none;border:none;border-radius:0} .lnotes details.rub-fold>summary{padding:0;display:inline-flex}
   .lnotes details.rub-fold>summary::after{margin-left:8px}
   .lnews .rubt{flex:none;min-width:110px;font-size:var(--fs-meta);font-weight:var(--fw-gras);color:var(--soft)}
-  .lstat{flex:1;min-width:120px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-  .lstat span{font-size:var(--fs-meta);color:var(--muted)} .lstat b{font-size:var(--fs-sous)}

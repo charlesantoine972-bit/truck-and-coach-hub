@@ -8,8 +8,8 @@ L'interface (la fenêtre principale) était un seul fichier `index.html` de 4 56
 
 - Nouvelle fonctionnalité → nouveau dossier `fonctionnalites/<nom>/` avec `<nom>.js` et `<nom>.css`, puis une balise `<link>` et une balise `<script src>` dans `index.html` (au bon endroit, voir « L'ordre compte »). Le test « interface découpée » vérifie que chaque dossier est bien chargé.
 - `index.html` ne contient plus que l'en-tête, la liste des fichiers chargés et le **HTML des pages** (rangé avec des commentaires `<!-- ===== Fonctionnalité : … ===== -->`). Aucun bloc `<style>` ni `<script>` en ligne : un test le refuse.
-- L'interface ne parle au reste de l'appli que par `window.tel` (voir `preload.js` et `CONTRAT-NOYAU.md` à la racine). Pas de changement ici.
-- Pas d'outil de compilation : ce sont des fichiers ordinaires, chargés tels quels par Electron.
+- L'interface ne parle au reste de l'appli que par `window.tel` (recréé par `diamond/coquille/src/pont.js`, voir `CONTRAT-NOYAU.md` à la racine). Pas de changement ici.
+- Pas d'outil de compilation : ce sont des fichiers ordinaires, chargés tels quels par la fenêtre Tauri de Diamond.
 
 ## L'arborescence
 
@@ -41,9 +41,9 @@ app/
     ├── compte/            Compte & accès (aperçu local)
     ├── news/              page News
     ├── atelier/           Santé de la partie / Éditeur de partie : réglage « Éditeur de partie » par jeu, console du jeu
-    ├── sauvegardes/       Truck & Coach Tools → Sauvegardes (profils, copies, analyse)
-    ├── mods/              Truck & Coach Tools → Mods & sauvegarde
-    ├── outils/            Truck & Coach Tools : éditeur de sauvegardes, cartes d'outils
+    ├── sauvegardes/       Santé de la partie → Sauvegardes (profils, copies, analyse)
+    ├── mods/              Santé de la partie → Mods
+    ├── outils/            Éditeur de partie et Santé de la partie → Profil : éditeur de sauvegardes, cartes d'outils
     ├── marketplace/       Marketplace (et tablette.js : aperçu du module tablette)
     ├── mises-a-jour/      mises à jour de l'appli
     └── notes-version/     notes de version et numéro affiché

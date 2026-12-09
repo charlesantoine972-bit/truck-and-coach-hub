@@ -13,11 +13,11 @@ async function renderNewsPage(){
   if (newsTab === 'app') {
     const list = [...(window.NOTES_BETA || []).slice(0, 2), ...(window.NOTES_VERSION || []).slice(0, 3)];
     body.innerHTML = '<div class="newsgrid">' + list.map(n => `<button class="newscard" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)" data-notes-ver="${escM(n.version)}"><span class="nmeta"><span class="gtag">${/bêta/.test(n.version) ? 'BÊTA' : 'APPLI'}</span>Version ${escM(n.version)} · ${escM(newsDate(n.date + 'T12:00:00'))}</span><h3>${escM(n.titre || '')}</h3><p>${escM((sortNotes(n.notes)[0] || ['', ''])[1])}</p><span class="nmore">Toutes les notes de cette version →</span></button>`).join('') + '</div>';
-    body.querySelectorAll('[data-notes-ver]').forEach(b => b.onclick = () => { settingsFrom = 'news'; notesTab = /bêta/.test(b.dataset.notesVer) ? 'beta' : 'officielle'; openOptCat('maj'); go('reglages', 'settings'); });
+    body.querySelectorAll('[data-notes-ver]').forEach(b => b.onclick = () => { settingsFrom = railTab === 'news' ? 'news' : 'news-espace'; notesTab = /bêta/.test(b.dataset.notesVer) ? 'beta' : 'officielle'; openOptCat('maj'); go('reglages', 'settings'); });
     return;
   }
   const g = newsTab, name = GAMES_UI[g].name;
-  if (!HAS_APP || !window.tel.steamNews) { body.innerHTML = '<div class="empty">Les actualités Steam s’affichent dans l’appli installée.</div>'; return; }
+  if (!HAS_APP) { body.innerHTML = '<div class="empty">Les actualités Steam s’affichent dans l’appli installée.</div>'; return; }
   if (!newsCache[g]) body.innerHTML = `<div class="empty">Chargement des actualités ${escM(name)}…</div>`;
   const r = newsCache[g] || await window.tel.steamNews(g);
   if (newsTab !== g) return;

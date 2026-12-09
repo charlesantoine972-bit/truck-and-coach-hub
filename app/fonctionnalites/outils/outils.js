@@ -61,12 +61,11 @@ function bilanHtml(b){
   return `<div class="panel" style="display:flex;flex-direction:column;gap:14px;margin-bottom:16px" role="region" aria-label="Bilan du profil">
     <div class="between" style="align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Bilan du profil</h2><span class="muted" style="font-size:12px">Lecture seule · rien n'est modifié</span></div>
     <div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px">${ico(b.level)}${verdict}</div>
-    ${b.money != null ? `<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${statBox('Compte en banque', nf(b.money) + ' €')}${statBox('Reste des prêts', nf(b.debt) + ' €')}${statBox('Garages', b.garages)}${statBox('Camions', b.trucks)}${statBox('Remorques', b.trailers)}${statBox('Chauffeurs', b.drivers)}${statBox('Usure max.', Math.round((b.worstWear || 0) * 100) + ' %')}${statBox('Jours en jeu', nf(b.gameDays))}</div>` : ''}
+    ${b.money != null ? `<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${kpi('Compte en banque', nf(b.money) + ' €')}${kpi('Reste des prêts', nf(b.debt) + ' €')}${kpi('Garages', b.garages)}${kpi('Camions', b.trucks)}${kpi('Remorques', b.trailers)}${kpi('Chauffeurs', b.drivers)}${kpi('Usure max.', Math.round((b.worstWear || 0) * 100) + ' %')}${kpi('Jours en jeu', nf(b.gameDays))}</div>` : ''}
     ${loans ? `<details><summary class="soft" style="cursor:pointer;font-weight:600">Détail des prêts (${b.loans.length})</summary><ul class="soft" style="margin:8px 0 0;font-size:13px;line-height:1.8">${loans}</ul></details>` : ''}
     ${b.alerts.length ? `<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">${b.alerts.map(a => `<li style="display:flex;gap:10px;align-items:center;font-size:14px">${ico(a.level, 18)}<span class="grow">${escM(a.text)}</span>${a.page && !(typeof pageMasqueeRealiste === 'function' && pageMasqueeRealiste(a.page)) ? `<button class="btn" style="height:30px;font-size:12px" data-gopage="${a.page}">Ouvrir ${AT_PAGE_NAMES[a.page]}</button>` : ''}</li>`).join('')}</ul>` : ''}
   </div>`;
 }
-const statBox = (l, v) => kpi(l, v);   // ancien nom, voir kpi() dans commun/utilitaires.js
 function renderAtPage(view){
   if (!AT_PAGES.includes(view)) return;
   if (typeof majMenuRealiste === 'function' && majMenuRealiste()) return;   // Mode réaliste du profil choisi : Éditeur de partie masqué
@@ -95,7 +94,7 @@ function renderAtPage(view){
       </div>` + apply + (S.tools ? toolGrid('at-profil', S, 'Réglages du jeu') : '');
   } else if (view === 'at-carriere') {
     // Éditeur de partie : argent, XP et compétences camion, puis villes, concessionnaires, agences et garages
-    html = `<div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${statBox('Argent', nf(S.money) + ' €')}${statBox('XP camion', nf(S.xp))}${statBox('Ville du QG', escM(S.hqCity || '–'))}${statBox('Véhicules', S.vehicles + ' · ' + S.trailers + ' remorque(s)')}</div>
+    html = `<div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${kpi('Argent', nf(S.money) + ' €')}${kpi('XP camion', nf(S.xp))}${kpi('Ville du QG', escM(S.hqCity || '–'))}${kpi('Véhicules', S.vehicles + ' · ' + S.trailers + ' remorque(s)')}</div>
       <div class="panel" style="display:flex;flex-direction:column;gap:14px">
         <div class="row" style="gap:14px;flex-wrap:wrap;align-items:flex-end"><label class="field" style="flex:1;min-width:220px">Argent (€)<input id="eMoney" type="number" min="0" step="1" value="${S.money}"></label>
           <button class="btn" data-add="eMoney" data-v="1000000">+1 M€</button><button class="btn" data-add="eMoney" data-v="10000000">+10 M€</button></div>
@@ -110,7 +109,7 @@ function renderAtPage(view){
       </div>` + apply + (S.tools ? toolGrid('at-carriere', S, 'Carte et garages') : '');
   } else if (view === 'at-coach') {
     if (S.busXp == null) html = '<div class="empty">Cette sauvegarde ne contient pas encore de carrière car. Installe le DLC Coaches et lance une première partie en mode Coach.</div>';
-    else html = `<div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${statBox('XP car', nf(S.busXp))}${statBox('Cars possédés', S.buses)}${statBox('Arrêts découverts', S.busStopsDiscovered + ' / ' + S.busStops)}${statBox('XP totale', nf(S.xp + S.busXp))}</div>`
+    else html = `<div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${kpi('XP car', nf(S.busXp))}${kpi('Cars possédés', S.buses)}${kpi('Arrêts découverts', S.busStopsDiscovered + ' / ' + S.busStops)}${kpi('XP totale', nf(S.xp + S.busXp))}</div>`
       + (S.tools ? vheroHtml('bus', (S.tools.buses || []).find(t => t.current)) + toolGrid('at-coach', S) + fleetTable('bus', S) : '') + msgRow();
   } else if (view === 'at-camion') {
     const T = S.tools; if (!T) { body.innerHTML = '<div class="empty">Lecture des véhicules impossible pour cette sauvegarde.</div>'; return; }

@@ -5,7 +5,6 @@
   .optgamebar .gtag{background:var(--accent);color:var(--on-accent);font-weight:var(--fw-gras);font-size:var(--fs-second);border-radius:6px;padding:3px 8px;flex:none}
   .optgamebar span.t{flex:1;min-width:240px;color:var(--soft)}
   .optgamebar.hidden{display:none}
-  .navbtn.optmode{margin-top:auto;border-top:1px solid var(--line);border-radius:0;padding-top:12px}
 
   /* ---------- Mode Paramètres : la barre devient les dossiers de réglages ---------- */
   .rail-settings{display:none}

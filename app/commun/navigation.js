@@ -75,7 +75,7 @@ function applyCats(){
 const APP = { name: 'Truck & Coach Hub', logo: 'T&C' };
 /* ---------- Barre globale ---------- */
 // Visible sur la page Game et les pages News, Map, Settings, Support ouvertes depuis la barre.
-// Dans les espaces (Hub, Marketplace, Santé de la partie, Éditeur de partie) : menu 0.12.0.7 seul.
+// Dans les espaces (Espace du jeu, Santé de la partie, Éditeur de partie) : menu de l'espace seul.
 function syncRailVisibility(){
   const onSel = !document.getElementById('launcher').classList.contains('hidden');
   document.documentElement.classList.toggle('in-space', !onSel && (typeof railTab === 'undefined' || railTab === 'game'));

@@ -41,7 +41,7 @@ function openGameSettings(){ ouvrirParametres(lastOptCat.game || 'jeu', 'hub'); 
 // Réglages du jeu choisi : chargés côté appli (HUD, seuils, unités), puis l'interface suit
 async function loadGameSettings(g){
   applyGameLabels(g);
-  if (!HAS_APP || !window.tel.setGame) return;
+  if (!HAS_APP) return;
   const st = await window.tel.setGame(g);
   reloadGameUI(st);
 }

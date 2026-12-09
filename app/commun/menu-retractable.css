@@ -10,8 +10,6 @@
   .sideswitch button svg{display:none}
   .sideswitch button.wide{flex-basis:100%}
   .navbtn{position:relative}
-  .navdot{display:none;position:absolute;top:7px;left:24px;width:9px;height:9px;border-radius:50%;background:var(--muted);border:2px solid var(--nav)}
-  .navdot.on{background:var(--ok)}
   .side{transition:width .18s ease}
   [data-motion="reduit"] .side{transition:none}
   [data-nav="mini"] .side{width:72px;padding:18px 10px 12px}
@@ -27,12 +25,8 @@
   [data-nav="mini"] .navsec{display:none}
   [data-nav="mini"] .navbtn{justify-content:center;padding:0;gap:0}
   [data-nav="mini"] .navbtn>span,[data-nav="mini"] .navbtn .soon{display:none}
-  [data-nav="mini"] .navrow .switch{display:none}
-  [data-nav="mini"] .navdot{display:block}
   [data-nav="mini"] .updbanner{display:none}
   [data-nav="mini"] [data-view="reglages"].hasupd::after{content:"";position:absolute;top:7px;left:30px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--nav)}
-  .side-foot{margin-top:auto;font-size:var(--fs-meta);color:var(--muted);padding:10px;line-height:1.5;
-    border:1px dashed var(--line);border-radius:12px}
 /* Bulle du menu réduit (navBulle dans commun/navigation.js) */
 .nav-bulle{position:fixed;z-index:9000;transform:translateY(-50%);padding:6px 10px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm);background:var(--panel);color:var(--text);border:1px solid var(--ctl);font-size:var(--fs-meta);font-weight:var(--fw-demi);white-space:nowrap}
 .nav-bulle[hidden]{display:none}

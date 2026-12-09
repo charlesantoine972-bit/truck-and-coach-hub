@@ -18,8 +18,6 @@
   .navscroll{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
   .navscroll::-webkit-scrollbar{width:6px} .navscroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px} .navscroll::-webkit-scrollbar-track{background:transparent}
   .navscroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px}
-  .navrow{display:flex;align-items:center;gap:6px}
-  .navrow .navbtn{flex:1;min-width:0}
   .switch{position:relative;width:38px;height:22px;flex:none;margin-right:8px}
   .switch input{opacity:0;width:0;height:0;position:absolute}
   .switch span{position:absolute;inset:0;border-radius:999px;background:transparent;border:2px solid var(--ctl);transition:.2s;cursor:pointer}
@@ -30,17 +28,6 @@
   /* Interrupteur allumé (déjà orange) : l'anneau de focus prend la couleur du texte pour rester visible */
   .switch input:checked:focus-visible + span{outline-color:var(--text)}
   .switch input:disabled + span{opacity:.45;cursor:not-allowed}
-  .sideconn{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);color:var(--soft);padding:0 10px 12px}
-  .sideconn .d{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-  .sidefoot{border-top:1px solid var(--line);padding:10px 10px 2px;font-size:var(--fs-meta);color:var(--muted);display:flex;flex-direction:column;gap:4px}
-  .sidefoot b{color:var(--soft)}
-  .hero{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);
-    background:radial-gradient(1200px 500px at 50% -10%, var(--accent-soft) 0%, transparent 60%), linear-gradient(180deg,var(--panel) 0%,var(--bg) 100%);}
-  .hero::before{content:"";position:absolute;inset:0;opacity:.5;pointer-events:none;
-    background:repeating-linear-gradient(115deg, transparent 0 46px, color-mix(in srgb,var(--accent) 6%,transparent) 46px 48px, transparent 48px 120px);}
-  .hero-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:42px 32px 30px;text-align:center}
-  .hero-title{font-size:var(--fs-titre);font-weight:var(--fw-gras);letter-spacing:.01em}
-  .hero-sub{font-size:var(--fs-corps);color:var(--soft);margin-top:-10px}
   .statusrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
   .launch{width:min(520px,100%);height:58px;border:none;border-radius:14px;font-size:var(--fs-corps);font-weight:var(--fw-gras);letter-spacing:.04em;color:var(--on-accent);
     background:var(--accent);box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 22%,transparent)}
