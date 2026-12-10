@@ -10,3 +10,8 @@ publish.workspace = true
 [dependencies]
 serde_json.workspace = true
 base64 = "0.22"
+png = "0.18"
+# Briques libres d'ArtCraft (craft-libs, licence « MIT OR Apache-2.0 », prise sous MIT ; crédits dans
+# THIRD_PARTY_NOTICES.txt) : textures DDS BC3 et archive ZIP du mod. Commit figé.
+craft-dds = { git = "https://github.com/storytold/craft-libs", rev = "dc2aee15d8d4a33f6e3d02248e25026208e4b07c", features = ["parallel"] }
+craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "dc2aee15d8d4a33f6e3d02248e25026208e4b07c" }

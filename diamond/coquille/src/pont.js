@@ -39,6 +39,7 @@
     'mods.analyser': ['mods_analyser', 'game'], 'mods.ouvrir': ['mods_ouvrir', 'quoi'],
     'livree.vehicules': ['livree_vehicules', 'game'], 'livree.generer': ['livree_generer', 'game', 'vehicule'],
     'livree.apercu': ['livree_apercu', 'fichier'], 'livree.modele': ['livree_modele', 'fichier'], 'livree.exporter': ['livree_exporter', 'chemin'],
+    'livree.creerMod': ['livree_creer_mod', 'demande'],
     // Propres à Diamond : options des Paramètres qui marchent sur ce PC (app/fonctionnalites/parametres/locaux/).
     'locaux.preferences': ['locaux_preferences'], 'locaux.setPreferences': ['locaux_preferences_ecrire', 'patch'],
     'locaux.notifier': ['locaux_notifier', 'titre', 'corps'], 'locaux.alerteHud': ['locaux_alerte_hud', 'titre', 'corps', 'duree'],
@@ -83,7 +84,7 @@
       'testDiscordPresence', 'systemAccent', 'updateStatus', 'checkUpdate', 'downloadUpdate', 'installUpdate', 'launchGame',
       'openLink', 'testHud', 'gameContent', 'telemetryCapabilities', 'onSettingsChanged', 'onSystemAccent', 'onHud'],
     mods: ['analyser', 'ouvrir', 'onProgression'],
-    livree: ['vehicules', 'generer', 'apercu', 'modele', 'exporter', 'onProgression'],
+    livree: ['vehicules', 'generer', 'apercu', 'modele', 'exporter', 'creerMod', 'onProgression'],
     tchMap: ['start', 'visible', 'theme', 'jeuStatut', 'preparer', 'annuler', 'onProgression'],
     acces: ['info', 'session', 'ranks', 'saveRank', 'deleteRank', 'keys', 'createKeys', 'revokeKey', 'redeem', 'previewAs', 'reset', 'vtc'],
     map: ['info', 'selectTileset', 'useLegacy', 'history', 'cache', 'clearCache'],

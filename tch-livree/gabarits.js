@@ -10,8 +10,10 @@
 //   {type:'liste', vehicules:[{categorie, id, nom}]}                  (avec --liste)
 //   {type:'debut', vehicules}                                         (nombre de véhicules à traiter)
 //   {type:'vehicule', categorie, id, nom, prevus}                     (début d'un véhicule ; prevus = templates au plus)
-//   {type:'template', id, sorte:'cabine'|'accessoire', nom, fichier, modele3d?}  (relatifs au dossier de sortie, séparateur / ;
-//                                                                     modele3d avec --3d : modèle de la vue 3D, voir enregistrer3d)
+//   {type:'template', id, sorte:'cabine'|'accessoire', nom, fichier, modele3d?, fiches?, acc?}  (relatifs au dossier de sortie, séparateur / ;
+//                                                                     modele3d avec --3d : modèle de la vue 3D, voir enregistrer3d ;
+//                                                                     fiches : unités de la pièce (« l2h2.volvo.fh_2024.cabin »), pour le suitable_for
+//                                                                     d'une livrée ; acc : accessoire à texture propre (« sunshld.dual »), pour son acc_list)
 //   {type:'erreur', id?, message}                                     (avec id : ce véhicule est passé, les autres continuent)
 //   {type:'fin', total, erreurs, code}
 //
@@ -259,8 +261,8 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
   signal({ type: 'vehicule', id, nom: nomVehicule, prevus });
   const relatif = f => path.relative(racine, f).split(path.sep).join('/');
   // Avec --3d : le modèle 3D du template à côté du PNG (même nom, « .tch3d »), annoncé par `modele3d`.
-  const ecrit = (sorte, nom, fichier, groupes) => {
-    const m = { type: 'template', id, sorte, nom, fichier: relatif(fichier) };
+  const ecrit = (sorte, nom, fichier, groupes, unites) => {
+    const m = { type: 'template', id, sorte, nom, fichier: relatif(fichier), ...unites };
     const f3d = fichier.replace(/\.png$/, '.tch3d');
     if (avec3d && f3d !== fichier && enregistrer3d(racine, f3d, groupes())) m.modele3d = relatif(f3d);
     signal(m);
@@ -284,7 +286,8 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]], format);
       // En 3D : toute la pièce principale, et les seules parties peintes des accessoires partagés (à montrer sur demande).
       ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => [...modeles.groupes(gr.modele, gr.variante),
-        ...accPartages.flatMap(a => modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT).map(x => ({ ...x, drapeaux: x.drapeaux | ACCESSOIRE })))]);
+        ...accPartages.flatMap(a => modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT).map(x => ({ ...x, drapeaux: x.drapeaux | ACCESSOIRE })))],
+        { fiches: [...gr.fiches] });
       n++;
     }
   }
@@ -295,7 +298,7 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
     if (faits.has(fichier)) continue;
     faits.add(fichier);
     enregistrer(racine, fichier, taille, [[tris, TRAIT]], formatAcc.get(a.court));
-    ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier, () => modeles.groupes(a.modele, a.variante));
+    ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier, () => modeles.groupes(a.modele, a.variante), { acc: a.court });
     n++;
   }
   return { nom: nomVehicule, n };

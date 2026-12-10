@@ -179,7 +179,8 @@ fn tch3d(p: &Path) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_cas
 /// Dessine les templates d'un véhicule dans `racine` (vidé avant : seul le dernier véhicule est gardé).
 /// `progression` reçoit `{etape: 'debut'|'template', fait, prevus, nom?}`.
 /// Résultat : `{id, nom, categorie, dossier, templates: [{sorte: 'cabine'|'accessoire', nom, fichier, modele3d?}], erreurs: [texte]}`
-/// (`modele3d` : son modèle pour la vue 3D, absent si le modèle est vide ou trop lourd).
+/// (`modele3d` : son modèle pour la vue 3D, absent si le modèle est vide ou trop lourd ; `mod` : le template peut entrer
+/// dans le mod du jeu, voir `scs::dans_un_mod`). Les unités du jeu des pièces sont rangées dans `tch-pieces.json`.
 pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str, langue: &str, delai: Duration,
     progression: &dyn Fn(Value)) -> Result<Value, String> {
     if !vehicule_valide(vehicule) { return Err("Véhicule refusé.".into()); }
@@ -188,7 +189,7 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
     if racine.exists() { std::fs::remove_dir_all(racine).map_err(|_| "Impossible de vider le dossier des templates.".to_string())?; }
     std::fs::create_dir_all(racine).map_err(|_| "Impossible de créer le dossier des templates.".to_string())?;
     let mut info = json!({ "id": vehicule, "nom": vehicule, "categorie": "" });
-    let (mut templates, mut erreurs, mut prevus) = (Vec::new(), Vec::new(), 0u64);
+    let (mut templates, mut erreurs, mut prevus, mut pieces) = (Vec::new(), Vec::new(), 0u64, Vec::new());
     let code = lancer(p, &[dossier_jeu.as_os_str(), racine.as_os_str(), "--vehicule".as_ref(), vehicule.as_ref(), "--langue".as_ref(), langue.as_ref(), "--3d".as_ref()],
         delai, &mut |m| match m["type"].as_str() {
             Some("vehicule") if m["id"] == vehicule => {
@@ -202,6 +203,12 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
                     let mut t = json!({ "sorte": if m["sorte"] == "accessoire" { "accessoire" } else { "cabine" }, "nom": m["nom"], "fichier": f });
                     let m3 = m["modele3d"].as_str().unwrap_or("");
                     if chemin_sur(racine, m3).is_ok_and(|c| tch3d(&c)) { t["modele3d"] = json!(m3); }
+                    // Unités du jeu de la pièce, pour le mod (`scs::creer_mod`) : gardées ici, jamais reprises de l'appli.
+                    if let Some(p) = scs::piece(m, f) {
+                        let cat = info["categorie"].as_str().filter(|c| scs::categorie_valide(c));
+                        t["mod"] = json!(cat.is_some_and(|c| scs::dans_un_mod(c, &p)));
+                        pieces.push(p);
+                    }
                     templates.push(t);
                     progression(json!({ "etape": "template", "fait": templates.len(), "prevus": prevus }));
                 }
@@ -221,6 +228,7 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
         .find_map(|f| { let v: Vec<&str> = f.split('/').collect(); (v.len() >= 3).then(|| format!("{}/{}", v[0], v[1])) })
         .unwrap_or_default();
     info["dossier"] = json!(dossier);
+    if let Some(cat) = info["categorie"].as_str().filter(|c| scs::categorie_valide(c)) { scs::ecrire_index(racine, cat, vehicule, pieces)?; }
     info["templates"] = Value::Array(templates);
     info["erreurs"] = json!(erreurs);
     Ok(info)
@@ -273,18 +281,24 @@ fn copier_pngs(de: &Path, vers: &Path) -> Result<usize, String> {
     Ok(n)
 }
 
-/// Exporte un template (`relatif` = un fichier) ou tout le véhicule (`relatif` = son dossier) dans `destination`,
-/// sans rien écraser. Refusé dans un des dossiers `interdits` (dossiers de mods du jeu) ou dans `racine`.
-/// Résultat : `{chemin, fichiers}` (chemin du fichier ou du dossier créé).
-pub fn exporter(racine: &Path, relatif: &str, destination: &Path, interdits: &[PathBuf]) -> Result<Value, String> {
-    if en_cours() { return Err("Templates en préparation : attends la fin.".into()); }
-    let src = chemin_sur(racine, relatif)?;
+/// Dossier choisi par le joueur, vérifié : existe, hors de `racine` et des dossiers `interdits` (mods du jeu).
+fn destination_sure(racine: &Path, destination: &Path, interdits: &[PathBuf]) -> Result<(), String> {
     let dest = destination.canonicalize().map_err(|_| "Dossier d’export introuvable.".to_string())?;
     if !dest.is_dir() { return Err("Dossier d’export introuvable.".into()); }
     let dedans = |d: &Path| d.canonicalize().is_ok_and(|d| dest.starts_with(d));
     if dedans(racine) || interdits.iter().any(|d| dedans(d)) {
         return Err("Choisis un autre dossier : l’Atelier livrée n’écrit jamais dans le dossier des mods du jeu.".into());
     }
+    Ok(())
+}
+
+/// Exporte un template (`relatif` = un fichier) ou tout le véhicule (`relatif` = son dossier) dans `destination`,
+/// sans rien écraser. Refusé dans un des dossiers `interdits` (dossiers de mods du jeu) ou dans `racine`.
+/// Résultat : `{chemin, fichiers}` (chemin du fichier ou du dossier créé).
+pub fn exporter(racine: &Path, relatif: &str, destination: &Path, interdits: &[PathBuf]) -> Result<Value, String> {
+    if en_cours() { return Err("Templates en préparation : attends la fin.".into()); }
+    let src = chemin_sur(racine, relatif)?;
+    destination_sure(racine, destination, interdits)?;
     let nom = src.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or("Fichier refusé.")?;
     if src.is_dir() {
         let cible = nom_libre(destination, &nom, false)?;
@@ -298,6 +312,9 @@ pub fn exporter(racine: &Path, relatif: &str, destination: &Path, interdits: &[P
         Err("Fichier refusé.".into())
     }
 }
+
+mod scs;
+pub use scs::creer_mod;
 
 #[cfg(test)]
 mod tests;

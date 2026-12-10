@@ -532,6 +532,15 @@
               <label class="livree-case" id="livreeAccCase"><input type="checkbox" id="livreeAccessoires"> Montrer les accessoires peints</label>
               <input type="file" id="livreeFichier" accept="image/png,image/jpeg,image/webp" hidden>
             </div>
+            <div class="livree-mod" id="livreeMod" hidden role="group" aria-labelledby="livreeModTitre">
+              <h3 id="livreeModTitre">Mod pour le jeu</h3>
+              <p class="soft" id="livreeModResume"></p>
+              <label class="field" for="livreeModNom">Nom de ta livrée dans le jeu
+                <input type="text" id="livreeModNom" maxlength="60" autocomplete="off" aria-required="true" aria-describedby="livreeModAide"></label>
+              <p class="soft" id="livreeModAide">Le nom que tu verras chez le concessionnaire, 60 caractères au plus.</p>
+              <button type="button" class="btn primary" id="livreeCreerMod" aria-describedby="livreeModResume" disabled>Créer le mod (.scs)…</button>
+              <p class="soft livree-etat" id="livreeModEtat" role="status"></p>
+            </div>
             <p class="soft livree-etat" id="livree3dEtat" role="status"></p>
             <p class="livree-vide" id="livree3dVide"></p>
           </div>

@@ -79,3 +79,17 @@ pub async fn livree_exporter(app: AppHandle, chemin: Value) -> Value {
     }).await.and_then(|r| r);
     ok_data(r)
 }
+
+/// `livree.creerMod(demande)` : le joueur choisit un dossier, la livrée y est écrite en mod `.scs` (format du jeu),
+/// sans rien écraser et jamais dans le dossier des mods du jeu. `demande` : `{nom, pieces: [{fichier, image}], icone?}`
+/// (voir `tch_livree::creer_mod`). → `{ok, data: {chemin, cabines, accessoires}}`, ou `{ok: true, data: {annule: true}}`.
+#[tauri::command]
+pub async fn livree_creer_mod(app: AppHandle, demande: Value) -> Value {
+    let choix = app.dialog().file().set_title("Choisis le dossier où enregistrer le mod de ta livrée").blocking_pick_folder();
+    let Some(dest) = choix.and_then(|d| d.into_path().ok()) else { return ok_data(Ok(json!({ "annule": true }))) };
+    let r = bloquant(&app, move |n| {
+        let mods: Vec<PathBuf> = tch_atelier::JEUX.iter().map(|j| n.documents.join(j.dossier).join("mod")).collect();
+        tch_livree::creer_mod(&racine(n), &demande, &dest, &mods)
+    }).await.and_then(|r| r);
+    ok_data(r)
+}

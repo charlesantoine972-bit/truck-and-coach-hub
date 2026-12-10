@@ -40,3 +40,9 @@
 .livree-case{display:inline-flex;align-items:center;gap:var(--sp-8);min-height:var(--target);color:var(--soft);font-size:var(--fs-second)}
 .livree-case input{accent-color:var(--accent);width:18px;height:18px;margin:0}
 .livree-case[hidden]{display:none}
+/* Mod pour le jeu : nom de la livrée et création du .scs (champ : composant commun .field) */
+.livree-mod{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-8);padding-top:var(--sp-12);border-top:var(--border) solid var(--line)}
+.livree-mod[hidden]{display:none}
+.livree-mod h3{margin:0;font-size:var(--fs-corps)}
+.livree-mod p{margin:0}
+.livree-mod .field{width:min(100%,360px)}
