@@ -27,7 +27,8 @@ pub struct Accessoire {
     pub emplacement: String,
     /// Type du bloc (`accessory_addon_data`, `accessory_addon_painted_data`…).
     pub genre: String,
-    /// Nom dans la langue du jeu ; à défaut, la clé du jeu sans ses `@@` (`nom_traduit` faux) ;
+    /// Nom dans la langue du jeu, sinon en anglais (textes du jeu) ; à défaut, la clé du jeu sans ses `@@`
+    /// (`nom_traduit` faux) ;
     /// vide pour une pièce technique.
     pub nom: String,
     pub nom_traduit: bool,
@@ -288,11 +289,9 @@ pub fn accessoires(dossier_jeu: &Path, vehicule: &str, langue: &str) -> Result<A
     // noms dans la langue du jeu
     let cles: Vec<String> = trouves.values().filter_map(|a| cle_du_nom(&a.nom).map(str::to_string)).collect();
     let cles: Vec<&str> = cles.iter().map(String::as_str).collect();
-    let textes = locale::traductions(dossier_jeu, langue, &["accessories.sui", "localization.sui"], &cles)
-        .unwrap_or_else(|e| {
-            resultat.illisibles.push(("locale.scs".into(), e));
-            Default::default()
-        });
+    let mut erreurs = Vec::new();
+    let textes = locale::traductions(dossier_jeu, langue, &["accessories.sui", "localization.sui"], &cles, &mut erreurs);
+    resultat.illisibles.extend(erreurs.into_iter().map(|e| ("locale.scs".to_string(), e)));
     for a in trouves.values_mut() {
         if let Some(cle) = cle_du_nom(&a.nom).map(str::to_string) {
             match textes.get(&cle) {

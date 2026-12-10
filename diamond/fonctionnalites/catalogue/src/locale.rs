@@ -53,30 +53,63 @@ pub fn lire_traductions(texte: &str, garder: Option<&[&str]>) -> HashMap<String,
     paires
 }
 
-/// Textes `garder` de `localization.sui` dans `langue` (vide si cette langue manque dans l'archive).
-pub fn traductions_du_jeu(dossier_jeu: &Path, langue: &str, garder: &[&str]) -> Result<HashMap<String, String>, String> {
-    traductions(dossier_jeu, langue, &["localization.sui"], garder)
+/// Langue de repli quand un texte manque dans la langue choisie (décision de Charles, 11 décembre 2026 :
+/// « Oui, en anglais »), avant les noms de secours.
+pub const LANGUE_DE_REPLI: &str = "en_us";
+
+/// Textes `garder` de `localization.sui` dans `langue`, avec repli anglais (voir [`traductions`]).
+pub fn traductions_du_jeu(dossier_jeu: &Path, langue: &str, garder: &[&str], erreurs: &mut Vec<String>) -> HashMap<String, String> {
+    traductions(dossier_jeu, langue, &["localization.sui"], garder, erreurs)
 }
 
-/// Textes `garder` des `fichiers` de `locale/<langue>/` (par exemple `accessories.sui`), dans l'ordre :
-/// le premier fichier qui donne une clé l'emporte. Fichier absent : ignoré.
+fn lire_langue(
+    archive: &mut Archive,
+    langue: &str,
+    fichiers: &[&str],
+    garder: &[&str],
+    textes: &mut HashMap<String, String>,
+    erreurs: &mut Vec<String>,
+) {
+    for f in fichiers {
+        match archive.lire(&format!("locale/{langue}/{f}")) {
+            Ok(Some(o)) => {
+                for (k, v) in lire_traductions(&String::from_utf8_lossy(&o), Some(garder)) {
+                    textes.entry(k).or_insert(v);
+                }
+            }
+            Ok(None) => {}
+            Err(e) => erreurs.push(e),
+        }
+    }
+}
+
+/// Textes `garder` des `fichiers` de `locale/<langue>/` (par exemple `accessories.sui`) ; le premier
+/// fichier qui donne une clé l'emporte. Un texte absent ou illisible dans `langue` est cherché dans
+/// les textes anglais du jeu ([`LANGUE_DE_REPLI`]) ; s'il manque encore, l'appelant prend son nom
+/// de secours. Les erreurs de lecture sont ajoutées à `erreurs` (jamais bloquantes).
 pub fn traductions(
     dossier_jeu: &Path,
     langue: &str,
     fichiers: &[&str],
     garder: &[&str],
-) -> Result<HashMap<String, String>, String> {
-    if !langue_valide(langue) {
-        return Err("langue refusée".into());
-    }
-    let mut archive = Archive::ouvrir(&dossier_jeu.join("locale.scs"))?;
+    erreurs: &mut Vec<String>,
+) -> HashMap<String, String> {
     let mut textes = HashMap::new();
-    for f in fichiers {
-        if let Some(o) = archive.lire(&format!("locale/{langue}/{f}"))? {
-            for (k, v) in lire_traductions(&String::from_utf8_lossy(&o), Some(garder)) {
-                textes.entry(k).or_insert(v);
-            }
-        }
+    if !langue_valide(langue) {
+        erreurs.push("langue refusée".into());
+        return textes;
     }
-    Ok(textes)
+    let mut archive = match Archive::ouvrir(&dossier_jeu.join("locale.scs")) {
+        Ok(a) => a,
+        Err(e) => {
+            erreurs.push(e);
+            return textes;
+        }
+    };
+    lire_langue(&mut archive, langue, fichiers, garder, &mut textes, erreurs);
+    let manquants: Vec<&str> = garder.iter().copied().filter(|k| !textes.contains_key(*k)).collect();
+    if langue != LANGUE_DE_REPLI && !manquants.is_empty() {
+        lire_langue(&mut archive, LANGUE_DE_REPLI, fichiers, &manquants, &mut textes, erreurs);
+    }
+    textes
 }

@@ -348,8 +348,10 @@ fn libelles_lus_dans_la_langue_du_jeu() {
         sui.push_str(&format!("\tkey[]: \"{}\"\n\tval[]: \"[{}]\"\n", c.cle_du_jeu(), c.cle()));
     }
     std::fs::write(d.join("locale.scs"), fabriquer(&[("locale/de_de/localization.sui", sui.as_bytes(), true)], &[])).unwrap();
-    assert_eq!(traductions_du_jeu(&d, "de_de", &["dlc_category_map"]).unwrap()["dlc_category_map"], "[carte]");
-    assert!(traductions_du_jeu(&d, "fr_fr", &["dlc_category_map"]).unwrap().is_empty());
+    let mut erreurs = Vec::new();
+    assert_eq!(traductions_du_jeu(&d, "de_de", &["dlc_category_map"], &mut erreurs)["dlc_category_map"], "[carte]");
+    assert!(traductions_du_jeu(&d, "fr_fr", &["dlc_category_map"], &mut erreurs).is_empty());
+    assert!(erreurs.is_empty());
     let cat = lister_dlc(&d, "de_de").unwrap();
     assert!(cat.libelles_du_jeu && cat.illisibles.is_empty());
     assert_eq!(cat.vers_json()["libelles"]["peintures"], "[peintures]");
@@ -476,4 +478,74 @@ fn vrais_accessoires() {
         assert!(r.accessoires.len() > 100);
         assert!(r.illisibles.is_empty());
     }
+}
+
+#[test]
+fn textes_anglais_du_jeu_avant_les_noms_de_secours() {
+    let d = dossier_temporaire("repli");
+    // fr_fr ne donne que « Carte » ; en_us donne tout ; « Peintures » n'existe dans aucune langue
+    let fr = "\tkey[]: \"dlc_category_map\"\n\tval[]: \"Carte\"\n";
+    let mut en = String::new();
+    for c in crate::contenus::TOUS.iter().filter(|c| **c != Contenu::Peintures) {
+        en.push_str(&format!("\tkey[]: \"{}\"\n\tval[]: \"EN {}\"\n", c.cle_du_jeu(), c.cle()));
+    }
+    std::fs::write(
+        d.join("locale.scs"),
+        fabriquer(&[("locale/fr_fr/localization.sui", fr.as_bytes(), true), ("locale/en_us/localization.sui", en.as_bytes(), true)], &[]),
+    )
+    .unwrap();
+    let cat = lister_dlc(&d, "fr_fr").unwrap();
+    let nom = |c: Contenu| cat.libelles.iter().find(|(x, _)| *x == c).unwrap().1.clone();
+    assert_eq!(nom(Contenu::Carte), "Carte", "la langue choisie passe d'abord");
+    assert_eq!(nom(Contenu::Remorques), "EN remorques", "puis les textes anglais du jeu");
+    assert_eq!(nom(Contenu::Peintures), "Peintures", "puis seulement le nom de secours");
+    assert!(!cat.libelles_du_jeu);
+    // langue absente de l'archive : tout en anglais
+    let cat = lister_dlc(&d, "pt_br").unwrap();
+    assert_eq!(cat.libelles[0].1, "EN vehicules");
+    assert!(cat.illisibles.is_empty());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// Abîme `locale/fr_fr/localization.sui` (taille annoncée fausse) dans une archive qui ne contient
+/// que ce fichier et `locale/en_us/localization.sui`.
+fn abimer_fr(m: &mut Vec<u32>) {
+    let fr = city_hash64(b"locale/fr_fr/localization.sui");
+    let en = city_hash64(b"locale/en_us/localization.sui");
+    let rang = if fr < en { 0 } else { 1 };
+    m[rang * 5 + 2] = 999;
+}
+
+#[test]
+fn texte_illisible_remplace_par_l_anglais_et_signale() {
+    let d = dossier_temporaire("repli_illisible");
+    let fr = "\tkey[]: \"dlc_category_map\"\n\tval[]: \"Carte\"\n";
+    let en = "\tkey[]: \"dlc_category_map\"\n\tval[]: \"Map\"\n";
+    std::fs::write(
+        d.join("locale.scs"),
+        fabriquer_avec(&[("locale/fr_fr/localization.sui", fr.as_bytes(), true), ("locale/en_us/localization.sui", en.as_bytes(), true)], &[], abimer_fr),
+    )
+    .unwrap();
+    let cat = lister_dlc(&d, "fr_fr").unwrap();
+    assert_eq!(cat.libelles.iter().find(|(c, _)| *c == Contenu::Carte).unwrap().1, "Map");
+    assert_eq!(cat.illisibles.len(), 1, "{:?}", cat.illisibles);
+    assert_eq!(cat.illisibles[0].0, "locale.scs");
+    // en_us demandé, clé absente : nom de secours, une seule lecture, aucune erreur
+    let cat = lister_dlc(&d, "en_us").unwrap();
+    assert_eq!(cat.libelles.iter().find(|(c, _)| *c == Contenu::Remorques).unwrap().1, "Remorques");
+    assert!(cat.illisibles.is_empty());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn nom_d_accessoire_en_anglais_si_absent_en_francais() {
+    let d = dossier_temporaire("repli_accessoire");
+    let base = "def/vehicle/truck/volvo.fh16_2012/accessory";
+    std::fs::write(d.join("def.scs"), archive_d_accessoires(base, &[("a.sii", BLOCS)])).unwrap();
+    let en = "\tkey[]: \"r_grill_dutch\"\n\tval[]: \"Dutch roof bar\"\n";
+    std::fs::write(d.join("locale.scs"), fabriquer(&[("locale/en_us/accessories.sui", en.as_bytes(), true)], &[])).unwrap();
+    let r = accessoires(&d, "truck/volvo.fh16_2012", "fr_fr").unwrap();
+    let rampe = r.accessoires.iter().find(|a| a.id == "dlb.fh16_2012.r_grill").unwrap();
+    assert_eq!((rampe.nom.as_str(), rampe.nom_traduit), ("Dutch roof bar", true));
+    let _ = std::fs::remove_dir_all(d);
 }

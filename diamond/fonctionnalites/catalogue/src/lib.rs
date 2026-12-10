@@ -48,9 +48,9 @@ pub struct Dlc {
 pub struct CatalogueDlc {
     pub dlc: Vec<Dlc>,
     pub illisibles: Vec<(String, String)>,
-    /// Nom de chaque genre dans la langue demandée (textes du jeu, sinon noms de secours).
+    /// Nom de chaque genre dans la langue demandée, sinon en anglais (textes du jeu), sinon noms de secours.
     pub libelles: Vec<(Contenu, String)>,
-    /// `false` si les textes du jeu n'ont pas pu être lus (noms de secours en français).
+    /// `false` si un nom de secours a servi (textes du jeu illisibles, même en anglais).
     pub libelles_du_jeu: bool,
 }
 
@@ -193,10 +193,9 @@ pub fn lister_dlc(dossier_jeu: &Path, langue: &str) -> Result<CatalogueDlc, Stri
     }
     resultat.dlc = trouves.into_values().collect();
     let cles: Vec<&str> = contenus::TOUS.iter().map(|c| c.cle_du_jeu()).collect();
-    let textes = locale::traductions_du_jeu(dossier_jeu, langue, &cles).unwrap_or_else(|e| {
-        resultat.illisibles.push(("locale.scs".into(), e));
-        Default::default()
-    });
+    let mut erreurs = Vec::new();
+    let textes = locale::traductions_du_jeu(dossier_jeu, langue, &cles, &mut erreurs);
+    resultat.illisibles.extend(erreurs.into_iter().map(|e| ("locale.scs".to_string(), e)));
     resultat.libelles_du_jeu = contenus::TOUS.iter().all(|c| textes.contains_key(c.cle_du_jeu()));
     resultat.libelles = contenus::TOUS
         .iter()

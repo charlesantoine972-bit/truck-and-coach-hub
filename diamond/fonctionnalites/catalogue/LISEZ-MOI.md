@@ -15,7 +15,7 @@ Bloc 4 de la 1.2. Lit ce que contient le jeu installé, **en lecture seule** : r
 | `sii::lire_blocs(texte)` | blocs `type : nom { … }` d'un fichier de définition du jeu |
 
 - `secret_key` des manifestes : jamais gardée ni renvoyée.
-- Le jeu ne traduit pas le nom des DLC : `nom` est le nom officiel du manifeste. Les genres, eux, sont nommés avec les mots du jeu dans la langue demandée (`libellesDuJeu: false` : noms de secours en français, raison dans `illisibles`). Un dossier d'archive illisible est signalé dans `illisibles` (genre peut-être manquant).
+- Le jeu ne traduit pas le nom des DLC : `nom` est le nom officiel du manifeste. Les genres et les accessoires sont nommés avec les mots du jeu dans la langue demandée, sinon avec les textes anglais du jeu (`en_us`, décision de Charles du 11 décembre), sinon avec les noms de secours (`libellesDuJeu: false`, raison dans `illisibles`). Un dossier d'archive illisible est signalé dans `illisibles` (genre peut-être manquant).
 - Fichiers lus en mémoire jusqu'à 64 Mo ; archive abîmée, version 1 ou autre format : erreur, jamais de plantage.
 - Pas encore branché dans la coquille (lot 4.5, emplacement de la page à décider avec Charles).
 
