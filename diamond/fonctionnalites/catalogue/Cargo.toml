@@ -1,0 +1,12 @@
+[package]
+name = "tch-catalogue"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Catalogue du jeu (Bloc 4 de la 1.2) : lecture seule des archives .scs du jeu installé.
+# Lecteur écrit pour Diamond, aucun code GPL ; rien du jeu n'est copié ni redistribué.
+[dependencies]
+serde_json.workspace = true
+flate2 = "1"

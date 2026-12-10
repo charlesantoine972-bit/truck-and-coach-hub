@@ -21,6 +21,7 @@ members = [
   "fonctionnalites/mods",
   "fonctionnalites/parametres-locaux",
   "fonctionnalites/livree",
+  "fonctionnalites/catalogue",
 ]
 
 [workspace.package]

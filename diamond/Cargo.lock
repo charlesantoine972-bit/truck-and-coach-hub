@@ -4231,6 +4231,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tch-catalogue"
+version = "1.2.0"
+dependencies = [
+ "flate2",
+ "serde_json",
+]
+
+[[package]]
 name = "tch-discord"
 version = "1.2.0"
 dependencies = [
