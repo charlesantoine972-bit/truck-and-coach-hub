@@ -1,23 +1,27 @@
 'use strict';
-// Véhicule entier pour la vue 3D (demande de Charles, 10 décembre : « une 3D comme si c'était un véhicule que le joueur
-// avait acheté en jeu ») : la configuration de série d'un concessionnaire du jeu (def/vehicle/*_dealer) assemblée
-// autour du template : châssis, cabine ou caisse, vitres, intérieur, accessoires de série et roues (pneu, jante,
-// moyeu, écrous). Lecture seule du jeu du joueur ; les groupes sont ceux de la vue 3D (voir enregistrer3d).
+// Véhicule entier pour la vue 3D (demandes de Charles, 10 décembre : « une 3D comme si c'était un véhicule que le joueur
+// avait acheté en jeu », puis « sélection véhicule […] selon le véhicule que tu choisis, tu as plus ou moins d'options »).
+// tch-livree écrit, une fois par véhicule, son catalogue (châssis, cabines ou caisses, intérieurs, accessoires et roues
+// des configurations de série des concessionnaires du jeu, def/vehicle/*_dealer) et le modèle 3D de chaque pièce dans
+// son propre repère, avec ses points d'attache ; l'appli assemble la configuration choisie (voir
+// app/fonctionnalites/livree/config3d.js). Lecture seule du jeu du joueur.
+const fs = require('fs');
+const path = require('path');
 const { lireSii } = require('./sii.js');
-const { poser } = require('./modele.js');
 
-const PEINT = 1, VERRE = 4;
+const VERRE = 4;
 const DOSSIERS = ['truck_dealer', 'bus_dealer', 'trailer_dealer'];
-/** Couleur d'une pièce peinte qui ne porte pas le template montré (autre pièce, accessoire à texture propre). */
-const PEINTURE = [196, 200, 206];
+/** Version du fichier catalogue (« TCH3 », version 3, puis le JSON en UTF-8). */
+const CATALOGUE = 3;
 
 const texte = x => (Array.isArray(x) ? texte(x[0]) : x == null ? '' : String(x));
+const liste = x => (Array.isArray(x) ? x : x == null ? [] : [x]).map(texte);
 const sansBarre = p => texte(p).replace(/^\//, '');
 /** Couleur rangée dans les 24 bits hauts des drapeaux d'un groupe (0 = couleur par défaut de la vue). */
 const avecCouleur = (d, [r, g, b]) => ((d & 0xff) | (Math.max(1, r) << 24 >>> 0) | (g << 16) | (b << 8)) >>> 0;
-const couleurDe = d => d >>> 8;
+const arrondi = x => Math.round(x * 1e4) / 1e4;
 
-/** Configurations de série du jeu, lues une fois : [{data, pieces: {chassis, cabin, body, interior}, addons, roues}]. */
+/** Configurations de série du jeu, lues une fois : [{fichier, data, pieces: {chassis, cabin, body, interior}, addons, roues}]. */
 function lireConcessions(jeu) {
   const configs = [];
   for (const dossier of DOSSIERS) {
@@ -30,7 +34,7 @@ function lireConcessions(jeu) {
         const parNom = new Map(blocs.map(b => [b.nom, b]));
         const tete = blocs.find(b => b.classe === 'vehicle' || b.classe === 'trailer');
         if (!tete) continue;
-        const c = { data: '', pieces: {}, addons: [], roues: [] };
+        const c = { fichier: f.replace(/\.sii$/, ''), data: '', pieces: {}, addons: [], roues: [] };
         for (const nom of [].concat(tete.champs.accessories || [])) {
           const b = parNom.get(texte(nom)), p = b && sansBarre(b.champs.data_path);
           if (!p) continue;
@@ -49,11 +53,14 @@ function lireConcessions(jeu) {
   return configs;
 }
 
-/** Assembleur pour un jeu ouvert ; `modeles` = lecteur de creerLecteurModeles(jeu, true). */
-function creerAssembleur(jeu, modeles) {
+/** Écrivain de catalogues pour un jeu ouvert ; `modeles` = lecteur de creerLecteurModeles(jeu, true) ;
+ *  `enregistrer3d(racine, fichier, groupes)` écrit un modèle .tch3d (voir gabarits.js). */
+function creerCatalogue(jeu, modeles, enregistrer3d) {
   let configs = null;
   const fiches = new Map();
+  /** Premier bloc d'une fiche .sii (chemin sans « / » de tête), ou null. */
   const fiche = p => {
+    p = sansBarre(p);
     if (!fiches.has(p)) {
       let b = null;
       try { b = lireSii(x => jeu.lire(x), p)[0] || null; } catch { /* fiche illisible */ }
@@ -63,83 +70,110 @@ function creerAssembleur(jeu, modeles) {
   };
   const modeleDe = b => texte(b && (b.champs.detail_model || b.champs.model || b.champs.exterior_model));
 
-  /** Groupes du véhicule de série autour d'une pièce principale (`gr` : {modele, variante, fiches, fenetres}, `sorte` :
-   *  cabin | body | chassis). `partages` : modèles des accessoires peints avec le template (gardent la livrée).
-   *  {groupes, repere, montes (modèles des accessoires de série posés)}, ou null si le jeu n'a pas de configuration de série pour ce véhicule. */
-  function assembler(cat, id, gr, sorte, partages) {
+  /** Écrit `<dossier>/3d/vehicule.tch3d` (catalogue) et `<dossier>/3d/m<n>.tch3d` (une pièce chacun).
+   *  `templates` : unité (« l2h2.volvo.fh_2024.cabin ») ou accessoire court (« sunshld.dual ») → PNG relatif ;
+   *  `partages` : unité → accessoires courts peints avec son template. Renvoie le chemin relatif du catalogue, ou null. */
+  return function ecrire({ cat, id, racine, dossier, tr, templates, partages }) {
     if (!configs) configs = lireConcessions(jeu);
-    const data = `def/vehicle/${cat}/${id}/data.sii`;
-    const siennes = configs.filter(c => c.data === data);
-    if (!siennes.length) return null;
-    // La configuration qui monte cette pièce, sinon la première du véhicule avec cette pièce à la place
-    const c = siennes.find(x => x.pieces[sorte] && gr.fiches.has(fiche(x.pieces[sorte]) && fiche(x.pieces[sorte]).nom)) || siennes[0];
-    const pieces = {};
-    for (const s of ['chassis', 'cabin', 'body']) {
-      if (s === sorte) { pieces[s] = { modele: gr.modele, variante: gr.variante, fenetres: gr.fenetres, template: true }; continue; }
-      const b = c.pieces[s] && fiche(c.pieces[s]), m = modeleDe(b);
-      if (/\.pmd$/.test(m)) pieces[s] = { modele: m, variante: texte(b.champs.variant), fenetres: texte(b.champs.windows_model) };
-    }
-    const locs = p => (p ? modeles.locateurs(p.modele, p.variante) : []);
-    const ident = { pos: [0, 0, 0], q: [1, 0, 0, 0] };
-    // Repères : cabine et châssis partagent celui du véhicule ; la caisse d'une remorque est posée sur le point « body » du châssis.
-    const T = { chassis: ident, cabin: ident, body: locs(pieces.chassis).find(l => l.nom === 'body') || ident };
-    const interieur = c.pieces.interior && fiche(c.pieces.interior);
-    const pInt = locs(pieces.cabin).find(l => l.nom === 'interior');
-    if (/\.pmd$/.test(modeleDe(interieur)) && pInt) {
-      pieces.interior = { modele: modeleDe(interieur), variante: texte(interieur.champs.variant) };
-      T.interior = pInt;
-    }
-    // Point d'attache dans le repère du véhicule : celui de la pièce, déplacé par le repère de la pièce
-    const monde = (l, t) => t === ident ? l : composer(t, l);
-    const groupes = [];
-    const ajouter = (gs, t, garderPeint, miroir = false) => {
-      for (const g of gs) {
-        let d = g.drapeaux;
-        if ((d & PEINT) && !garderPeint) { d = (d & ~PEINT) >>> 0; if (!couleurDe(d)) d = avecCouleur(d, PEINTURE); }
-        groupes.push({ ...(t === ident && !miroir ? g : poser(g, t, miroir)), drapeaux: d });
+    const base = `def/vehicle/${cat}/${id}`;
+    const rel = path.relative(racine, dossier).split(path.sep).join('/');
+    const fichiersModeles = [], indexModeles = new Map();
+    /** Index d'un modèle (écrit une seule fois), -1 s'il est vide ou illisible. `verre` : seulement ses vitres.
+     *  Un modèle sans pièce visible mais avec des points d'attache (châssis d'un car : roues) garde ses points, sans fichier (f: null). */
+    const modele = (pmd, variante = '', verre = false) => {
+      pmd = sansBarre(pmd);
+      if (!/\.pmd$/.test(pmd)) return -1;
+      const cle = `${pmd}|${variante}|${verre}`;
+      if (!indexModeles.has(cle)) {
+        let groupes = modeles.groupes(pmd, variante);
+        if (verre) groupes = groupes.filter(g => g.drapeaux & VERRE);
+        const f = `${rel}/3d/m${fichiersModeles.length}.tch3d`;
+        const l = modeles.locateurs(pmd, variante).map(x => [x.nom, ...x.pos.map(arrondi), ...x.q.map(arrondi)]);
+        const ecrit = groupes.length && enregistrer3d(racine, path.join(racine, f), groupes);
+        if (ecrit || (!verre && l.length)) {
+          indexModeles.set(cle, fichiersModeles.length);
+          fichiersModeles.push({ f: ecrit ? f : null, l });
+        } else indexModeles.set(cle, -1);
       }
+      return indexModeles.get(cle);
     };
-    for (const s of ['chassis', 'cabin', 'body', 'interior']) {
-      const p = pieces[s];
-      if (!p) continue;
-      ajouter(modeles.groupes(p.modele, p.variante), T[s], !!p.template);
-      if (/\.pmd$/.test(p.fenetres || '')) ajouter(modeles.groupes(p.fenetres, '').filter(x => x.drapeaux & VERRE), T[s], false);
-    }
-    // Accessoires de série : posés sur le point d'attache de leur type (cabine, châssis, caisse ou intérieur)
-    const montes = new Set();
-    for (const a of c.addons) {
-      const type = a.match(/\/accessory\/([^/]+)\//)[1], b = fiche(a), m = modeleDe(b);
-      if (!/\.pmd$/.test(m)) continue;
-      let ls = [];
-      for (const s of ['cabin', 'chassis', 'body', 'interior']) {
-        if (!pieces[s]) continue;
-        ls = locs(pieces[s]).filter(l => l.nom === type).map(l => monde(l, T[s]));
-        if (ls.length) break;
+    /** Unités d'une sorte de pièce principale, avec le fichier qui les décrit. */
+    const unites = sorte => {
+      const r = [];
+      for (const f of jeu.lister(`${base}/${sorte}`).files) {
+        if (!f.endsWith('.sii')) continue;
+        const p = `${base}/${sorte}/${f}`;
+        let blocs = [];
+        try { blocs = lireSii(x => jeu.lire(x), p); } catch { /* fiche illisible */ }
+        for (const b of blocs) if (b.classe.startsWith('accessory_')) { if (!fiches.has(p)) fiches.set(p, b); r.push({ p, b }); }
       }
-      const gs = modeles.groupes(m, texte(b.champs.variant)), garder = partages.has(m.replace(/^\//, ''));
-      if (ls.length) montes.add(m.replace(/^\//, ''));
-      for (const l of ls) ajouter(gs, l, garder, l.pos[0] * ls[0].pos[0] < 0);
+      return r;
+    };
+    const parFichier = new Map();
+    const piece = (sorte, { p, b }) => {
+      // detail : nom court du modèle (et sa variante), pour distinguer deux pièces du même nom (ex. châssis porte-conteneurs)
+      const v = texte(b.champs.variant), detail = path.posix.basename(modeleDe(b)).replace(/\.pmd$/i, '') + (v && v.toLowerCase() !== 'default' ? `, ${v}` : '');
+      const e = { id: b.nom, nom: tr(b.champs.name || b.nom), detail, m: modele(modeleDe(b), v), pour: liste(b.champs.suitable_for),
+        defauts: liste(b.champs.defaults).map(sansBarre), template: templates.get(b.nom) || null, partages: partages.get(b.nom) || [] };
+      if (sorte === 'cabin') e.fen = modele(texte(b.champs.windows_model), '', true);
+      parFichier.set(p, e.id);
+      return e;
+    };
+    const chassis = unites('chassis').map(u => piece('chassis', u)).filter(e => e.m >= 0);
+    const sorteHaut = jeu.lister(`${base}/cabin`).files.length ? 'cabin' : jeu.lister(`${base}/body`).files.length ? 'body' : null;
+    const hauts = sorteHaut ? unites(sorteHaut).map(u => piece(sorteHaut, u)).filter(e => e.m >= 0) : [];
+    if (!chassis.length && !hauts.length) {
+      // Pas de catalogue : un ancien, d'une préparation précédente, ne doit pas être relu
+      fs.rmSync(path.resolve(racine, `${rel}/3d/vehicule.tch3d`), { force: true });
+      return null;
     }
-    // Roues : pour chaque point « wheel_<essieu>_<n> » du châssis, le pneu, la jante, le moyeu et les écrous de série
-    // de ce type d'essieu (f, r, a, b…) dont le décalage est le plus grand sans dépasser n (remorques : 0, 2, 4…).
-    const roues = c.roues.map(r => {
-      const m = r.p.match(/(?:^|\/)([a-z])_(tire|disc|hub|nuts|rim|cover|wheel)\/[^/]+$/);
-      return m && { essieu: m[1], sorte: m[2], offset: r.offset, modele: modeleDe(fiche(r.p)) };
-    }).filter(r => r && /\.pmd$/.test(r.modele));
-    for (const l of locs(pieces.chassis)) {
-      const m = l.nom.match(/^wheel_([a-z])_(\d+)/);
-      if (!m) continue;
-      const n = +m[2], parSorte = new Map();
-      for (const r of roues) if (r.essieu === m[1] && r.offset <= n && (!parSorte.has(r.sorte) || parSorte.get(r.sorte).offset < r.offset)) parSorte.set(r.sorte, r);
-      // Les modèles de roue ont leur face extérieure (jante, moyeu) vers -x (vérifié sur le FH6) : retournés quand
-      // elle regarderait vers l'intérieur du véhicule
-      const versX = tourner(l.q, [-1, 0, 0])[0], miroir = Math.sign(versX) !== Math.sign(l.pos[0]) && l.pos[0] !== 0;
-      for (const r of parSorte.values()) ajouter(modeles.groupes(r.modele, ''), l, false, miroir);
+
+    const interieurs = new Map(), accessoires = new Map();
+    const interieur = p => {
+      p = sansBarre(p);
+      if (!interieurs.has(p)) { const b = fiche(p); interieurs.set(p, b ? { id: p, nom: tr(b.champs.name || b.nom), m: modele(modeleDe(b), texte(b.champs.variant)) } : null); }
+      return interieurs.get(p) && interieurs.get(p).m >= 0 ? p : null;
+    };
+    /** Accessoire posé (« type.nom », comme les templates), à partir du fichier qui le décrit. */
+    const accessoire = p => {
+      const t = sansBarre(p).match(/\/accessory\/([^/]+)\//), b = t && fiche(p);
+      if (!b) return null;
+      const court = `${t[1]}.${b.nom.split('.')[0]}`;
+      if (!accessoires.has(court)) {
+        const m = modele(modeleDe(b), texte(b.champs.variant));
+        accessoires.set(court, m < 0 ? null : { id: court, type: t[1], nom: tr(b.champs.name || court), m, pour: liste(b.champs.suitable_for), template: templates.get(court) || null });
+      }
+      return accessoires.get(court) ? court : null;
+    };
+    const unique = l => [...new Set(l.filter(Boolean))];
+    const roue = r => {
+      const t = r.p.match(/(?:^|\/)([a-z])_(tire|disc|hub|nuts|rim|cover|wheel)\/[^/]+$/), m = t ? modele(modeleDe(fiche(r.p))) : -1;
+      return m < 0 ? null : { essieu: t[1], sorte: t[2], offset: r.offset, m };
+    };
+    // Défauts des pièces principales : intérieur et accessoires de la fiche (servent quand aucune configuration de série ne convient)
+    for (const e of [...chassis, ...hauts]) {
+      e.interieur = e.defauts.map(p => (/\/interior\//.test(p) ? interieur(p) : null)).find(Boolean) || null;
+      e.acc = unique(e.defauts.map(p => (/\/accessory\//.test(p) ? accessoire(p) : null)));
+      delete e.defauts;
     }
-    // repere : où la pièce du template est posée (null si elle est déjà dans le repère du véhicule)
-    return { groupes, repere: T[sorte] === ident ? null : T[sorte], montes };
-  }
-  return assembler;
+    const series = configs.filter(c => c.data === `${base}/data.sii`).map(c => ({
+      nom: c.fichier,
+      chassis: c.pieces.chassis ? parFichier.get(c.pieces.chassis) || null : null,
+      haut: sorteHaut && c.pieces[sorteHaut] ? parFichier.get(c.pieces[sorteHaut]) || null : null,
+      interieur: c.pieces.interior ? interieur(c.pieces.interior) : null,
+      acc: unique(c.addons.map(accessoire)),
+      roues: c.roues.map(roue).filter(Boolean),
+    }));
+    const cat3d = { version: 1, sorteHaut, modeles: fichiersModeles, chassis, hauts, interieurs: [...interieurs.values()].filter(e => e && e.m >= 0),
+      accessoires: [...accessoires.values()].filter(Boolean), series };
+    const json = Buffer.from(JSON.stringify(cat3d), 'utf8'), b = Buffer.alloc(8);
+    b.write('TCH3', 0, 'latin1'); b.writeUInt32LE(CATALOGUE, 4);
+    const f = `${rel}/3d/vehicule.tch3d`, cible = path.resolve(racine, f);
+    if (!cible.startsWith(path.resolve(racine) + path.sep)) throw new Error(`chemin refusé : ${f}`);
+    fs.mkdirSync(path.dirname(cible), { recursive: true });
+    fs.writeFileSync(cible, Buffer.concat([b, json]));
+    return f;
+  };
 }
 
 /** Rotation d'un vecteur par un quaternion (w, x, y, z). */
@@ -159,4 +193,4 @@ function composer(t, l) {
   };
 }
 
-module.exports = { creerAssembleur, lireConcessions, composer, tourner, avecCouleur };
+module.exports = { creerCatalogue, lireConcessions, composer, tourner, avecCouleur };

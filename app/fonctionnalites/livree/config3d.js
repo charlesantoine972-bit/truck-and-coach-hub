@@ -1,0 +1,126 @@
+/* Atelier livrée : véhicule entier de la vue 3D, assemblé ici selon la configuration choisie (châssis, cabine ou caisse)
+   à partir du catalogue écrit par tch-livree (voir tch-livree/ensemble.js) : fichier « TCH3 » version 3 suivi du JSON
+   {sorteHaut, modeles: [{f, l: [[nom, x, y, z, qw, qx, qy, qz]…]}], chassis, hauts, interieurs, accessoires, series}.
+   Chaque modèle est une pièce dans son propre repère ; les pièces sont posées sur les points d'attache, comme dans le jeu. */
+
+const LIV3D_PEINTURE = [196, 200, 206];   // pièce peinte qui ne porte pas le template montré
+
+/* Catalogue lu dans un fichier « TCH3 » version 3 ; lève une erreur sinon */
+function livreeLireCatalogue(buf){
+  const dv = new DataView(buf);
+  if (buf.byteLength < 9 || String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'TCH3' || dv.getUint32(4, true) !== 3) throw new Error('format');
+  const c = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8)));
+  if (!Array.isArray(c.modeles) || !Array.isArray(c.chassis) || !Array.isArray(c.hauts) || !Array.isArray(c.series)) throw new Error('format');
+  return c;
+}
+
+const livTrouver = (l, id) => l.find(x => x.id === id) || null;
+/* Cabines (ou caisses) qui vont sur un châssis : celles prévues pour lui ; sans restriction dans le jeu, celles que les
+   concessionnaires montent sur ce châssis (ex. car de 13,7 m sur son châssis 6x2*4), ou toutes si aucun ne les monte */
+function livreeHautsPour(cat, chassisId){
+  return cat.hauts.filter(h => {
+    if (!chassisId) return true;
+    if (h.pour.some(u => cat.chassis.some(c => c.id === u))) return h.pour.includes(chassisId);
+    const series = cat.series.filter(s => s.haut === h.id && s.chassis);
+    return !series.length || series.some(s => s.chassis === chassisId);
+  });
+}
+/* Configuration de départ : la première configuration de série du concessionnaire, sinon la première pièce de chaque sorte */
+function livreeConfigDepart(cat){
+  const s = cat.series.find(x => (!x.chassis || livTrouver(cat.chassis, x.chassis)) && (!x.haut || livTrouver(cat.hauts, x.haut)));
+  if (s) return { chassis: s.chassis, haut: s.haut };
+  const chassis = cat.chassis[0] ? cat.chassis[0].id : null, h = livreeHautsPour(cat, chassis)[0];
+  return { chassis, haut: h ? h.id : null };
+}
+/* Intérieur, accessoires et roues pour une configuration : ceux de la configuration de série la plus proche
+   (même châssis et même cabine, sinon même cabine, sinon même châssis), complétés par les défauts de la cabine ;
+   un accessoire réservé à d'autres pièces du véhicule est écarté, un seul accessoire par type. */
+function livreeEquipement(cat, choix){
+  const s = cat.series.find(x => x.chassis === choix.chassis && x.haut === choix.haut) || cat.series.find(x => x.haut === choix.haut)
+    || cat.series.find(x => x.chassis === choix.chassis) || cat.series[0] || { interieur: null, acc: [], roues: [] };
+  const haut = livTrouver(cat.hauts, choix.haut), chassis = livTrouver(cat.chassis, choix.chassis);
+  const unites = new Set([...cat.chassis, ...cat.hauts].map(x => x.id));
+  const convient = a => !a.pour.some(u => unites.has(u)) || a.pour.includes(choix.chassis) || a.pour.includes(choix.haut);
+  const parType = new Map();
+  for (const id of [...s.acc, ...(chassis ? chassis.acc : []), ...(haut ? haut.acc : [])]) {
+    const a = livTrouver(cat.accessoires, id);
+    if (a && convient(a)) parType.set(a.type, a);   // les défauts de la cabine passent en dernier : ils l'emportent
+  }
+  const interieur = (s.haut === choix.haut && s.interieur) || (haut && haut.interieur) || s.interieur;
+  return { interieur: livTrouver(cat.interieurs, interieur), acc: [...parType.values()], roues: s.roues };
+}
+
+/* Petits calculs de repère (quaternions w, x, y, z) */
+function liv3dTourner([w, x, y, z], [a, b, c]){
+  const n = Math.hypot(w, x, y, z) || 1;
+  [w, x, y, z] = [w / n, x / n, y / n, z / n];
+  const tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a);
+  return [a + w * tx + (y * tz - z * ty), b + w * ty + (z * tx - x * tz), c + w * tz + (x * ty - y * tx)];
+}
+function liv3dComposer(t, l){
+  const [w1, x1, y1, z1] = t.q, [w2, x2, y2, z2] = l.q, p = liv3dTourner(t.q, l.pos);
+  return { nom: l.nom, pos: [p[0] + t.pos[0], p[1] + t.pos[1], p[2] + t.pos[2]],
+    q: [w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2, w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2] };
+}
+/* Groupe posé sur un repère (x retourné d'abord si `miroir`) : nouvelles positions et normales */
+function liv3dPoser(g, t, miroir){
+  const pos = new Float32Array(g.pos.length), nor = new Float32Array(g.nor.length), s = miroir ? -1 : 1;
+  for (let j = 0; j < g.pos.length; j += 3) {
+    const p = liv3dTourner(t.q, [s * g.pos[j], g.pos[j + 1], g.pos[j + 2]]), q = liv3dTourner(t.q, [s * g.nor[j], g.nor[j + 1], g.nor[j + 2]]);
+    for (let c = 0; c < 3; c++) { pos[j + c] = p[c] + t.pos[c]; nor[j + c] = q[c]; }
+  }
+  return { ...g, pos, nor };
+}
+
+/* Véhicule assemblé pour la vue 3D : {groupes, centre, rayon}. `charger(i)` donne le modèle n° i (livreeLireTch3d) ;
+   `porteur` = {sorte: 'chassis'|'haut'|'acc', id} : la pièce qui reçoit le template (et la livrée importée). */
+async function livreeAssembler(cat, choix, charger, porteur){
+  const ident = { pos: [0, 0, 0], q: [1, 0, 0, 0] };
+  const locs = i => (i >= 0 && cat.modeles[i] ? cat.modeles[i].l.map(([nom, x, y, z, qw, qx, qy, qz]) => ({ nom, pos: [x, y, z], q: [qw, qx, qy, qz] })) : []);
+  const chassis = livTrouver(cat.chassis, choix.chassis), haut = livTrouver(cat.hauts, choix.haut), eq = livreeEquipement(cat, choix);
+  // Repères : châssis et cabine partagent celui du véhicule ; la caisse d'une remorque est posée sur le point « body » du châssis ;
+  // l'intérieur sur le point « interior » de la cabine.
+  const T = { chassis: ident, haut: ident, interieur: null };
+  if (cat.sorteHaut === 'body' && chassis) T.haut = locs(chassis.m).find(l => l.nom === 'body') || ident;
+  if (haut && eq.interieur) { const l = locs(haut.m).find(x => x.nom === 'interior'); if (l) T.interieur = liv3dComposer(T.haut, l); }
+  const partages = porteur && porteur.sorte === 'haut' && haut && haut.id === porteur.id ? new Set(haut.partages) : new Set();
+  const groupes = [];
+  // `facultatif` : accessoire ou roue, dont l'échec de lecture n'empêche pas de montrer le reste du véhicule
+  const ajouter = async (i, t, garder, miroir = false, facultatif = false) => {
+    if (i < 0 || !cat.modeles[i].f) return;   // pièce sans rien de visible (points d'attache seuls)
+    let m;
+    try { m = await charger(i); } catch (e) { if (facultatif) return; throw e; }
+    for (const g of m.groupes) {
+      let d = g.drapeaux;
+      if ((d & LIV3D_PEINT) && !garder) { d = (d & ~LIV3D_PEINT) >>> 0; if (!(d >>> 8)) d = ((d & 0xff) | (LIV3D_PEINTURE[0] << 24 >>> 0) | (LIV3D_PEINTURE[1] << 16) | (LIV3D_PEINTURE[2] << 8)) >>> 0; }
+      groupes.push({ ...(t === ident && !miroir ? g : liv3dPoser(g, t, miroir)), drapeaux: d });
+    }
+  };
+  const porte = (sorte, id) => !!porteur && porteur.sorte === sorte && porteur.id === id;
+  if (chassis) await ajouter(chassis.m, T.chassis, porte('chassis', chassis.id));
+  if (haut) { await ajouter(haut.m, T.haut, porte('haut', haut.id)); if (haut.fen >= 0) await ajouter(haut.fen, T.haut, false); }
+  if (T.interieur) await ajouter(eq.interieur.m, T.interieur, false);
+  // Accessoires : sur le point d'attache de leur type (cabine, châssis, intérieur) ; le modèle est fait pour le premier
+  // point, retourné sur un point du côté opposé ; sans point d'attache, pas montré
+  const sources = [[haut, T.haut], [chassis, T.chassis], [T.interieur && eq.interieur, T.interieur]].filter(([p]) => p);
+  for (const a of eq.acc) {
+    let ls = [];
+    for (const [p, t] of sources) { ls = locs(p.m).filter(l => l.nom === a.type).map(l => liv3dComposer(t, l)); if (ls.length) break; }
+    for (const l of ls) await ajouter(a.m, l, porte('acc', a.id) || partages.has(a.id), l.pos[0] * ls[0].pos[0] < 0, !porte('acc', a.id));
+  }
+  // Roues : sur chaque point « wheel_<essieu>_<n> » du châssis, pneu, jante, moyeu et écrous de ce type d'essieu dont le
+  // décalage est le plus grand sans dépasser n ; la face extérieure des modèles de roue regarde vers -x
+  if (chassis) for (const l of locs(chassis.m)) {
+    const m = l.nom.match(/^wheel_([a-z])_(\d+)/);
+    if (!m) continue;
+    const n = +m[2], parSorte = new Map();
+    for (const r of eq.roues) if (r.essieu === m[1] && r.offset <= n && (!parSorte.has(r.sorte) || parSorte.get(r.sorte).offset < r.offset)) parSorte.set(r.sorte, r);
+    const versX = liv3dTourner(l.q, [-1, 0, 0])[0], miroir = Math.sign(versX) !== Math.sign(l.pos[0]) && l.pos[0] !== 0;
+    for (const r of parSorte.values()) await ajouter(r.m, l, false, miroir, true);
+  }
+  if (!groupes.length) throw new Error('vide');
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const g of groupes) for (let j = 0; j < g.pos.length; j++) { const c = j % 3; if (g.pos[j] < min[c]) min[c] = g.pos[j]; if (g.pos[j] > max[c]) max[c] = g.pos[j]; }
+  return { groupes, centre: [0, 1, 2].map(c => (min[c] + max[c]) / 2),
+    rayon: Math.max(0.1, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2) };
+}

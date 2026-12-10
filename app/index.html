@@ -507,7 +507,14 @@
           <div class="livree-etape"><h2>2. Véhicule</h2>
             <label class="field" for="livreeVehicule">Camion, car ou remorque<select id="livreeVehicule"></select></label>
             <button type="button" class="btn primary" id="livreeGenerer">Préparer les templates</button>
-            <div class="progress" id="livreeProgres" role="progressbar" aria-label="Préparation des templates" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" hidden><div></div></div></div>
+            <div class="progress" id="livreeProgres" role="progressbar" aria-label="Préparation des templates" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" hidden><div></div></div>
+            <button type="button" class="btn livree-config-btn" id="livreeConfigBtn" aria-expanded="false" aria-controls="livreeConfig" hidden><span id="livreeConfigResume"></span><span aria-hidden="true" id="livreeConfigFleche">▾</span></button>
+            <p class="livree-legende" id="livreeConfigSerie" hidden></p>
+            <div class="livree-config" id="livreeConfig" hidden>
+              <label class="field" for="livreeChassis" id="livreeChassisChamp">Châssis<select id="livreeChassis"></select></label>
+              <label class="field" for="livreeHaut" id="livreeHautChamp"><span id="livreeHautNom">Cabine</span><select id="livreeHaut"></select></label>
+              <p class="livree-legende">Les accessoires, l’intérieur et les roues sont ceux de série du concessionnaire du jeu, adaptés à ce choix.</p>
+            </div></div>
           <div class="livree-etape"><h2>3. Cabine ou accessoire</h2>
             <label class="field" for="livreeTemplate">Template à voir et à exporter<select id="livreeTemplate"></select></label>
             <div class="livree-actions"><button type="button" class="btn" id="livreeExporter">Exporter ce template (PNG)</button><button type="button" class="btn" id="livreeExporterTout">Exporter tout le véhicule</button></div></div>
@@ -1142,6 +1149,7 @@
 <script src="fonctionnalites/modes/economie.js"></script>
 <script src="fonctionnalites/modes/page.js"></script>
 <script src="fonctionnalites/livree/vue3d.js"></script>
+<script src="fonctionnalites/livree/config3d.js"></script>
 <script src="fonctionnalites/livree/livree.js"></script>
 <script src="fonctionnalites/modes/suivi.js"></script>
 <script src="fonctionnalites/carte/carte.js"></script>

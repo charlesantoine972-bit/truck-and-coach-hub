@@ -99,7 +99,7 @@ test('véhicule de série : configuration du concessionnaire lue (pièces, acces
     lister: p => ({ 'def/vehicle/truck_dealer': { dirs: ['marque'], files: [] }, 'def/vehicle/truck_dealer/marque': { dirs: [], files: ['a.sii'] } }[p] || { dirs: [], files: [] }),
     lire: p => (p === 'def/vehicle/truck_dealer/marque/a.sii' ? Buffer.from(sii) : null),
   };
-  assert.deepStrictEqual(lireConcessions(jeu), [{
+  assert.deepStrictEqual(lireConcessions(jeu), [{ fichier: 'a',
     data: 'def/vehicle/truck/marque.modele/data.sii',
     pieces: { chassis: 'def/vehicle/truck/marque.modele/chassis/4x2.sii', cabin: 'def/vehicle/truck/marque.modele/cabin/haute.sii' },
     addons: ['def/vehicle/truck/marque.modele/accessory/s_mirror/peint.sii'],
@@ -114,6 +114,35 @@ test('véhicule de série : point d\'attache d\'une pièce posée (caisse sur ch
   assert.deepStrictEqual([l.nom, arrondi(l.pos), arrondi(l.q)], ['x', [-1, 3, -2], [0, 0, 1, 0]]);
   const d = avecCouleur(1 | 4, [34, 35, 38]);
   assert.deepStrictEqual([d & 0xff, d >>> 24, (d >>> 16) & 255, (d >>> 8) & 255], [5, 34, 35, 38]);
+});
+
+test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livrée sur la pièce choisie, roues des deux côtés)', async () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
+  vm.runInNewContext(['vue3d.js', 'config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n')
+    + '\nthis.api = { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler };', ctx);
+  const { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler } = ctx.api;
+  const cat = {
+    sorteHaut: 'cabin',
+    modeles: [{ f: 'c.tch3d', l: [['wheel_f_0', -1, 0.5, 0, 1, 0, 0, 0], ['wheel_f_1', 1, 0.5, 0, 1, 0, 0, 0], ['sideskirt', 0, 0.5, 0, 1, 0, 0, 0]] },
+      { f: 'h.tch3d', l: [] }, { f: 'r.tch3d', l: [] }, { f: 'a.tch3d', l: [] }],
+    chassis: [{ id: 'A', nom: '4x2', m: 0, pour: [], acc: [] }, { id: 'B', nom: '8x4', m: 0, pour: [], acc: [] }],
+    hauts: [{ id: 'H1', nom: 'Basse', m: 1, fen: -1, pour: ['A'], acc: [], partages: ['sideskirt.peint'] }, { id: 'H2', nom: 'Haute', m: 1, fen: -1, pour: ['B'], acc: [], partages: [] }],
+    interieurs: [], accessoires: [{ id: 'sideskirt.peint', type: 'sideskirt', nom: 'Jupe', m: 3, pour: [] }],
+    series: [{ nom: 's', chassis: 'A', haut: 'H1', interieur: null, acc: ['sideskirt.peint'], roues: [{ essieu: 'f', sorte: 'tire', offset: 0, m: 2 }] }],
+  };
+  assert.deepStrictEqual([...livreeHautsPour(cat, 'A')].map(h => h.id), ['H1']);
+  assert.deepStrictEqual({ ...livreeConfigDepart(cat) }, { chassis: 'A', haut: 'H1' });
+  assert.deepStrictEqual([...livreeEquipement(cat, { chassis: 'A', haut: 'H1' }).acc].map(a => a.id), ['sideskirt.peint']);
+  const groupe = () => ({ drapeaux: 1, pos: Float32Array.from([0.2, 0, 0, 0.3, 0, 0, 0.2, 1, 0]), nor: new Float32Array(9), uv: new Float32Array(6), idx: Uint16Array.from([0, 1, 2]) });
+  const v = await livreeAssembler(cat, { chassis: 'A', haut: 'H1' }, async () => ({ groupes: [groupe()] }), { sorte: 'haut', id: 'H1' });
+  const peints = [...v.groupes].map(g => g.drapeaux & 1);
+  // châssis (repeint en gris), cabine (livrée), jupe partagée (livrée), deux roues
+  assert.deepStrictEqual(peints, [0, 1, 1, 0, 0]);
+  assert.ok(v.groupes[0].drapeaux >>> 8, 'pièce peinte sans livrée : couleur « peinture »');
+  // Roues : face extérieure vers -x, donc retournée à droite (x = 1) et pas à gauche (x = -1)
+  assert.deepStrictEqual([v.groupes[3].pos[0], v.groupes[4].pos[0]].map(x => Math.round(x * 10) / 10), [-0.8, 0.8]);
 });
 
 test('pmg : autre version refusée', () => {

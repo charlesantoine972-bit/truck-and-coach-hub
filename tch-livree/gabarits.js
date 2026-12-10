@@ -24,7 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const { openArchive } = require('../tch-map/lecteur/archive.js');
 const { lirePmd, lirePmg, trianglesUv, maillage, poser } = require('./modele.js');
-const { creerAssembleur, avecCouleur, composer } = require('./ensemble.js');
+const { creerCatalogue, avecCouleur } = require('./ensemble.js');
 const { lireSii } = require('./sii.js');
 const { png } = require('./png.js');
 const { toile, remplir, tracer } = require('./dessin.js');
@@ -167,8 +167,8 @@ function creerLecteurModeles(jeu, avec3d = false) {
   const modelesUv = (pmd, variante) => lire(pmd, variante).tris;
   modelesUv.groupes = (pmd, variante) => lire(pmd, variante).groupes;
   modelesUv.locateurs = (pmd, variante) => lire(pmd, variante).locateurs;
-  // Véhicule entier de série autour d'une pièce (voir ensemble.js)
-  if (avec3d) modelesUv.assembler = creerAssembleur(jeu, modelesUv);
+  // Catalogue du véhicule entier pour la vue 3D (voir ensemble.js)
+  if (avec3d) modelesUv.catalogue = creerCatalogue(jeu, modelesUv, enregistrer3d);
   return modelesUv;
 }
 
@@ -283,7 +283,7 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
   }
 
   let n = 0;
-  const faits = new Set();
+  const faits = new Set(), templates = new Map(), partagesDe = new Map();
   const parSorte = PRINCIPAUX.map(sorte => [sorte, groupesDe(jeu, tr, base, sorte)]);
   const prevus = parSorte.reduce((t, [, g]) => t + g.size, 0) + accessoires.filter(x => x.propre).length;
   signal({ type: 'vehicule', id, nom: nomVehicule, prevus });
@@ -299,14 +299,13 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
   // ceux de la pièce d'abord, sinon ceux des pièces principales d'une autre sorte (châssis d'un camion, caisse d'une remorque),
   // qui sont dans le même repère ; jamais ceux d'une autre cabine. Le modèle est fait pour le premier point ; sur un point
   // du côté opposé (x de signe contraire), il est retourné. Sans point d'attache, l'accessoire n'est pas montré
-  // (plutôt que posé au mauvais endroit). `repere` : où la pièce est posée dans le véhicule entier (caisse d'une remorque),
-  // appliqué aux seuls points de la pièce elle-même.
-  const poses = (a, gr, sorte, repere = null) => {
+  // (plutôt que posé au mauvais endroit).
+  const poses = (a, gr, sorte) => {
     const sources = [gr, ...parSorte.filter(([s]) => s !== sorte).flatMap(([, g]) => [...g.values()])];
     let ls = [];
     for (const s of sources) {
       ls = modeles.locateurs(s.modele, s.variante).filter(l => l.nom === a.type);
-      if (ls.length) { if (repere && s === gr) ls = ls.map(l => composer(repere, l)); break; }
+      if (ls.length) break;
     }
     const peints = modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT);
     return ls.flatMap(l => peints.map(x => ({ ...poser(x, l, l.pos[0] * ls[0].pos[0] < 0), drapeaux: x.drapeaux | ACCESSOIRE })));
@@ -324,22 +323,17 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       // La variante apparaît dans le nom quand ce n'est pas celle par défaut (ex. silo avec ou sans crochet).
       const variante = gr.variante && gr.variante !== 'default' ? `, ${gr.variante}` : '';
       const fichier = path.join(dossier, nomFichier(`${nomFichier(gr.nom)} (${nomModele(gr.modele)}${variante})`) + '.png');
+      // Pour le catalogue 3D : template de chaque unité de la pièce et accessoires peints avec lui
+      for (const u of gr.fiches) { if (!templates.has(u)) templates.set(u, relatif(fichier)); partagesDe.set(u, accPartages.map(a => a.court)); }
       if (faits.has(fichier)) continue;
       faits.add(fichier);
       const format = [...gr.fiches].map(x => formatPiece.get(x)).find(Boolean);
       enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]], format);
-      // En 3D : toute la pièce principale, les vitres des portes, et les seules parties peintes des accessoires partagés (à montrer sur demande).
-      // Véhicule entier de série autour de la pièce quand le jeu en a un (sinon la pièce seule) ; les accessoires partagés
-      // à montrer sur demande suivent la pièce dans le repère du véhicule.
-      // Les accessoires de série déjà montés (gardant la livrée) ne sont pas repris parmi ceux à montrer sur demande.
-      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => {
-        const sansBarre = m => m.replace(/^\//, '');
-        const entier = modeles.assembler(cat, id, gr, sorte, new Set(accPartages.map(a => sansBarre(a.modele))));
-        if (entier) return [...entier.groupes, ...accPartages.filter(a => !entier.montes.has(sansBarre(a.modele))).flatMap(a => poses(a, gr, sorte, entier.repere))];
-        return [...modeles.groupes(gr.modele, gr.variante),
-          ...(/\.pmd$/.test(gr.fenetres) ? modeles.groupes(gr.fenetres, '').filter(x => x.drapeaux & VERRE) : []),
-          ...accPartages.flatMap(a => poses(a, gr, sorte))];
-      });
+      // En 3D : toute la pièce principale, les vitres des portes, et les seules parties peintes des accessoires partagés
+      // (à montrer sur demande). Le véhicule entier est dans le catalogue (plus bas).
+      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => [...modeles.groupes(gr.modele, gr.variante),
+        ...(/\.pmd$/.test(gr.fenetres) ? modeles.groupes(gr.fenetres, '').filter(x => x.drapeaux & VERRE) : []),
+        ...accPartages.flatMap(a => poses(a, gr, sorte))]);
       n++;
     }
   }
@@ -348,10 +342,17 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
     if (!tris.length) continue;
     const fichier = path.join(dossier, 'Accessoires', nomFichier(`${a.type} - ${a.nom} (${nomModele(a.modele)})`) + '.png');
     if (faits.has(fichier)) continue;
+    templates.set(a.court, relatif(fichier));
     faits.add(fichier);
     enregistrer(racine, fichier, taille, [[tris, TRAIT]], formatAcc.get(a.court));
     ecrit('accessoire', `${a.type} - ${a.nom} (${nomModele(a.modele)})`, fichier, () => modeles.groupes(a.modele, a.variante));
     n++;
+  }
+  // Catalogue du véhicule entier (configurations de série, pièces à choisir) pour la vue 3D de l'appli
+  // Une erreur ici ne fait pas perdre les templates déjà écrits : l'appli montre alors chaque pièce seule
+  if (avec3d && n) {
+    try { modeles.catalogue({ cat, id, racine, dossier, tr, templates, partages: partagesDe }); }
+    catch (e) { console.warn(`  catalogue 3D non écrit (${id}) : ${e.message}`); }
   }
   return { nom: nomVehicule, n };
 }
