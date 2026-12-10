@@ -188,6 +188,23 @@ test('vue 3D de l\'appli : accessoires liés entre eux (pièce aéro seulement a
   assert.deepStrictEqual(ids('N'), ['f_bumper.normal', 'f_intake_cab.origine', 'f_intake_chs.origine']);
 });
 
+test('panneau de configuration (module autonome) : parties du véhicule, cabine qui ne va pas sur le châssis', () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error, Object };
+  vm.runInNewContext(['vue3d.js', 'config3d.js', 'panneau-config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n')
+    + '\nthis.partie = livreePartie; this.apres = livreeChoixApres;', ctx);
+  assert.deepStrictEqual(['f_intake_cab', 'badge', 'r_grill_a', 'sideskirt', 'r_bumper', 'f_light_top', 'toyseat', 'inconnu'].map(ctx.partie),
+    ['Avant', 'Avant', 'Toit', 'Côtés et châssis', 'Arrière', 'Feux', 'Intérieur', 'Autres']);
+  const cat = { chassis: [{ id: 'A', nom: '4x2' }, { id: 'B', nom: '6x2' }], hauts: [{ id: 'H1', nom: 'Basse', pour: ['A'] }, { id: 'H2', nom: 'Haute', pour: ['B'] }],
+    series: [{ chassis: 'B', haut: 'H2' }], accessoires: [] };
+  const r = ctx.apres(cat, { chassis: 'A', haut: 'H2', acc: new Map() }, 'haut', 'Cabine');
+  assert.strictEqual(r.choix.chassis, 'B');
+  assert.match(r.note, /6x2/);
+  const r2 = ctx.apres(cat, { chassis: 'B', haut: 'H1', acc: new Map() }, 'chassis', 'Cabine');
+  assert.strictEqual(r2.choix.haut, 'H2');
+});
+
 test('GDeflate : flux à une tuile, bloc stocké réparti sur les voies ; en-tête refusé', () => {
   const { gdeflate } = require('./gdeflate.js');
   // Voie 0 : BFINAL 1, BTYPE 00, LEN 2 (16 bits), puis le premier octet ; voie 1 : le second octet (un octet par voie)
