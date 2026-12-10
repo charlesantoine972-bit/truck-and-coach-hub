@@ -42,5 +42,7 @@
 .livree-case[hidden]{display:none}
 /* Configuration du véhicule (châssis, cabine ou caisse) : bouton qui résume le choix, panneau qui s'ouvre dessous */
 .btn.livree-config-btn{justify-content:space-between;gap:var(--sp-8);text-align:left;white-space:normal;height:auto;min-height:var(--target);padding-block:var(--sp-8)}
-.livree-config-btn[hidden],.livree-config[hidden],.livree-config .field[hidden]{display:none}
+.livree-config-btn[hidden],.livree-config[hidden],.livree-config .field[hidden],.livree-config-acc[hidden]{display:none}
+.livree-config-acc{display:flex;flex-direction:column;gap:var(--sp-8);margin:0;padding:0;border:0;min-width:0}
+.livree-config-acc legend{padding:0;margin-bottom:var(--sp-4);font-weight:var(--fw-moyen)}
 .livree-config{display:flex;flex-direction:column;gap:var(--sp-12);padding:var(--sp-12);border:var(--border) solid var(--line);border-radius:var(--radius-md)}

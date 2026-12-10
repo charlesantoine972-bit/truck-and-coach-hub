@@ -29,7 +29,7 @@ function livreeBoutons(){
   livEl('livreeTemplate').disabled = occ || !r;
   livEl('livreeExporter').disabled = livEl('livreeExporter3d').disabled = occ || !r || !livEl('livreeTemplate').value;
   livEl('livreeExporterTout').disabled = occ || !r || !r.dossier;
-  livEl('livreeChassis').disabled = livEl('livreeHaut').disabled = occ;
+  livEl('livreeChassis').disabled = livEl('livreeHaut').disabled = livEl('livreeEmplacement').disabled = livEl('livreeAccessoire').disabled = occ;
   livEl('livreeConfigBtn').disabled = occ;
 }
 function livreeApercuVide(texte){
@@ -176,7 +176,34 @@ function livreePorteur(t){
 /* Y a-t-il un choix à faire (plus d'un châssis, ou plus d'une cabine pour ce châssis) ? */
 function livreeConfigChoix(){
   const c = livree.catalogue;
-  return !!c && (c.chassis.length > 1 || livreeHautsPour(c, livree.choix.chassis).length > 1);
+  return !!c && (c.chassis.length > 1 || livreeHautsPour(c, livree.choix.chassis).length > 1 || livreeAccessoiresPour(c, livree.choix).size > 0);
+}
+/* Listes Emplacement et Accessoire : chaque emplacement montre l'accessoire posé (« Pare-soleil : Peint ») */
+function livreeAccAfficher(){
+  const c = livree.catalogue, parType = livreeAccessoiresPour(c, livree.choix), selE = livEl('livreeEmplacement');
+  const poses = new Map(livreeEquipement(c, livree.choix).acc.map(a => [a.type, a]));
+  const garde = selE.value;
+  livEl('livreeAccChamp').hidden = !parType.size;
+  // Deux codes du jeu au même nom (ex. deux sortes de gyrophare) : le code entre parenthèses les distingue
+  const nomE = t => { const n = livreeEmplacement(t); return [...parType.keys()].some(u => u !== t && livreeEmplacement(u) === n) ? `${n} (${t})` : n; };
+  selE.innerHTML = [...parType.keys()].map(t => `<option value="${escLiv(t)}">${escLiv(`${nomE(t)} : ${poses.has(t) ? poses.get(t).nom : 'Aucun'}`)}</option>`).join('');
+  if (parType.has(garde)) selE.value = garde;
+  const l = parType.get(selE.value) || [], pose = poses.get(selE.value);
+  // Deux accessoires du même nom : numérotés (« Painted 2 »)
+  const nomA = a => { const memes = l.filter(b => b.nom === a.nom); return memes.length > 1 ? `${a.nom} ${memes.indexOf(a) + 1}` : a.nom; };
+  livEl('livreeAccessoire').innerHTML = '<option value="">Aucun</option>' + l.map(a => `<option value="${escLiv(a.id)}"${pose && pose.id === a.id ? ' selected' : ''}>${escLiv(nomA(a))}</option>`).join('');
+}
+/* Accessoire choisi pour l'emplacement affiché : la 3D et la liste des templates suivent, et c'est annoncé */
+function livreeAccChanger(){
+  const type = livEl('livreeEmplacement').value, id = livEl('livreeAccessoire').value || null;
+  if (!livree.catalogue || !type) return;
+  livree.choix.acc.set(type, id);
+  // La liste qui a le focus n'est pas reconstruite : seul le texte de l'emplacement change (lecteurs d'écran)
+  const a = id && livTrouver(livree.catalogue.accessoires, id), o = livEl('livreeEmplacement').selectedOptions[0];
+  if (o) o.textContent = o.textContent.replace(/ : .*$/, ` : ${a ? a.nom : 'Aucun'}`);
+  livreeEtat(`${livreeEmplacement(type)} : ${a ? a.nom : 'Aucun'}.`);
+  livreeListeTemplates();
+  livreeVoir();
 }
 /* Bouton « Configuration » (résumé du choix) et listes du panneau ; une liste à un seul choix reste cachée ;
    rien à choisir : un simple texte « Configuration de série » à la place du bouton */
@@ -193,6 +220,7 @@ function livreeConfigAfficher(){
   livEl('livreeHaut').innerHTML = options(hauts, livree.choix.haut);
   livEl('livreeChassisChamp').hidden = c.chassis.length < 2;
   livEl('livreeHautChamp').hidden = hauts.length < 2;
+  livreeAccAfficher();
   const ch = livTrouver(c.chassis, livree.choix.chassis), h = livTrouver(c.hauts, livree.choix.haut);
   const resume = [ch && ch.nom, h && h.nom].filter(Boolean).join(' · ');
   // La flèche est décorative (aria-hidden) : l'état ouvert ou fermé est donné par aria-expanded
@@ -231,7 +259,7 @@ function livreeListeTemplates(){
 function livreeConfigChanger(ev){
   const c = livree.catalogue;
   if (!c) return;
-  const choix = { chassis: livEl('livreeChassis').value, haut: livEl('livreeHaut').value };
+  const choix = { chassis: livEl('livreeChassis').value, haut: livEl('livreeHaut').value, acc: livree.choix.acc };
   const hauts = livreeHautsPour(c, choix.chassis);
   let note = '';
   // Nouvelle cabine qui ne va pas sur le châssis : le châssis de série de cette cabine, sinon le premier qui lui va
@@ -462,5 +490,7 @@ async function livreeExporter(tout, depuis3d){
   // Configuration du véhicule : le bouton ouvre ou ferme le panneau (motif « disclosure »)
   livEl('livreeConfigBtn').onclick = () => { const b = livEl('livreeConfigBtn'), ouvert = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', ouvert ? 'true' : 'false'); livEl('livreeConfig').hidden = !ouvert; livreeConfigAfficher(); };
   livEl('livreeChassis').onchange = livEl('livreeHaut').onchange = livreeConfigChanger;
+  livEl('livreeEmplacement').onchange = livreeAccAfficher;
+  livEl('livreeAccessoire').onchange = livreeAccChanger;
   if (window.tel && window.tel.livree) window.tel.livree.onProgression(livreeProgression);
 })();

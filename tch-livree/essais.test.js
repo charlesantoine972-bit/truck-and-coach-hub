@@ -121,22 +121,31 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
   const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
   const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
   vm.runInNewContext(['vue3d.js', 'config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n')
-    + '\nthis.api = { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler };', ctx);
-  const { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler } = ctx.api;
+    + '\nthis.api = { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour };', ctx);
+  const { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour } = ctx.api;
   const cat = {
     sorteHaut: 'cabin',
     modeles: [{ f: 'c.tch3d', l: [['wheel_f_0', -1, 0.5, 0, 1, 0, 0, 0], ['wheel_f_1', 1, 0.5, 0, 1, 0, 0, 0], ['sideskirt', 0, 0.5, 0, 1, 0, 0, 0]] },
       { f: 'h.tch3d', l: [] }, { f: 'r.tch3d', l: [] }, { f: 'a.tch3d', l: [] }],
     chassis: [{ id: 'A', nom: '4x2', m: 0, pour: [], acc: [] }, { id: 'B', nom: '8x4', m: 0, pour: [], acc: [] }],
     hauts: [{ id: 'H1', nom: 'Basse', m: 1, fen: -1, pour: ['A'], acc: [], partages: ['sideskirt.peint'] }, { id: 'H2', nom: 'Haute', m: 1, fen: -1, pour: ['B'], acc: [], partages: [] }],
-    interieurs: [], accessoires: [{ id: 'sideskirt.peint', type: 'sideskirt', nom: 'Jupe', m: 3, pour: [] }],
+    interieurs: [], accessoires: [{ id: 'sideskirt.peint', type: 'sideskirt', nom: 'Jupe', m: 3, pour: [] }, { id: 'sideskirt.chrome', type: 'sideskirt', nom: 'Jupe chromée', m: 3, pour: ['H2'] },
+      { id: 'sunshld.toit', type: 'sunshld', nom: 'Pare-soleil', m: 3, pour: [] }],
     series: [{ nom: 's', chassis: 'A', haut: 'H1', interieur: null, acc: ['sideskirt.peint'], roues: [{ essieu: 'f', sorte: 'tire', offset: 0, m: 2 }] }],
   };
   assert.deepStrictEqual([...livreeHautsPour(cat, 'A')].map(h => h.id), ['H1']);
-  assert.deepStrictEqual({ ...livreeConfigDepart(cat) }, { chassis: 'A', haut: 'H1' });
-  assert.deepStrictEqual([...livreeEquipement(cat, { chassis: 'A', haut: 'H1' }).acc].map(a => a.id), ['sideskirt.peint']);
+  const d = livreeConfigDepart(cat);
+  assert.deepStrictEqual([d.chassis, d.haut, d.acc.size], ['A', 'H1', 0]);
+  assert.deepStrictEqual([...livreeEquipement(cat, d).acc].map(a => a.id), ['sideskirt.peint']);
+  // Choix un par un : « aucun » retire, un accessoire réservé à une autre cabine est ignoré ; seuls les emplacements
+  // qui ont un point d'attache sont proposés (pas de point « sunshld » sur le châssis de l'essai)
+  assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sideskirt', null]]) }).acc], []);
+  assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sideskirt', 'sideskirt.chrome']]) }).acc].map(a => a.id), ['sideskirt.peint']);
+  // Choix sur un emplacement sans point d'attache (pas de « sunshld » ici) : ignoré
+  assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sunshld', 'sunshld.toit']]) }).acc].map(a => a.id), ['sideskirt.peint']);
+  assert.deepStrictEqual([...livreeAccessoiresPour(cat, d).entries()].map(([t, l]) => [t, [...l].map(a => a.id)]), [['sideskirt', ['sideskirt.peint']]]);
   const groupe = () => ({ drapeaux: 1, pos: Float32Array.from([0.2, 0, 0, 0.3, 0, 0, 0.2, 1, 0]), nor: new Float32Array(9), uv: new Float32Array(6), idx: Uint16Array.from([0, 1, 2]) });
-  const v = await livreeAssembler(cat, { chassis: 'A', haut: 'H1' }, async () => ({ groupes: [groupe()] }), { sorte: 'haut', id: 'H1' });
+  const v = await livreeAssembler(cat, d, async () => ({ groupes: [groupe()] }), { sorte: 'haut', id: 'H1' });
   const peints = [...v.groupes].map(g => g.drapeaux & 1);
   // châssis (repeint en gris), cabine (livrée), jupe partagée (livrée), deux roues
   assert.deepStrictEqual(peints, [0, 1, 1, 0, 0]);

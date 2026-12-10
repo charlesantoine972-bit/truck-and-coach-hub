@@ -137,16 +137,28 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
       return interieurs.get(p) && interieurs.get(p).m >= 0 ? p : null;
     };
     /** Accessoire posé (« type.nom », comme les templates), à partir du fichier qui le décrit. */
-    const accessoire = p => {
-      const t = sansBarre(p).match(/\/accessory\/([^/]+)\//), b = t && fiche(p);
-      if (!b) return null;
-      const court = `${t[1]}.${b.nom.split('.')[0]}`;
+    const accessoireBloc = (type, b) => {
+      const court = `${type}.${b.nom.split('.')[0]}`;
       if (!accessoires.has(court)) {
         const m = modele(modeleDe(b), texte(b.champs.variant));
-        accessoires.set(court, m < 0 ? null : { id: court, type: t[1], nom: tr(b.champs.name || court), m, pour: liste(b.champs.suitable_for), template: templates.get(court) || null });
+        accessoires.set(court, m < 0 ? null : { id: court, type, nom: tr(b.champs.name || court), m, pour: liste(b.champs.suitable_for), template: templates.get(court) || null });
       }
       return accessoires.get(court) ? court : null;
     };
+    const accessoire = p => {
+      const t = sansBarre(p).match(/\/accessory\/([^/]+)\//), b = t && fiche(p);
+      return b ? accessoireBloc(t[1], b) : null;
+    };
+    // Tous les accessoires du véhicule, pour les choisir un par un (demande de Charles : « Accessoires un par un ») ;
+    // ceux réservés à une livrée du jeu (suitable_for « …paint_job ») viennent avec elle et ne sont pas proposés
+    for (const type of jeu.lister(`${base}/accessory`).dirs) {
+      for (const f of jeu.lister(`${base}/accessory/${type}`).files) {
+        if (!f.endsWith('.sii')) continue;
+        let blocs = [];
+        try { blocs = lireSii(x => jeu.lire(x), `${base}/accessory/${type}/${f}`); } catch { /* fiche illisible */ }
+        for (const b of blocs) if (b.classe.startsWith('accessory_') && !liste(b.champs.suitable_for).some(s => s.endsWith('.paint_job'))) accessoireBloc(type, b);
+      }
+    }
     const unique = l => [...new Set(l.filter(Boolean))];
     const roue = r => {
       const t = r.p.match(/(?:^|\/)([a-z])_(tire|disc|hub|nuts|rim|cover|wheel)\/[^/]+$/), m = t ? modele(modeleDe(fiche(r.p))) : -1;

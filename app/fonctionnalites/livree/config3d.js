@@ -15,6 +15,28 @@ function livreeLireCatalogue(buf){
 }
 
 const livTrouver = (l, id) => l.find(x => x.id === id) || null;
+/* Noms des emplacements d'accessoires du jeu (le jeu n'en donne pas) ; sinon le code du jeu, lisible */
+const LIV3D_EMPLACEMENTS = { badge: 'Badge de puissance', f_badge: 'Badge avant', f_logo: 'Logo de calandre', f_chs_logo: 'Logo du châssis', f_grill: 'Calandre',
+  b_grill: 'Grille basse', f_bumper: 'Pare-chocs avant', r_bumper: 'Pare-chocs arrière', f_mirror: 'Rétroviseur avant', s_mirror: 'Rétroviseurs latéraux',
+  mirror: 'Rétroviseurs', rv_mirror: 'Rétroviseur intérieur', sunshld: 'Pare-soleil', s_deflector: 'Déflecteurs latéraux', r_deflector: 'Déflecteur de toit',
+  cor_def: 'Déflecteurs d’angle', sideskirt: 'Jupes latérales', r_fender: 'Ailes arrière', r_fendr_top: 'Dessus des ailes arrière',
+  f_fender_cab: 'Ailes avant (cabine)', f_fender_chs: 'Ailes avant (châssis)', r_mudflap: 'Bavettes arrière', f_mudflap: 'Bavettes avant',
+  tank: 'Réservoir', exhaust_m: 'Échappement', exhaust_l: 'Échappement gauche', exhaust_r: 'Échappement droit', r_chs_cover: 'Cache arrière du châssis',
+  beacon: 'Gyrophare', beacon_a: 'Gyrophare', l_horn: 'Avertisseur gauche', r_horn: 'Avertisseur droit', filter: 'Filtre à air', doorstep: 'Marchepieds',
+  doorhndl: 'Poignées de porte', f_intake_bar: 'Barre de prise d’air', f_intake_cab: 'Prise d’air (cabine)', f_intake_chs: 'Prise d’air (châssis)',
+  f_inlay_chs: 'Garniture avant', f_light_chs: 'Phares (châssis)', f_light: 'Phares', f_light_top: 'Feux de toit', r_light: 'Feux arrière',
+  f_wnd_frame: 'Cadre de pare-brise', f_turn_light: 'Clignotants avant', hl_guard: 'Protège-phares', f_equip: 'Équipement avant', swheel: 'Volant',
+  steering_w: 'Volant', codrv_seat: 'Siège passager', curtain_f: 'Rideaux avant', curtains: 'Rideaux', int_display: 'Écran intérieur',
+  decals: 'Autocollants', flag_l: 'Drapeau gauche', flag_r: 'Drapeau droit', trlr_cables: 'Câbles de remorque', markers: 'Feux de gabarit',
+  mudflaps: 'Bavettes', f_body: 'Avant de la caisse', chs_f_l: 'Coffre avant gauche', chs_f_r: 'Coffre avant droit', chs_r_l: 'Coffre arrière gauche',
+  chs_r_r: 'Coffre arrière droit', p_seats: 'Sièges passagers', carpet: 'Moquette', bus_panel: 'Girouette', r_panel: 'Panneau arrière',
+  r_logo: 'Logo arrière', warnsticker: 'Autocollant d’angle mort', intlight_bgr: 'Éclairage intérieur', f_intake: 'Prise d’air',
+  codrv_plate: 'Plaque côté passager', drv_plate: 'Plaque côté conducteur', doortrim: 'Garnitures de porte', frntglss_mid: 'Objet de pare-brise (milieu)',
+  set_lglass: 'Objet de pare-brise (gauche)', set_glass: 'Objet de pare-brise', set_dashbrd: 'Objet du tableau de bord', intlight_bck: 'Éclairage intérieur arrière',
+  l_pillow: 'Coussin', mir_guard: 'Protège-rétroviseurs', s_guard: 'Protection latérale', s_panel: 'Panneau latéral', s_strip: 'Bande latérale',
+  toyac: 'Désodorisant', toybed: 'Objet sur la couchette', toybig: 'Grande peluche', toyseat: 'Objet sur le siège', toystand: 'Objet sur le tableau de bord',
+  toyhang_1: 'Objet suspendu', windowtrim: 'Garniture de vitre', r_grill_a: 'Grille de toit', cam_cabin_a: 'Caméra', p_decal: 'Autocollant', mirror_bar: 'Barre de rétroviseur' };
+const livreeEmplacement = (type) => LIV3D_EMPLACEMENTS[type] || type.replace(/_/g, ' ');
 /* Cabines (ou caisses) qui vont sur un châssis : celles prévues pour lui ; sans restriction dans le jeu, celles que les
    concessionnaires montent sur ce châssis (ex. car de 13,7 m sur son châssis 6x2*4), ou toutes si aucun ne les monte */
 function livreeHautsPour(cat, chassisId){
@@ -28,9 +50,10 @@ function livreeHautsPour(cat, chassisId){
 /* Configuration de départ : la première configuration de série du concessionnaire, sinon la première pièce de chaque sorte */
 function livreeConfigDepart(cat){
   const s = cat.series.find(x => (!x.chassis || livTrouver(cat.chassis, x.chassis)) && (!x.haut || livTrouver(cat.hauts, x.haut)));
-  if (s) return { chassis: s.chassis, haut: s.haut };
+  // acc : accessoires choisis par le joueur, par emplacement (id, ou null pour « aucun ») ; les autres restent ceux de série
+  if (s) return { chassis: s.chassis, haut: s.haut, acc: new Map() };
   const chassis = cat.chassis[0] ? cat.chassis[0].id : null, h = livreeHautsPour(cat, chassis)[0];
-  return { chassis, haut: h ? h.id : null };
+  return { chassis, haut: h ? h.id : null, acc: new Map() };
 }
 /* Intérieur, accessoires et roues pour une configuration : ceux de la configuration de série la plus proche
    (même châssis et même cabine, sinon même cabine, sinon même châssis), complétés par les défauts de la cabine ;
@@ -46,8 +69,41 @@ function livreeEquipement(cat, choix){
     const a = livTrouver(cat.accessoires, id);
     if (a && convient(a)) parType.set(a.type, a);   // les défauts de la cabine passent en dernier : ils l'emportent
   }
-  const interieur = (s.haut === choix.haut && s.interieur) || (haut && haut.interieur) || s.interieur;
-  return { interieur: livTrouver(cat.interieurs, interieur), acc: [...parType.values()], roues: s.roues };
+  const interieur = livTrouver(cat.interieurs, (s.haut === choix.haut && s.interieur) || (haut && haut.interieur) || s.interieur);
+  // Choix du joueur, emplacement par emplacement : ignoré (mais gardé) s'il ne va plus avec la cabine ou le châssis,
+  // ou si cet emplacement n'a plus de point d'attache (il ne serait pas montré et ne pourrait plus être retiré)
+  const points = livreePoints(cat, chassis, haut, interieur);
+  for (const [type, id] of choix.acc || []) {
+    if (!points.has(type)) continue;
+    if (id === null) { parType.delete(type); continue; }
+    const a = livTrouver(cat.accessoires, id);
+    if (a && convient(a)) parType.set(type, a);
+  }
+  return { interieur, acc: [...parType.values()], roues: s.roues };
+}
+
+/* Noms des points d'attache du châssis, de la cabine (ou caisse) et de l'intérieur */
+function livreePoints(cat, ...pieces){
+  const points = new Set();
+  for (const p of pieces) if (p && p.m >= 0 && cat.modeles[p.m]) cat.modeles[p.m].l.forEach(l => points.add(l[0]));
+  return points;
+}
+/* Accessoires proposés, par emplacement : compatibles avec la cabine et le châssis, et avec un point d'attache de ce nom
+   sur la cabine, le châssis ou l'intérieur (sinon ils ne seraient pas montrés). Map emplacement → [accessoires], triée. */
+function livreeAccessoiresPour(cat, choix){
+  const ch = livTrouver(cat.chassis, choix.chassis), h = livTrouver(cat.hauts, choix.haut), eq = livreeEquipement(cat, { ...choix, acc: new Map() });
+  const points = livreePoints(cat, ch, h, eq.interieur);
+  const unites = new Set([...cat.chassis, ...cat.hauts].map(x => x.id));
+  const r = new Map();
+  for (const a of cat.accessoires) {
+    // sans rien de visible (points d'attache seuls) : pas proposé
+    if (!cat.modeles[a.m] || !cat.modeles[a.m].f) continue;
+    if (!points.has(a.type) || (a.pour.some(u => unites.has(u)) && !a.pour.includes(choix.chassis) && !a.pour.includes(choix.haut))) continue;
+    if (!r.has(a.type)) r.set(a.type, []);
+    r.get(a.type).push(a);
+  }
+  for (const l of r.values()) l.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+  return new Map([...r.entries()].sort((x, y) => livreeEmplacement(x[0]).localeCompare(livreeEmplacement(y[0]), 'fr')));
 }
 
 /* Petits calculs de repère (quaternions w, x, y, z) */
