@@ -24,6 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const { openArchive } = require('../tch-map/lecteur/archive.js');
 const { lirePmd, lirePmg, trianglesUv, maillage, poser } = require('./modele.js');
+const { creerAssembleur, avecCouleur, composer } = require('./ensemble.js');
 const { lireSii } = require('./sii.js');
 const { png } = require('./png.js');
 const { toile, remplir, tracer } = require('./dessin.js');
@@ -90,9 +91,29 @@ function nomFichier(s) {
 /** Nom court d'un modèle (« cab_121h4 »), sûr comme morceau de nom de fichier. */
 const nomModele = m => nomFichier(texte(m).split(/[\\/]/).pop().replace(/\.pmd$/i, ''));
 
+/** Couleur simple d'une pièce non peinte, pour la vue 3D (en attendant les vraies textures du jeu) : tirée de l'effet
+ *  et de la texture nommés dans son matériau ; null = couleur par défaut de la vue. */
+function couleurMatiere(jeu, couleursLues, mat, effetNom, pmd) {
+  if (!couleursLues.has(mat)) {
+    const t = ((mat && jeu.lire(mat)) || Buffer.alloc(0)).toString('latin1');
+    const source = ((t.match(/source\s*:\s*"([^"]+)"/) || [])[1] || '').toLowerCase();
+    const dif = (t.match(/diffuse\s*:\s*\{\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/) || []).slice(1).map(Number);
+    const sombre = dif.length === 3 && (dif[0] + dif[1] + dif[2]) / 3 < 0.3;
+    let c = null;
+    if (/glass/.test(effetNom)) c = null;
+    else if (/lamp|light/.test(effetNom)) c = [236, 234, 222];                     // feux
+    else if (/tire|tyre|rubber|pneu/.test(source + pmd)) c = [34, 35, 38];          // pneus, caoutchouc
+    else if (/chrom|metal_shiny|polish/.test(source + mat)) c = [168, 174, 182];    // chromes
+    else if (/interior/.test(pmd)) c = sombre ? [44, 46, 50] : [92, 95, 100];       // intérieur
+    else if (sombre || /black|plastic_dark/.test(source)) c = [62, 65, 70];         // plastiques noirs
+    couleursLues.set(mat, c);
+  }
+  return couleursLues.get(mat);
+}
+
 /** `avec3d` : garde aussi la géométrie (groupes de la vue 3D) ; `modeles.groupes(pmd, variante)` la donne. */
 function creerLecteurModeles(jeu, avec3d = false) {
-  const effets = new Map(), modeles = new Map();
+  const effets = new Map(), modeles = new Map(), couleursLues = new Map();
   const effet = mat => {
     if (!mat) return '';
     if (!effets.has(mat)) { const b = jeu.lire(mat); const m = b && b.toString('latin1').match(/(?:effect|material)\s*:\s*"([^"]+)"/); effets.set(mat, m ? m[1] : ''); }
@@ -129,10 +150,13 @@ function creerLecteurModeles(jeu, avec3d = false) {
           const estPeint = d.looks.some(l => peint(l.materiaux[p.materiau]));
           if (estPeint) for (const t of trianglesUv(g, p, jeuUvPeinture(p))) tris.push(t);
           if (!avec3d) return;
-          const e = effet(d.looks[0] && d.looks[0].materiaux[p.materiau]);
+          const mat = d.looks[0] && d.looks[0].materiaux[p.materiau], e = effet(mat);
           if (/shadow/.test(e)) return;   // ombres seules : invisibles en jeu
           const m = maillage(g, p, estPeint ? jeuUvPeinture(p) : -1);
-          if (m && m.idx.length) groupes.push({ ...m, drapeaux: (estPeint ? PEINT : 0) | (/glass/.test(e) ? VERRE : 0) });
+          if (m && m.idx.length) {
+            const dr = (estPeint ? PEINT : 0) | (/glass/.test(e) ? VERRE : 0), c = estPeint ? null : couleurMatiere(jeu, couleursLues, mat, e, pmd);
+            groupes.push({ ...m, drapeaux: c ? avecCouleur(dr, c) : dr });
+          }
         });
       }
     } catch (e) { console.warn(`  modèle illisible ${pmd} : ${e.message}`); }
@@ -143,6 +167,8 @@ function creerLecteurModeles(jeu, avec3d = false) {
   const modelesUv = (pmd, variante) => lire(pmd, variante).tris;
   modelesUv.groupes = (pmd, variante) => lire(pmd, variante).groupes;
   modelesUv.locateurs = (pmd, variante) => lire(pmd, variante).locateurs;
+  // Véhicule entier de série autour d'une pièce (voir ensemble.js)
+  if (avec3d) modelesUv.assembler = creerAssembleur(jeu, modelesUv);
   return modelesUv;
 }
 
@@ -273,11 +299,15 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
   // ceux de la pièce d'abord, sinon ceux des pièces principales d'une autre sorte (châssis d'un camion, caisse d'une remorque),
   // qui sont dans le même repère ; jamais ceux d'une autre cabine. Le modèle est fait pour le premier point ; sur un point
   // du côté opposé (x de signe contraire), il est retourné. Sans point d'attache, l'accessoire n'est pas montré
-  // (plutôt que posé au mauvais endroit).
-  const poses = (a, gr, sorte) => {
+  // (plutôt que posé au mauvais endroit). `repere` : où la pièce est posée dans le véhicule entier (caisse d'une remorque),
+  // appliqué aux seuls points de la pièce elle-même.
+  const poses = (a, gr, sorte, repere = null) => {
     const sources = [gr, ...parSorte.filter(([s]) => s !== sorte).flatMap(([, g]) => [...g.values()])];
     let ls = [];
-    for (const s of sources) { ls = modeles.locateurs(s.modele, s.variante).filter(l => l.nom === a.type); if (ls.length) break; }
+    for (const s of sources) {
+      ls = modeles.locateurs(s.modele, s.variante).filter(l => l.nom === a.type);
+      if (ls.length) { if (repere && s === gr) ls = ls.map(l => composer(repere, l)); break; }
+    }
     const peints = modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT);
     return ls.flatMap(l => peints.map(x => ({ ...poser(x, l, l.pos[0] * ls[0].pos[0] < 0), drapeaux: x.drapeaux | ACCESSOIRE })));
   };
@@ -299,9 +329,17 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       const format = [...gr.fiches].map(x => formatPiece.get(x)).find(Boolean);
       enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]], format);
       // En 3D : toute la pièce principale, les vitres des portes, et les seules parties peintes des accessoires partagés (à montrer sur demande).
-      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => [...modeles.groupes(gr.modele, gr.variante),
-        ...(/\.pmd$/.test(gr.fenetres) ? modeles.groupes(gr.fenetres, '').filter(x => x.drapeaux & VERRE) : []),
-        ...accPartages.flatMap(a => poses(a, gr, sorte))]);
+      // Véhicule entier de série autour de la pièce quand le jeu en a un (sinon la pièce seule) ; les accessoires partagés
+      // à montrer sur demande suivent la pièce dans le repère du véhicule.
+      // Les accessoires de série déjà montés (gardant la livrée) ne sont pas repris parmi ceux à montrer sur demande.
+      ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => {
+        const sansBarre = m => m.replace(/^\//, '');
+        const entier = modeles.assembler(cat, id, gr, sorte, new Set(accPartages.map(a => sansBarre(a.modele))));
+        if (entier) return [...entier.groupes, ...accPartages.filter(a => !entier.montes.has(sansBarre(a.modele))).flatMap(a => poses(a, gr, sorte, entier.repere))];
+        return [...modeles.groupes(gr.modele, gr.variante),
+          ...(/\.pmd$/.test(gr.fenetres) ? modeles.groupes(gr.fenetres, '').filter(x => x.drapeaux & VERRE) : []),
+          ...accPartages.flatMap(a => poses(a, gr, sorte))];
+      });
       n++;
     }
   }

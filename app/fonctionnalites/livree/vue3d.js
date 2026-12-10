@@ -2,7 +2,8 @@
    Lit le format « TCH3 » écrit par tch-livree (voir enregistrer3d dans tch-livree/gabarits.js) :
    en-tête « TCH3 », version 1, nombre de groupes ; par groupe (drapeaux, sommets, indices) ;
    puis par groupe : positions f32×3, normales f32×3, UV f32×2, indices u16 (complétés à 4 octets).
-   Drapeaux : 1 = peint (reçoit la texture de livrée), 2 = accessoire qui partage la peinture, 4 = verre. */
+   Drapeaux : 1 = peint (reçoit la texture de livrée), 2 = accessoire qui partage la peinture, 4 = verre ;
+   les 24 bits hauts, s'ils ne sont pas nuls, donnent la couleur simple de la pièce (rouge, vert, bleu), lue dans son matériau. */
 
 /* Vue de départ (lacet 2.4 dans livreeCreerVue) : l'avant du véhicule, de trois quarts ; l'avant des modèles SCS regarde vers +z */
 const LIV3D_PEINT = 1, LIV3D_ACCESSOIRE = 2, LIV3D_VERRE = 4;
@@ -122,7 +123,8 @@ function livreeCreerVue(canvas){
         if (!!(f & LIV3D_VERRE) !== !!passe) continue;
         const peint = f & LIV3D_PEINT;
         gl.uniform1i(U.mode, peint && etat.texture ? 1 : 0);
-        gl.uniform4fv(U.couleur, f & LIV3D_VERRE ? [...verre, 0.55] : peint ? [0.8, 0.81, 0.83, 1] : [...piece, 1]);
+        const rgb = f >>> 8, propre = rgb ? [(rgb >>> 16) / 255, ((rgb >>> 8) & 255) / 255, (rgb & 255) / 255, 1] : null;
+        gl.uniform4fv(U.couleur, f & LIV3D_VERRE ? [...verre, 0.55] : peint ? [0.8, 0.81, 0.83, 1] : propre || [...piece, 1]);
         gl.bindVertexArray(v.vao);
         gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_SHORT, 0);
       }

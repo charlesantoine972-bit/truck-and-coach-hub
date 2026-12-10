@@ -92,6 +92,30 @@ test('pmg : points d\'attache lus ; accessoire posé, tourné et retourné', () 
   assert.deepStrictEqual(arrondi(m.pos), [0.5, 0, 0.25]); // le maillage d'origine (en cache) n'est pas modifié
 });
 
+test('véhicule de série : configuration du concessionnaire lue (pièces, accessoires, roues)', () => {
+  const { lireConcessions } = require('./ensemble.js');
+  const sii = "SiiNunit\n{\nvehicle : .truck\n{\n accessories[]: .data\n accessories[]: .chassis\n accessories[]: .cabin\n accessories[]: .paint\n accessories[]: .ftire\n accessories[]: .tire2\n accessories[]: .mirror\n}\nvehicle_accessory : .data\n{\n data_path: \"/def/vehicle/truck/marque.modele/data.sii\"\n}\nvehicle_accessory : .chassis\n{\n data_path: \"/def/vehicle/truck/marque.modele/chassis/4x2.sii\"\n}\nvehicle_accessory : .cabin\n{\n data_path: \"/def/vehicle/truck/marque.modele/cabin/haute.sii\"\n}\nvehicle_paint_job_accessory : .paint\n{\n data_path: \"/def/vehicle/truck/marque.modele/paint_job/c1.sii\"\n}\nvehicle_wheel_accessory : .ftire\n{\n offset: 0\n data_path: \"/def/vehicle/f_tire/1.sii\"\n}\nvehicle_wheel_accessory : .tire2\n{\n offset: 2\n data_path: \"/def/vehicle/trailer_wheel/r_tire/2.sii\"\n}\nvehicle_addon_accessory : .mirror\n{\n data_path: \"/def/vehicle/truck/marque.modele/accessory/s_mirror/peint.sii\"\n}\n}\n";
+  const jeu = {
+    lister: p => ({ 'def/vehicle/truck_dealer': { dirs: ['marque'], files: [] }, 'def/vehicle/truck_dealer/marque': { dirs: [], files: ['a.sii'] } }[p] || { dirs: [], files: [] }),
+    lire: p => (p === 'def/vehicle/truck_dealer/marque/a.sii' ? Buffer.from(sii) : null),
+  };
+  assert.deepStrictEqual(lireConcessions(jeu), [{
+    data: 'def/vehicle/truck/marque.modele/data.sii',
+    pieces: { chassis: 'def/vehicle/truck/marque.modele/chassis/4x2.sii', cabin: 'def/vehicle/truck/marque.modele/cabin/haute.sii' },
+    addons: ['def/vehicle/truck/marque.modele/accessory/s_mirror/peint.sii'],
+    roues: [{ p: 'def/vehicle/f_tire/1.sii', offset: 0 }, { p: 'def/vehicle/trailer_wheel/r_tire/2.sii', offset: 2 }],
+  }]);
+});
+
+test('véhicule de série : point d\'attache d\'une pièce posée (caisse sur châssis), couleur rangée dans les drapeaux', () => {
+  const { composer, avecCouleur } = require('./ensemble.js');
+  const arrondi = a => a.map(x => Math.round(x * 1000) / 1000 + 0);
+  const l = composer({ pos: [0, 3, 0], q: [0, 0, 1, 0] }, { nom: 'x', pos: [1, 0, 2], q: [1, 0, 0, 0] });
+  assert.deepStrictEqual([l.nom, arrondi(l.pos), arrondi(l.q)], ['x', [-1, 3, -2], [0, 0, 1, 0]]);
+  const d = avecCouleur(1 | 4, [34, 35, 38]);
+  assert.deepStrictEqual([d & 0xff, d >>> 24, (d >>> 16) & 255, (d >>> 8) & 255], [5, 34, 35, 38]);
+});
+
 test('pmg : autre version refusée', () => {
   const b = fauxPmg(); b[0] = 0x13;
   assert.throws(() => lirePmg(b), /0x13/);
