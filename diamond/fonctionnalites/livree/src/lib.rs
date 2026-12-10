@@ -176,7 +176,27 @@ pub fn chemin_sur(racine: &Path, relatif: &str) -> Result<PathBuf, String> {
 fn png(p: &Path) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_case("png")) }
 fn tch3d(p: &Path) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_case("tch3d")) }
 
-/// Dessine les templates d'un véhicule dans `racine` (vidé avant : seul le dernier véhicule est gardé).
+/// Sous-dossier de `racine` où l'atelier de dessin garde les brouillons des pièces : jamais vidé avec les templates.
+pub const BROUILLONS: &str = "brouillons";
+
+/// Vide `racine` (les templates du véhicule précédent), sauf le dossier des brouillons de l'atelier.
+fn vider_sauf_brouillons(racine: &Path) -> Result<(), String> {
+    let entrees = match std::fs::read_dir(racine) {
+        Ok(e) => e,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err("Impossible de vider le dossier des templates.".into()),
+    };
+    for e in entrees.flatten() {
+        if e.file_name() == BROUILLONS { continue; }
+        let p = e.path();
+        let r = if e.file_type().is_ok_and(|t| t.is_dir()) { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+        r.map_err(|_| "Impossible de vider le dossier des templates.".to_string())?;
+    }
+    Ok(())
+}
+
+/// Dessine les templates d'un véhicule dans `racine` (vidé avant, sauf les brouillons de l'atelier : seul le dernier
+/// véhicule est gardé).
 /// `progression` reçoit `{etape: 'debut'|'template', fait, prevus, nom?}`.
 /// Résultat : `{id, nom, categorie, dossier, templates: [{sorte: 'cabine'|'accessoire', nom, fichier, modele3d?}], erreurs: [texte]}`
 /// (`modele3d` : son modèle pour la vue 3D, absent si le modèle est vide ou trop lourd ; `mod` : le template peut entrer
@@ -186,7 +206,7 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
     if !vehicule_valide(vehicule) { return Err("Véhicule refusé.".into()); }
     if !langue_valide(langue) { return Err("Langue refusée.".into()); }
     let _j = Jeton::prendre()?;
-    if racine.exists() { std::fs::remove_dir_all(racine).map_err(|_| "Impossible de vider le dossier des templates.".to_string())?; }
+    vider_sauf_brouillons(racine)?;
     std::fs::create_dir_all(racine).map_err(|_| "Impossible de créer le dossier des templates.".to_string())?;
     let mut info = json!({ "id": vehicule, "nom": vehicule, "categorie": "" });
     let (mut templates, mut erreurs, mut prevus, mut pieces) = (Vec::new(), Vec::new(), 0u64, Vec::new());

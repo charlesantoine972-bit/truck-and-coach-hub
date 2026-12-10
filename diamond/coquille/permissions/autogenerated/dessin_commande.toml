@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dessin-commande"
+description = "Enables the dessin_commande command without any pre-configured scope."
+commands.allow = ["dessin_commande"]
+
+[[permission]]
+identifier = "deny-dessin-commande"
+description = "Denies the dessin_commande command without any pre-configured scope."
+commands.deny = ["dessin_commande"]

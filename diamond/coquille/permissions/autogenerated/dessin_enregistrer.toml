@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dessin-enregistrer"
+description = "Enables the dessin_enregistrer command without any pre-configured scope."
+commands.allow = ["dessin_enregistrer"]
+
+[[permission]]
+identifier = "deny-dessin-enregistrer"
+description = "Denies the dessin_enregistrer command without any pre-configured scope."
+commands.deny = ["dessin_enregistrer"]

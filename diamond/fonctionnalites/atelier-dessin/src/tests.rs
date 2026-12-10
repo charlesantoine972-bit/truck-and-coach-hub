@@ -1,0 +1,292 @@
+use super::*;
+
+fn dossier(nom: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("tch-atelier-dessin-{nom}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    d
+}
+
+/// Glisser de `a` à `b` ; la réponse finale porte, dans `zone`, l'union des zones renvoyées pendant le geste
+/// (l'interface redessine chacune au fil du geste).
+fn glisser(d: &mut Dessin, a: (f64, f64), b: (f64, f64)) -> Value {
+    let m = mods(false, false, false);
+    let mut u: Option<[u64; 4]> = None;
+    let mut r = Value::Null;
+    for (sorte, p) in [("bas", a), ("glisse", ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)), ("glisse", b), ("haut", b)] {
+        r = d.pointeur(sorte, p.0, p.1, m, 1.0).unwrap();
+        if let Some(z) = r["zone"].as_array() {
+            let z: Vec<u64> = z.iter().map(|v| v.as_u64().unwrap()).collect();
+            let (x0, y0, x1, y1) = (z[0], z[1], z[0] + z[2], z[1] + z[3]);
+            u = Some(match u { None => [x0, y0, x1, y1], Some(w) => [w[0].min(x0), w[1].min(y0), w[2].max(x1), w[3].max(y1)] });
+        }
+    }
+    r["zone"] = u.map_or(Value::Null, |w| json!([w[0], w[1], w[2] - w[0], w[3] - w[1]]));
+    r
+}
+
+fn cliquer(d: &mut Dessin, p: (f64, f64)) -> Value {
+    let m = mods(false, false, false);
+    d.pointeur("bas", p.0, p.1, m, 1.0).unwrap();
+    d.pointeur("haut", p.0, p.1, m, 1.0).unwrap()
+}
+
+/// Alpha du pixel (x, y) du dessin rendu en entier.
+fn alpha(d: &mut Dessin, x: u32, y: u32) -> u8 {
+    let (l, _) = d.taille();
+    let p = d.rendu([0, 0, l, d.taille().1]).unwrap();
+    p[((y * l + x) * 4 + 3) as usize]
+}
+
+#[test]
+fn nom_de_brouillon_sans_chemin() {
+    assert!(nom_de_brouillon("ets2/Camions/Volvo FH6/cabine.png").unwrap().starts_with("ets2_Camions_Volvo_FH6_cabine_png-"));
+    assert_ne!(nom_de_brouillon("a/b").unwrap(), nom_de_brouillon("a.b").unwrap(), "clés distinctes, brouillons distincts");
+    assert!(nom_de_brouillon("../../Windows/x").unwrap().starts_with("______Windows_x-"));
+    assert!(nom_de_brouillon("").is_none());
+    assert!(nom_de_brouillon("/../").is_none());
+    assert!(!nom_de_brouillon("C:\\a\\b").unwrap().contains(['\\', '/', ':']));
+}
+
+#[test]
+fn taille_refusee() {
+    let d = dossier("taille");
+    assert!(Dessin::ouvrir(&d, "a", 0, 10).is_err());
+    assert!(Dessin::ouvrir(&d, "a", COTE_MAX + 1, 10).is_err());
+    assert!(Dessin::ouvrir(&d, "", 10, 10).is_err());
+}
+
+#[test]
+fn formes_dessine_un_rectangle_et_renvoie_sa_zone() {
+    let (mut d, repris) = Dessin::ouvrir(&dossier("formes"), "ets2/x.png", 256, 128).unwrap();
+    assert!(!repris);
+    assert_eq!(alpha(&mut d, 60, 60), 0, "toile vide au départ");
+    d.outil("formes").unwrap();
+    let r = glisser(&mut d, (40.0, 30.0), (120.0, 90.0));
+    let z = r["zone"].as_array().expect("zone modifiée");
+    let z: Vec<u64> = z.iter().map(|v| v.as_u64().unwrap()).collect();
+    assert!(z[0] <= 40 && z[1] <= 30 && z[0] + z[2] >= 120 && z[1] + z[3] >= 90, "zone {z:?}");
+    assert!(z[2] < 256 || z[3] < 128, "seulement la zone, pas toute la toile : {z:?}");
+    assert_eq!(r["etat"]["objets"], 1);
+    assert_eq!(alpha(&mut d, 80, 60), 255, "le rectangle est peint");
+    assert_eq!(alpha(&mut d, 200, 110), 0, "hors du rectangle : transparent");
+    // La zone demandée a exactement la taille demandée
+    assert_eq!(d.rendu([10, 20, 30, 40]).unwrap().len(), 30 * 40 * 4);
+    assert!(d.rendu([250, 0, 10, 10]).is_err(), "hors du template");
+}
+
+#[test]
+fn annuler_retablir() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("annuler"), "k", 200, 200).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (10.0, 10.0), (60.0, 60.0));
+    let r = d.commande("annuler").unwrap();
+    assert_eq!(r["etat"]["objets"], 0);
+    assert!(r["zone"].is_array(), "l'annulation redessine la zone du rectangle");
+    let r = d.commande("retablir").unwrap();
+    assert_eq!(r["etat"]["objets"], 1);
+    assert!(d.commande("ouvrir-fichier").is_err(), "commande hors liste refusée");
+}
+
+#[test]
+fn selection_deplace_l_objet() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("selection"), "k", 300, 200).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (20.0, 20.0), (60.0, 60.0));
+    d.outil("selection").unwrap();
+    cliquer(&mut d, (40.0, 40.0));
+    let r = glisser(&mut d, (40.0, 40.0), (140.0, 40.0));
+    assert_eq!(r["etat"]["selection"], 1);
+    let c = r["etat"]["cadre"].as_array().unwrap();
+    assert!((c[0].as_f64().unwrap() - 120.0).abs() < 2.0, "cadre {c:?}");
+    assert_eq!(alpha(&mut d, 40, 40), 0, "ancienne place vide");
+    assert_eq!(alpha(&mut d, 140, 40), 255, "nouvelle place peinte");
+}
+
+#[test]
+fn plume_trace_un_chemin() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("plume"), "k", 300, 300).unwrap();
+    d.outil("plume").unwrap();
+    cliquer(&mut d, (20.0, 20.0));
+    cliquer(&mut d, (200.0, 20.0));
+    cliquer(&mut d, (200.0, 200.0));
+    let r = d.touche("Escape", mods(false, false, false), 1.0).unwrap();
+    assert_eq!(r["etat"]["objets"], 1, "un tracé");
+}
+
+#[test]
+fn selection_directe_deplace_un_point() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("direct"), "k", 300, 300).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (20.0, 20.0), (100.0, 100.0));
+    d.commande("aucun").unwrap();
+    d.outil("direct").unwrap();
+    // Le coin bas droit tiré vers le bas droit : la forme s'étend
+    let r = glisser(&mut d, (100.0, 100.0), (180.0, 180.0));
+    assert_eq!(r["etat"]["objets"], 1);
+    assert_eq!(alpha(&mut d, 150, 150), 255, "la forme a suivi le point");
+}
+
+#[test]
+fn brouillon_retrouve_a_la_reouverture() {
+    let dir = dossier("brouillon");
+    let a = AtelierDessin::new(dir.clone());
+    a.ouvrir("ets2/piece.png", 128, 64).unwrap();
+    a.avec(|d| { d.outil("formes")?; glisser(d, (10.0, 10.0), (50.0, 40.0)); Ok(()) }).unwrap();
+    assert!(a.enregistrer().unwrap(), "écrit");
+    assert!(!a.enregistrer().unwrap(), "rien de neuf : pas réécrit");
+    let b = AtelierDessin::new(dir.clone());
+    let r = b.ouvrir("ets2/piece.png", 128, 64).unwrap();
+    assert_eq!(r["repris"], true);
+    assert_eq!(r["etat"]["objets"], 1);
+    // Autre taille : le brouillon n'est pas pris
+    let c = AtelierDessin::new(dir.clone());
+    assert_eq!(c.ouvrir("ets2/piece.png", 256, 64).unwrap()["repris"], false);
+    // Rien d'écrit hors du dossier des brouillons
+    for e in std::fs::read_dir(&dir).unwrap().flatten() { assert!(e.path().extension().is_some_and(|x| x == "vectorcraft"), "{:?}", e.path()); }
+}
+
+#[test]
+fn png_a_la_taille_exacte() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("png"), "k", 300, 150).unwrap();
+    let png = d.png().unwrap();
+    assert_eq!(&png[1..4], b"PNG");
+    let l = u32::from_be_bytes(png[16..20].try_into().unwrap());
+    let h = u32::from_be_bytes(png[20..24].try_into().unwrap());
+    assert_eq!((l, h), (300, 150));
+}
+
+/// Deux rectangles qui se chevauchent, tous deux sélectionnés.
+fn deux_formes() -> Dessin {
+    let (mut d, _) = Dessin::ouvrir(&dossier("menus"), "k", 400, 300).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (20.0, 20.0), (120.0, 120.0));
+    glisser(&mut d, (80.0, 80.0), (200.0, 160.0));
+    d.commande("tout").unwrap();
+    d
+}
+
+#[test]
+fn chaque_commande_des_menus_marche() {
+    for (nom, objets) in [("grouper", 1), ("refleter", 2), ("aligner", 2), ("aligner-gauche", 2), ("aligner-centre-h", 2), ("aligner-droite", 2),
+        ("decalage", 4), ("unir", 1), ("soustraire", 1), ("intersection", 1), ("masque", 1), ("supprimer", 0), ("copier", 2), ("couper", 0)] {
+        let mut d = deux_formes();
+        let r = d.commande(nom).unwrap();
+        assert!(r.get("refus").is_none(), "{nom} : {}", r["refus"]);
+        assert_eq!(r["etat"]["objets"], objets, "{nom}");
+    }
+    let mut d = deux_formes();
+    d.commande("grouper").unwrap();
+    let r = d.commande("dissocier").unwrap();
+    assert!(r.get("refus").is_none(), "dissocier : {}", r["refus"]);
+    let mut d = deux_formes();
+    d.commande("copier").unwrap();
+    let r = d.commande("coller").unwrap();
+    assert!(r.get("refus").is_none(), "coller : {}", r["refus"]);
+    assert_eq!(r["etat"]["objets"], 4);
+    let r = d.commande("aucun").unwrap();
+    assert_eq!(r["etat"]["selection"], 0);
+}
+
+#[test]
+fn texte_ecrit_avec_une_police_du_pc() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("texte"), "k", 400, 200).unwrap();
+    d.outil("texte").unwrap();
+    let r = cliquer(&mut d, (40.0, 100.0));
+    assert_eq!(r["etat"]["texte"], true, "l'outil attend du texte");
+    let r = d.texte("VTC", 1.0).unwrap();
+    assert!(r["zone"].is_array(), "le texte est peint");
+    let r = d.touche("Escape", mods(false, false, false), 1.0).unwrap();
+    assert_eq!(r["etat"]["objets"], 1);
+    let r = d.commande("vectoriser").unwrap();
+    assert!(r.get("refus").is_none(), "vectoriser : {}", r["refus"]);
+}
+
+#[test]
+fn couleur_du_fond_et_de_la_selection() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("couleur"), "k", 100, 100).unwrap();
+    assert!(d.couleur("fond", "rouge").is_err());
+    let r = d.couleur("fond", "#ff0000").unwrap();
+    assert_eq!(r["etat"]["fond"], "#ff0000");
+    d.outil("formes").unwrap();
+    glisser(&mut d, (10.0, 10.0), (60.0, 60.0));
+    let p = d.rendu([30, 30, 1, 1]).unwrap();
+    assert_eq!(&p[..4], &[255, 0, 0, 255], "rectangle rouge");
+    d.couleur("fond", "#0000ff").unwrap();
+    let p = d.rendu([30, 30, 1, 1]).unwrap();
+    assert_eq!(&p[..4], &[0, 0, 255, 255], "la sélection a pris le bleu");
+}
+
+#[test]
+fn masque_redessine_toute_la_forme_masquee() {
+    let mut d = deux_formes();
+    let r = d.commande("masque").unwrap();
+    let z: Vec<u64> = r["zone"].as_array().expect("zone").iter().map(|v| v.as_u64().unwrap()).collect();
+    assert!(z[0] <= 20 && z[1] <= 20 && z[0] + z[2] >= 200 && z[1] + z[3] >= 160, "les deux formes sont dans la zone : {z:?}");
+}
+
+#[test]
+fn selection_seule_ne_reecrit_pas_le_brouillon() {
+    let dir = dossier("propre");
+    let a = AtelierDessin::new(dir.clone());
+    a.ouvrir("k", 100, 100).unwrap();
+    a.avec(|d| { d.outil("formes")?; glisser(d, (10.0, 10.0), (50.0, 50.0)); Ok(()) }).unwrap();
+    assert!(a.enregistrer().unwrap());
+    a.avec(|d| { d.outil("selection")?; cliquer(d, (30.0, 30.0)); cliquer(d, (90.0, 90.0)); Ok(()) }).unwrap();
+    assert!(!a.enregistrer().unwrap(), "cliquer pour choisir ne modifie pas le dessin");
+}
+
+#[test]
+fn brouillon_d_une_autre_taille_mis_de_cote() {
+    let dir = dossier("ecarte");
+    let a = AtelierDessin::new(dir.clone());
+    a.ouvrir("k", 100, 100).unwrap();
+    a.avec(|d| { d.outil("formes")?; glisser(d, (10.0, 10.0), (50.0, 50.0)); Ok(()) }).unwrap();
+    a.enregistrer().unwrap();
+    let b = AtelierDessin::new(dir.clone());
+    assert_eq!(b.ouvrir("k", 200, 100).unwrap()["repris"], false);
+    let ecartes = std::fs::read_dir(&dir).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains("ecarte-")).count();
+    assert_eq!(ecartes, 1, "l'ancien dessin est gardé à part, pas écrasé");
+}
+
+#[test]
+fn image_d_une_autre_piece_sans_changer_la_piece_ouverte() {
+    let dir = dossier("image");
+    let a = AtelierDessin::new(dir.clone());
+    a.ouvrir("a", 64, 64).unwrap();
+    a.avec(|d| { d.outil("formes")?; glisser(d, (0.0, 0.0), (64.0, 64.0)); Ok(()) }).unwrap();
+    a.ouvrir("b", 64, 64).unwrap();
+    let p = a.image("a", 64, 64).unwrap();
+    assert_eq!(p.len(), 64 * 64 * 4);
+    assert_eq!(p[(32 * 64 + 32) * 4 + 3], 255, "le dessin de la pièce a");
+    assert_eq!(a.avec(|d| Ok(d.cle().to_owned())).unwrap(), "b", "la pièce ouverte n'a pas changé");
+    assert!(a.image("c", 64, 64).is_err(), "pièce sans dessin");
+}
+
+#[test]
+fn position_et_taille_au_clavier() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("cadre"), "k", 300, 300).unwrap();
+    assert!(d.cadre("x", 10.0).is_err(), "rien de sélectionné");
+    d.outil("formes").unwrap();
+    glisser(&mut d, (20.0, 20.0), (60.0, 60.0));
+    d.outil("selection").unwrap();
+    cliquer(&mut d, (40.0, 40.0));
+    d.cadre("x", 100.0).unwrap();
+    let r = d.cadre("largeur", 80.0).unwrap();
+    let c = r["etat"]["cadre"].as_array().unwrap();
+    assert!((c[0].as_f64().unwrap() - 100.0).abs() < 1.5 && (c[2].as_f64().unwrap() - 80.0).abs() < 1.5, "{c:?}");
+    assert!(d.cadre("largeur", 0.0).is_err());
+    assert!(d.pointeur("bas", 1e300, 0.0, mods(false, false, false), 1.0).is_err(), "position démesurée refusée");
+}
+
+#[test]
+fn deplacer_une_forme_ne_renvoie_que_sa_zone() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("petite-zone"), "k", 1000, 1000).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (10.0, 10.0), (60.0, 60.0));
+    glisser(&mut d, (800.0, 800.0), (990.0, 990.0));
+    d.outil("selection").unwrap();
+    d.commande("aucun").unwrap();
+    let r = glisser(&mut d, (30.0, 30.0), (40.0, 40.0));
+    let z: Vec<u64> = r["zone"].as_array().expect("zone").iter().map(|v| v.as_u64().unwrap()).collect();
+    assert!(z[0] + z[2] < 200 && z[1] + z[3] < 200, "l'autre forme n'est pas redessinée : {z:?}");
+}

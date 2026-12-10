@@ -336,3 +336,16 @@ fn mod_de_livree() {
     assert_eq!(std::fs::read_dir(&dest).unwrap().count(), 2);
     assert_eq!(std::fs::read_dir(&mods).unwrap().count(), 0);
 }
+
+#[test]
+fn preparer_un_vehicule_garde_les_brouillons_de_l_atelier() {
+    let r = dossier("brouillons");
+    std::fs::create_dir_all(r.join("Camions/Ancien")).unwrap();
+    std::fs::write(r.join("Camions/Ancien/cabine.png"), b"x").unwrap();
+    std::fs::write(r.join("tch-pieces.json"), b"{}").unwrap();
+    std::fs::create_dir_all(r.join(BROUILLONS)).unwrap();
+    std::fs::write(r.join(BROUILLONS).join("ets2_x.vectorcraft"), b"dessin").unwrap();
+    vider_sauf_brouillons(&r).unwrap();
+    assert!(!r.join("Camions").exists() && !r.join("tch-pieces.json").exists(), "templates du véhicule précédent effacés");
+    assert_eq!(std::fs::read(r.join(BROUILLONS).join("ets2_x.vectorcraft")).unwrap(), b"dessin", "brouillon gardé");
+}
