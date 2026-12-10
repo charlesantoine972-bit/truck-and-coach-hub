@@ -98,7 +98,12 @@ async function livreeAssembler(cat, choix, charger, porteur){
   };
   const porte = (sorte, id) => !!porteur && porteur.sorte === sorte && porteur.id === id;
   if (chassis) await ajouter(chassis.m, T.chassis, porte('chassis', chassis.id));
-  if (haut) { await ajouter(haut.m, T.haut, porte('haut', haut.id)); if (haut.fen >= 0) await ajouter(haut.fen, T.haut, false); }
+  if (haut) {
+    await ajouter(haut.m, T.haut, porte('haut', haut.id));
+    if (haut.fen >= 0) await ajouter(haut.fen, T.haut, false);
+    // Portes d'un car : peintes avec la livrée de la carrosserie
+    if (haut.portes >= 0) await ajouter(haut.portes, T.haut, porte('haut', haut.id));
+  }
   if (T.interieur) await ajouter(eq.interieur.m, T.interieur, false);
   // Accessoires : sur le point d'attache de leur type (cabine, châssis, intérieur) ; le modèle est fait pour le premier
   // point, retourné sur un point du côté opposé ; sans point d'attache, pas montré

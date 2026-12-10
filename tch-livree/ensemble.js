@@ -105,17 +105,19 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
         const p = `${base}/${sorte}/${f}`;
         let blocs = [];
         try { blocs = lireSii(x => jeu.lire(x), p); } catch { /* fiche illisible */ }
-        for (const b of blocs) if (b.classe.startsWith('accessory_')) { if (!fiches.has(p)) fiches.set(p, b); r.push({ p, b }); }
+        // Portes d'un car : un modèle animé à part (vehicle_animation_data « entrance_doors »), décrit dans le même fichier
+        const portes = blocs.find(b => b.classe === 'vehicle_animation_data' && texte(b.champs.type) === 'entrance_doors');
+        for (const b of blocs) if (b.classe.startsWith('accessory_')) { if (!fiches.has(p)) fiches.set(p, b); r.push({ p, b, portes: portes ? texte(portes.champs.model) : '' }); }
       }
       return r;
     };
     const parFichier = new Map();
-    const piece = (sorte, { p, b }) => {
+    const piece = (sorte, { p, b, portes }) => {
       // detail : nom court du modèle (et sa variante), pour distinguer deux pièces du même nom (ex. châssis porte-conteneurs)
       const v = texte(b.champs.variant), detail = path.posix.basename(modeleDe(b)).replace(/\.pmd$/i, '') + (v && v.toLowerCase() !== 'default' ? `, ${v}` : '');
       const e = { id: b.nom, nom: tr(b.champs.name || b.nom), detail, m: modele(modeleDe(b), v), pour: liste(b.champs.suitable_for),
         defauts: liste(b.champs.defaults).map(sansBarre), template: templates.get(b.nom) || null, partages: partages.get(b.nom) || [] };
-      if (sorte === 'cabin') e.fen = modele(texte(b.champs.windows_model), '', true);
+      if (sorte === 'cabin') { e.fen = modele(texte(b.champs.windows_model), '', true); e.portes = modele(portes); }
       parFichier.set(p, e.id);
       return e;
     };
