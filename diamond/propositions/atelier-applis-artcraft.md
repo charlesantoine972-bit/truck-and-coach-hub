@@ -1,7 +1,7 @@
 # Atelier livrée : reprise de VectorCraft, PhotoCraft et TextureCraft
 
 **Statut : PROPOSITION, à faire valider par Charles avant le premier lot de code.**
-Seule la décision du point 1 est VALIDÉE ; tout le reste (mesures, classement, lots, architecture) est une proposition.
+Seules les paroles de Charles (point 1, « Précisions de Charles », « Ordre de départ ») sont VALIDÉES ; tout le reste (mesures, classement, lots, architecture, mise en œuvre) est une proposition.
 
 Date : 10 décembre 2026. Rédigé à partir des dépôts publics, lus sans rien compiler :
 
@@ -24,6 +24,8 @@ Relu le 10 décembre par `ux-researcher` (hypothèses non testées) et `desktop-
 | Peinture | PhotoCraft |
 | 3D | TextureCraft |
 
+**PROPOSITION de mise en œuvre** (relayée par la session principale, pas dite par Charles, à valider) :
+
 - Licence d'origine MIT, reprise dans un **programme séparé sous GPL v3** (comme `tch-livree`). La Diamond le lance et échange avec lui par fichiers.
 - **Retirer** :
   - les noms, logos et icônes (`docs/brand/LICENSE-brand.txt` impose de les enlever d'une version modifiée) ;
@@ -45,21 +47,23 @@ Relu le 10 décembre par `ux-researcher` (hypothèses non testées) et `desktop-
 
 1. **Des bases en alpha, c'est accepté** : « C'est de l'alpha, ils ne sont pas encore sortis, je les utilise comme base, OK. »
 2. **La rupture d'interface est voulue** : « Pour une cassure, c'est une cassure, c'est ce que je veux. Ce morceau de l'application est vraiment une zone pour le créateur de livrée. »
-   L'Atelier garde l'aspect egui des applis reprises. On l'habille de nos couleurs quand c'est simple (`craft-theme`).
-3. **On reste sur ETS2 et ATS.** Pas de logiciel « à tout faire » pour l'instant.
-4. **Une brique réutilisable, troisième pilier de l'architecture**, à côté du noyau et du socle d'interface. Charles : « Faire une librairie technique : d'un côté le noyau, de l'autre l'interface et ses règles, et de l'autre, une fois terminé, le logiciel de création. Au cas où je dois le réutiliser. »
-   - Le contrat Diamond ↔ Atelier est documenté dans `CONTRAT-NOYAU.md`.
-   - Ce qui est propre au jeu (véhicules, templates, `.scs`) est un module isolé, branché sur la brique.
-   - La GPL v3 de l'Atelier reste séparée du noyau non libre : la Diamond et l'Atelier communiquent par fichiers et arguments, jamais par du code lié.
+3. **On reste sur ETS pour le moment** : « Ça peut devenir un logiciel à tout faire, mais non, non. On va rester sur ETS pour le moment. »
+4. **Une brique réutilisable**, à côté du noyau et de l'interface. Charles : « Faire une librairie technique : d'un côté le noyau, de l'autre l'interface et ses règles, et de l'autre, une fois terminé, le logiciel de création. Au cas où je dois le réutiliser. »
 5. **Deux versions de l'Atelier** : « La branche technique est celle qui est raccordée aux mises à jour des outils qu'on utilise. La version officielle n'est pas raccordée avant test. Avoir 2 versions du logiciel. »
-   - La **version technique** suit ArtCraft.
-   - La **version officielle**, livrée avec la Diamond, reste figée sur une version testée. Elle n'avance qu'après les tests et l'accord de Charles.
+
+**PROPOSITION de mise en œuvre des précisions** (pas dite par Charles, à valider) :
+
+- Habiller l'Atelier de nos couleurs quand c'est simple (`craft-theme`).
+- Documenter le contrat Diamond ↔ Atelier dans `CONTRAT-NOYAU.md`.
+- Isoler ce qui est propre au jeu (véhicules, templates, `.scs`) dans un module branché sur la brique.
+- Garder la GPL v3 de l'Atelier séparée du noyau non libre : fichiers et arguments, jamais de code lié.
+- La version technique suit ArtCraft ; la version officielle, livrée avec la Diamond, reste figée sur une version testée et n'avance qu'après les tests et l'accord de Charles.
 
 ### Ordre de départ (VALIDÉ, Charles, 10 décembre)
 
 > « Je mets mon veto et on fait les 3 d'un coup pour le début. Pourquoi en faire 2 quand on peut en faire 3. »
 
-Le socle et la première boucle (lots S1, S2 et S3, point 6) se font pour VectorCraft, PhotoCraft et TextureCraft **en même temps**. Cela tranche le désaccord des relecteurs sur l'ordre des lots.
+Les trois applis avancent ensemble dès le premier lot. *(PROPOSITION : concrètement, les lots S1, S2 et S3 du point 6 se font pour les trois applis en même temps.)*
 
 ## 2. Ce qu'on a mesuré
 
@@ -241,7 +245,7 @@ Ce découpage suit l'ordre de priorité : socle d'abord, puis le niveau 1, puis 
 
 ### Ordre des lots
 
-**VALIDÉ (Charles, 10 décembre, point 1)** : S1, S2 et S3 se font pour les trois applis en même temps (S2-V, S2-P, S2-T ensemble, puis S3-V, S3-P, S3-T et le lot Diamond).
+**VALIDÉ (Charles, 10 décembre, point 1)** : les trois applis ensemble dès le premier lot. **PROPOSITION** qui en découle : S1, S2 et S3 pour les trois applis en même temps (S2-V, S2-P, S2-T ensemble, puis S3-V, S3-P, S3-T et le lot Diamond).
 
 **Risques connus** (relevés par `desktop-app-engineer` ; Charles a maintenu son veto) :
 
