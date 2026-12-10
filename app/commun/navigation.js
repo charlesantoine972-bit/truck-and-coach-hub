@@ -12,6 +12,7 @@ const EDITEUR_VIEWS = ['at-carriere', 'at-camion', 'at-remorque', 'at-coach'];
 const ENT_VIEWS = ['entreprise', 'feuilleRoute', 'flotte', 'garages', 'finances', 'telemetrie'];
 const EN_JEU_VIEWS = ['accueil', 'cartePerso', 'hud', 'modes'];
 let lastEnJeu = 'accueil';   // page du groupe « Général » (ex-« En jeu ») où revenir avec Retour
+let atelierPrecedent = 'hub';   // espace d'où l'on est venu dans l'Atelier livrée (bouton « ← espace précédent » : fonctionnalites/livree/espace-atelier.js)
 const inEntreprise = () => state.side === 'hub' && ENT_VIEWS.includes(state.view);
 function setSide(side){
   state.side = side;
@@ -160,6 +161,8 @@ function go(view, rail){
   if (view !== 'reglages' && view !== 'support' && !rail) lastView[side] = view;
   // Seules les pages du groupe « Général » servent de retour depuis Entreprise (jamais Paramètres ni Aide : sinon Retour tourne en boucle)
   if (side === 'hub' && EN_JEU_VIEWS.includes(view)) lastEnJeu = view;
+  if (side === 'livree' && state.side !== 'livree') atelierPrecedent = state.side;
+  document.documentElement.toggleAttribute('data-atelier', view === 'livree');   // Atelier en pleine largeur : sans menu latéral ni barres de l'appli
   setSide(side);
   if ((side === 'atelier' || side === 'editeur') && typeof majMenuRealiste === 'function') majMenuRealiste();
   // ouvre la catégorie qui contient la page demandée

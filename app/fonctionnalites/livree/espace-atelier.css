@@ -1,0 +1,221 @@
+/* Espace Atelier livrée : INTERFACE FIGÉE (demande de Charles, 10 décembre 2026). Structure décrite dans REFERENTIEL-UI.md § 18.
+   Tokens uniquement ; seules exceptions (contenu, pas interface) : la feuille blanche sous le template et la vue 3D (livree.css).
+   Pleine largeur : dans l'atelier, ni rail global, ni menu latéral, ni barre de page, ni barre d'état de l'appli (html[data-atelier]). */
+
+html[data-atelier] .side,html[data-atelier] #pageBar,html[data-atelier] #barreEtat,html[data-atelier] #atFloat{display:none!important}
+html[data-atelier] .main{padding:0;overflow:hidden}
+main > section#v-livree{max-width:none;margin:0}
+#v-livree.atelier{--at-barre:36px;--at-ctl:30px;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--bg);color:var(--soft);font-size:var(--fs-second)}
+#v-livree.atelier.hidden{display:none}
+.atelier button{font-family:inherit}
+.atelier :focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
+/* Sur un fond orange, le cadre orange disparaît : double anneau texte + fond (WCAG 2.4.7) */
+.atelier [aria-pressed="true"]:focus-visible,.atelier .btn.primary:focus-visible,.atelier .seg button.on:focus-visible,.at-b-primaire:focus-visible{outline-color:var(--text);box-shadow:inset 0 0 0 calc(var(--focus-w) * 2) var(--bg)}
+.at-pastille:focus-visible{outline-offset:2px}
+.at-pousse{flex:1}
+.at-sep{width:1px;height:24px;background:var(--line);flex:none}
+
+/* --- Contrôles compacts de l'atelier (même dessin partout) --- */
+.at-b,.at-bouton-barre{height:var(--at-ctl);min-width:var(--at-ctl);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border-radius:var(--radius-sm);border:var(--border) solid transparent;background:transparent;color:var(--text);font-size:var(--fs-second);white-space:nowrap;cursor:pointer}
+.at-b:hover:not(:disabled),.at-bouton-barre:hover{background:var(--hover)}
+.at-b[aria-pressed="true"]{background:var(--active);border-color:var(--line-fort)}
+.at-b:disabled{opacity:.55;cursor:not-allowed}
+.at-b-icone{padding:0;width:var(--at-ctl)}
+.at-b-primaire{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--fw-demi)}
+.at-b-primaire:hover:not(:disabled){background:var(--accent-strong)}
+.at-b[hidden]{display:none}
+.atelier .btn.at-btn{height:var(--at-ctl);padding:0 12px;border-radius:var(--radius-sm);font-size:var(--fs-second);white-space:nowrap}
+.at-champ{display:inline-flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
+.at-champ-col{flex-direction:column;align-items:stretch;gap:2px}
+.at-champ input,.at-champ select{height:var(--at-ctl);box-sizing:border-box;padding:0 8px;border-radius:var(--radius-sm);border:var(--border) solid var(--ctl);background:var(--panel);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+.at-champ input{width:72px}
+.at-champ select{min-width:120px;max-width:300px;text-overflow:ellipsis}
+.at-champ > span{flex:none}
+.at-champ-piece select{max-width:220px}
+#atelierModOuvrir{margin-left:auto}
+.at-controle > :not(.at-champ):not(.at-pousse){flex:none}
+.at-touche{color:var(--muted);font-size:var(--fs-meta)}
+
+/* --- 1. Barre de menus --- */
+.at-barre{height:var(--at-barre);flex:none;display:flex;align-items:center;gap:2px;padding:0 8px;background:var(--nav);border-bottom:var(--border) solid var(--line)}
+.at-espace{position:relative;display:flex;align-items:stretch;height:28px;margin-right:8px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);overflow:visible}
+.at-retour,.at-espaces{display:flex;align-items:center;gap:6px;border:0;background:var(--panel);color:var(--text);font-size:var(--fs-second);font-weight:var(--fw-demi);cursor:pointer}
+.at-retour{padding:0 10px;border-radius:var(--radius-md) 0 0 var(--radius-md)}
+.at-espaces{width:28px;justify-content:center;border-left:var(--border) solid var(--line-fort);border-radius:0 var(--radius-md) var(--radius-md) 0}
+.at-retour:hover,.at-espaces:hover,.at-espaces[aria-expanded="true"]{background:var(--hover)}
+.at-menus{display:flex;align-items:center;gap:2px}
+.at-menus > div{position:relative}
+.at-menus > div > button{height:28px;padding:0 9px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
+.at-menus > div > button:hover,.at-menus > div > button[aria-expanded="true"]{background:var(--active);color:var(--text)}
+.at-bouton-barre{border-color:var(--line);color:var(--soft)}
+.at-bouton-barre b{color:var(--text);font-weight:var(--fw-demi)}
+
+/* Menus déroulants (barre de menus, liste des espaces, « … » du bandeau) */
+.at-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:240px;width:max-content;max-width:min(420px,calc(100vw - 24px));display:flex;flex-direction:column;gap:1px;padding:6px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
+.at-menu[hidden]{display:none}
+.at-menu [role^="menuitem"]{display:flex;align-items:center;gap:10px;min-height:30px;padding:4px 10px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font-size:var(--fs-second);text-align:left;white-space:nowrap;cursor:pointer}
+.at-menu [role^="menuitem"]:hover,.at-menu [role^="menuitem"]:focus{background:var(--hover)}
+.at-menu [role^="menuitem"]:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
+.at-menu [aria-disabled="true"]{color:var(--muted)}
+.at-menu .at-m-nom{flex:1}
+.at-menu .at-m-rac{color:var(--muted);font-size:var(--fs-meta)}
+.at-menu .at-m-coche{width:14px;color:var(--accent);flex:none}
+.at-menu [role="separator"]{height:1px;margin:4px 6px;background:var(--line)}
+.at-menu-espaces{min-width:280px}
+.at-menu-espaces [role^="menuitem"]{align-items:flex-start;padding:8px 10px}
+.at-menu-espaces .at-m-desc{display:block;color:var(--muted);font-size:var(--fs-meta)}
+.at-menu-espaces .at-m-pied{padding:8px 10px 4px;color:var(--muted);font-size:var(--fs-meta);border-top:var(--border) solid var(--line);margin-top:4px}
+
+/* --- 2. Bandeau de contrôle --- */
+.at-controle{flex:none;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border-bottom:var(--border) solid var(--line)}
+.at-modes{display:flex;gap:2px;padding:3px;background:var(--nav);border-radius:var(--radius-md)}
+.at-modes button{height:28px;display:flex;align-items:center;gap:6px;padding:0 12px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
+.at-modes button:hover{background:var(--hover);color:var(--text)}
+.at-modes button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:var(--fw-gras)}
+.atelier .seg.at-jeu{padding:3px;gap:2px;border:0;border-radius:var(--radius-md);background:var(--nav)}
+.atelier .seg.at-jeu button{height:28px;padding:0 10px;border-radius:var(--radius-sm)}
+.at-progres{width:120px;flex:none}
+.at-progres[hidden]{display:none}
+
+/* --- 3. Options de l'outil --- */
+.at-options{flex:none;min-height:38px;display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:center;gap:8px;padding:4px 10px;background:var(--bg);border-bottom:var(--border) solid var(--line)}
+.at-options .at-opt-nom{color:var(--text);font-weight:var(--fw-demi);margin-right:4px}
+.at-options .at-opt-aide{color:var(--muted)}
+.at-pastille{width:22px;height:22px;padding:0;border-radius:var(--radius-sm);border:var(--border) solid var(--line-fort);cursor:pointer;forced-color-adjust:none}
+.at-pastille-grande{width:32px;height:32px}
+.at-groupe{display:flex;gap:2px}
+
+/* --- 4. Zone de travail --- */
+.at-travail{flex:1;min-height:0;display:flex}
+.at-outils{width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:var(--nav);border-right:var(--border) solid var(--line);overflow-y:auto}
+.at-outil{width:34px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
+.at-outil:hover{background:var(--hover);color:var(--text)}
+.at-outil[aria-pressed="true"]{background:var(--active);color:var(--text);border-color:var(--line-fort)}
+@media (max-height:800px){ .at-outil{height:28px} .at-outils{gap:1px} }
+.at-outils-sep{width:22px;height:1px;margin:3px 0;background:var(--line);flex:none}
+.at-document{flex:1;min-width:0;display:flex;flex-direction:column}
+.at-onglet-doc{height:30px;flex:none;display:flex;align-items:flex-end;padding-left:8px;background:var(--nav);border-bottom:var(--border) solid var(--line)}
+.at-doc{height:28px;display:flex;align-items:center;padding:0 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);border:var(--border) solid var(--line);border-bottom:0;border-radius:var(--radius-md) var(--radius-md) 0 0;box-shadow:inset 0 var(--bar) 0 var(--accent);color:var(--text);font-size:var(--fs-meta)}
+/* Messages près du travail : préparation, import, export, « pas encore relié » (non bloquants) */
+.at-messages{flex:none;display:flex;flex-direction:column;gap:2px;padding:0 12px;background:var(--bg)}
+.at-messages .livree-etat{margin:0;min-height:0;padding:0}
+.at-messages .livree-etat:not(:empty){padding:6px 0}
+.at-messages .livree-etat:not(:empty) + .livree-etat:not(:empty){border-top:var(--border) solid var(--line)}
+.at-message:not(:empty)::before{content:"ⓘ ";color:var(--info)}
+.at-vues{--at-seconde:300px;flex:1;min-height:0;display:flex}
+.at-vue{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--map)}
+.at-vue-principale{flex:1}
+.at-vue-seconde{width:var(--at-seconde);flex:none}
+.at-vue-nom{position:absolute;top:6px;right:10px;z-index:2;padding:0 4px;border-radius:var(--radius-sm);background:var(--bg);color:var(--muted);font-size:var(--fs-meta);pointer-events:none}
+.at-vue-principale .at-vue-nom{right:auto;left:30px;top:24px}
+.at-separateur{position:relative;width:6px;flex:none;background:var(--ctl);cursor:col-resize;touch-action:none}
+.at-separateur::before{content:"";position:absolute;inset:0 -9px;z-index:3}
+.at-separateur:hover,.at-separateur:focus-visible{background:var(--line-fort)}
+
+/* Toile à plat avec règles */
+.at-plat{flex:1;min-height:0;display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:20px minmax(0,1fr)}
+.at-regle{position:relative;overflow:hidden;background:var(--nav);color:var(--muted);font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
+.at-regle-coin{grid-area:1/1;border-right:var(--border) solid var(--line);border-bottom:var(--border) solid var(--line)}
+.at-regle-h{grid-area:1/2;border-bottom:var(--border) solid var(--line)}
+.at-regle-v{grid-area:2/1;border-right:var(--border) solid var(--line)}
+.at-regle i{position:absolute;background:var(--line-fort)}
+.at-regle-h i{bottom:0;width:1px;height:5px}
+.at-regle-h i.g{height:10px}
+.at-regle-v i{right:0;height:1px;width:5px}
+.at-regle-v i.g{width:10px}
+.at-regle span{position:absolute;line-height:1}
+.at-regle-h span{top:1px;margin-left:3px}
+.at-regle-v span{left:1px;margin-top:3px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.atelier[data-regles="non"] .at-plat{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}
+.at-toile{grid-area:2/2;position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:24px}
+.at-toile .livree-feuille{position:relative;flex:none;width:auto;min-width:0;border:0;border-radius:0;overflow:hidden;box-shadow:0 0 0 var(--border) var(--line-fort)}
+.at-toile .livree-feuille img,.at-toile .livree-feuille canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.at-toile .livree-vide{max-width:420px}
+/* Dans la seconde vue : pas de règles, marges réduites */
+.at-vue-seconde .at-plat{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}
+.at-vue-seconde .at-regle{display:none}
+.at-vue-seconde .at-toile{padding:28px 10px 10px}
+
+/* Vue 3D (même rendu que livree.css, cadrée dans la vue) */
+.at-3d{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px}
+.at-vue-principale .at-3d{padding:8px 8px calc(var(--at-bandeau-h, 44px) + 28px)}
+.at-3d .livree-scene{flex:1;min-height:120px;aspect-ratio:auto;max-height:none;border-radius:var(--radius-sm)}
+.at-vue-seconde .at-3d{padding-top:26px}
+/* Aide de la vue 3D : lue avec la vue (aria-describedby) et rappelée dans la barre d'état, pas affichée sous la vue */
+.at-3d .livree-legende{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.at-3d .livree-commandes{justify-content:center;gap:2px}
+.at-3d .livree-commandes .at-b{background:var(--panel);border-color:var(--line)}
+.at-3d .livree-vide,.at-toile .livree-vide{margin:auto;color:var(--soft);text-align:center}
+
+/* Bandeau contextuel : toujours dans la toile, « … » et × toujours visibles */
+.at-bandeau{position:absolute;left:12px;right:12px;bottom:14px;z-index:5;display:flex;justify-content:center;pointer-events:none}
+.at-bandeau-boite{position:relative;max-width:100%;pointer-events:auto}
+.at-bandeau[hidden]{display:none}
+.at-bandeau-barre{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:4px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
+.at-bandeau-barre > *{flex:none}
+.at-bandeau-fin{display:flex;gap:2px;flex:none}
+.at-bandeau-barre .at-b{padding:0 8px;gap:5px}
+.at-bandeau-barre .at-b-icone{padding:0}
+.at-b-sep{width:1px;height:22px;margin:0 4px;background:var(--line-fort);flex:none}
+.at-menu-bandeau{top:auto;bottom:calc(100% + 6px);left:auto;right:0}
+.at-vue-principale .at-toile{padding-bottom:calc(var(--at-bandeau-h, 44px) + 28px)}
+.at-bandeau-afficher{position:absolute;right:16px;bottom:16px;z-index:5;height:var(--at-ctl);display:flex;align-items:center;gap:8px;padding:0 12px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);background:var(--panel);color:var(--text);font-size:var(--fs-second);cursor:pointer}
+.at-bandeau-afficher[hidden]{display:none}
+
+/* Panneaux à droite */
+.at-bande{width:40px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:var(--nav);border-left:var(--border) solid var(--line)}
+.at-bande button{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
+.at-bande button:hover{background:var(--hover)}
+.at-bande button[aria-pressed="true"]{background:var(--active);color:var(--text);border-color:var(--line-fort)}
+.at-panneaux{width:290px;flex:none;overflow-y:auto;background:var(--nav);border-left:var(--border) solid var(--line)}
+.at-panneaux[hidden]{display:none}
+.at-pan{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-bottom:var(--border) solid var(--line)}
+.at-pan[hidden]{display:none}
+.at-pan h2{margin:0 0 2px;padding-bottom:6px;font-size:var(--fs-second);font-weight:var(--fw-demi);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent);align-self:flex-start}
+.atelier .at-sous-titre{margin:4px 0 0;font-size:var(--fs-second);font-weight:var(--fw-demi);color:var(--text)}
+.at-couleurs{display:flex;gap:8px;align-items:center}
+.at-ligne{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.at-ligne-col{flex-direction:column;align-items:stretch}
+.at-rvb .at-champ input{width:60px}
+.at-pan .at-champ input[type="text"]{width:120px}
+.at-legende{margin:0;color:var(--muted);font-size:var(--fs-meta);line-height:1.45}
+.at-liste{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+.at-liste li{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-radius:var(--radius-sm);color:var(--text);font-size:var(--fs-second);overflow-wrap:anywhere}
+.at-liste li.on{background:var(--panel);box-shadow:inset 0 0 0 var(--border) var(--info)}
+.at-liste li small{color:var(--muted);font-size:var(--fs-meta)}
+ol.at-liste{counter-reset:none}
+.at-props{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:var(--fs-second)}
+.at-props dt{color:var(--muted)}
+.at-props dd{margin:0;color:var(--text);overflow-wrap:anywhere}
+.at-pan .livree-legende{font-size:var(--fs-meta)}
+.at-pan .at-b{border-color:var(--line);background:var(--panel)}
+
+/* --- 5. Barre d'état --- */
+.at-etat{height:28px;flex:none;display:flex;align-items:center;gap:18px;padding:0 12px;background:var(--nav);border-top:var(--border) solid var(--line);color:var(--muted);font-size:var(--fs-meta);white-space:nowrap;overflow:hidden}
+.at-etat b{color:var(--soft);font-weight:var(--fw-demi)}
+#atelierAstuce{overflow:hidden;text-overflow:ellipsis}
+
+/* Fenêtres (mod .scs, aide) */
+.at-dialogue{width:min(480px,calc(100vw - 32px));padding:20px 22px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);background:var(--panel);color:var(--soft);box-shadow:var(--shadow-lg)}
+.at-dialogue::backdrop{background:var(--scrim)}
+.at-dialogue[open]{display:flex;flex-direction:column;gap:10px}
+.at-dialogue h2{margin:0;font-size:var(--fs-sous);color:var(--text)}
+.at-dialogue p{margin:0}
+.at-dialogue .field input{width:100%;box-sizing:border-box}
+.at-dialogue-large{width:min(720px,calc(100vw - 32px));max-height:calc(100vh - 64px)}
+.at-dialogue-pied{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.at-aide{overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.at-aide h3{margin:0;font-size:var(--fs-corps);color:var(--text)}
+.at-aide ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.at-aide dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+.at-aide dt{color:var(--text);font-variant-numeric:tabular-nums}
+.at-aide dd{margin:0}
+
+
+/* Contraste élevé de Windows */
+@media (forced-colors:active){
+  .at-modes button[aria-pressed="true"],.at-outil[aria-pressed="true"],.at-bande button[aria-pressed="true"],.at-b[aria-pressed="true"]{outline:2px solid Highlight}
+  .at-b-primaire{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:HighlightText}
+  .at-separateur{background:CanvasText}
+  .at-menu [aria-disabled="true"]{color:GrayText}
+}

@@ -486,3 +486,74 @@ Tu dois adopter une démarche combinant les compétences d'un :
 - Responsable qualité.
 
 L'objectif final est de construire une application professionnelle, maintenable, évolutive, accessible et cohérente sur le long terme, tout en préservant son identité graphique et fonctionnelle.
+
+## 18. Espace Atelier livrée : interface figée
+
+Demande de Charles (10 décembre 2026) : « Il faut arrêter de faire 20 000 refontes d'interface. Il faut que l'interface soit bloquée, que les moteurs soient là, les outils soient présents, mais peut-être pas tous fonctionnels. » Décision VALIDÉE le même jour (option A) : l'Atelier reste en web dans la Diamond ; les moteurs d'ArtCraft (VectorCraft d'abord) sont branchés derrière, en Rust, sans reprendre leur interface egui.
+
+Cette section décrit la structure **figée**. On y branche les moteurs outil par outil ; on ne la redessine pas. Tout changement de disposition, d'ordre, de nom ou d'emplacement passe par une demande de Charles. Sources : maquettes Claude Design de l'écran de l'atelier et du bandeau contextuel (PROPOSITIONS vues par Charles), `diamond/TABLEAU-DE-BORD.md`.
+
+### 18.1. Fichiers
+
+- `app/index.html`, section `#v-livree` : toute la structure (aucun élément créé ailleurs, sauf les entrées de menus, les outils et les options, tirées des tables ci-dessous, et le calque de la livrée importée sur la toile, `#atelierLivreeToile`).
+- `app/fonctionnalites/livree/espace-atelier.js` : tables `ATELIER_OUTILS`, `ATELIER_OPTIONS`, `ATELIER_MENUS`, `ATELIER_MENU_BANDEAU` (la liste figée des outils et des commandes), modes, menus, panneaux, règles, bandeau, raccourcis, fenêtres.
+- `app/fonctionnalites/livree/espace-atelier.css` : mise en page, tokens uniquement.
+- `app/fonctionnalites/livree/livree.js` et `vue3d.js` : le travail réel (véhicule, templates, 3D, import, export, mod `.scs`).
+
+### 18.2. Disposition (de haut en bas)
+
+1. **Barre de menus** (36 px) : bouton scindé « ← *espace précédent* » (clic : retour ; « ▾ » : liste des espaces, l'Atelier coché « Tu es ici ») ; menus Fichier, Édition, Objet, Calque, Sélection, Affichage, Fenêtre, Aide ; à droite « Espace de travail : Livrée ».
+2. **Bandeau de contrôle** : modes Dessin / Peinture / 3D ; jeu (ETS2 / ATS) ; Véhicule ; « Préparer les templates » ; Pièce ; à droite, seule action orange de la rangée : « Créer le mod .scs » (le mode et le jeu choisis suivent l'état sélectionné de l'appli, comme les autres sélecteurs).
+3. **Options de l'outil** : nom de l'outil puis ses réglages (famille de l'outil : objet, pixels, peinture, remplissage, décalcomanie, pipette, vue).
+4. **Zone de travail**, de gauche à droite : colonne d'outils (44 px) ; document (onglet du document, messages, vue principale avec règles, séparateur réglable, seconde vue) ; bande d'icônes des panneaux (40 px) ; panneaux (290 px).
+5. **Barre d'état** (28 px) : aide de l'outil, taille du template, outil, mode.
+
+Pleine largeur (VALIDÉ) : dans l'atelier, ni rail global, ni menu latéral, ni barre de page, ni barre d'état de l'appli (`html[data-atelier]`).
+
+### 18.3. Modes
+
+- **Dessin** et **Peinture** : la toile à plat (template du jeu, avec la livrée importée dessous) en grand, l'aperçu 3D dans la seconde vue.
+- **3D** : le véhicule en grand, le template à plat dans la seconde vue.
+- Les deux vues échangent leur place ; la colonne d'outils ne montre que les outils du mode. Raccourcis 1, 2, 3.
+
+### 18.4. Outils (colonne, dans cet ordre)
+
+| Groupe | Outil (touche) | Modes |
+|---|---|---|
+| Sélection | Sélection (V), Sélection directe (A), Sélection rectangulaire (R), Sélection elliptique (O), Lasso (L), Baguette magique (W) | selon `ATELIER_OUTILS` |
+| Tracé | Plume (P), Formes (M), Texte (T) | |
+| Peinture | Pinceau (B), Crayon (N), Gomme (E), Remplissage (G), Dégradé (D), Décalcomanie (K) | |
+| Couleur et vue | Pipette (I), Main (H), Zoom (Z) | |
+
+Outils du niveau 1 de l'inventaire (`diamond/propositions/atelier-applis-artcraft.md`) ; les fonctions sans outil propre (refléter, aligner, décalage de tracé, Pathfinder, masques, transformation libre) sont dans les menus et les options.
+
+### 18.5. Panneaux
+
+Couleur (premier plan, arrière-plan, hexadécimal, RVB, couleurs récentes) ; Calques (template du jeu verrouillé, toujours au-dessus, jamais exporté ; la livrée) ; Pièces (pièce affichée, export PNG, accessoires peints, livrées importées) ; Propriétés ; Historique. La bande d'icônes et le menu Fenêtre les affichent ou les masquent ; « Rétablir la disposition » revient à Couleur, Calques, Pièces.
+
+### 18.6. Bandeau contextuel
+
+Barre flottante dans la toile, jamais au-dessus de la sélection, toujours dans la vue (« … » et × restent visibles, elle passe sur deux lignes si la vue est étroite). Tant qu'il n'y a pas de sélection, elle est ancrée en bas de la vue principale. Contenu selon le mode : Importer ma livrée… (seule action orange), Retirer ma livrée, puis Ajouter du texte et Remplir la pièce (Dessin, Peinture) ou Poser en décalcomanie et Symétrie G/D (3D), puis « Voir en 3D » ou « Voir à plat », « … », ×. F6 y va, Échap revient ; Ctrl + . l'affiche ou la masque.
+
+### 18.7. Élément pas encore relié
+
+- Il reste **visible, à sa place définitive, et utilisable au clavier**.
+- Il ne fait **rien d'autre** qu'afficher, dans la zone des messages au-dessus de la toile (`role="status"`), une phrase du type : « « Plume » : outil pas encore relié — affiché pour l'essai de l'interface. » (commande : « commande pas encore reliée — affichée… » ; réglage : « réglage pas encore relié — affiché… »). Jamais « bientôt » (refusé par Charles).
+- Un réglage pas relié revient à sa valeur ; une case revient à son état ; rien n'est écrit, rien n'est perdu.
+- Dans le code : attribut `data-nr` (et `data-nr-sorte`), ou `nr: true` dans une table de menus. Relier un outil = lui donner `relie` (ou `action`) ; la disposition ne change pas.
+- Menu Aide → « Aide de l'atelier et raccourcis » dit ce qui marche aujourd'hui.
+
+### 18.8. Clavier et accessibilité
+
+- Menus : motif « bouton de menu » (Entrée, Espace, flèches, Début, Fin, première lettre, Échap rend le focus ; ← / → passent au menu voisin).
+- Colonne d'outils, bandeau, bande des panneaux : barres d'outils à un seul arrêt de tabulation (flèches dedans).
+- Séparateur des vues : `role="separator"`, flèches (Maj : pas de 64 px), double-clic : 300 px.
+- Vue 3D : flèches, + et -, 0 ; boutons pour tourner et zoomer sans glisser (WCAG 2.5.7).
+- Raccourcis : 1 / 2 / 3 et lettres des outils (seulement quand le focus est dans la colonne d'outils, la toile, la vue 3D ou les options : WCAG 2.1.4), Ctrl + I (importer), Ctrl + E (mod), Ctrl + . (bandeau), F6, F1 (aide), Alt + ← (espace précédent). Aucune lettre seule n'agit dans un champ de saisie.
+- Focus visible sur les fonds orange : double anneau (texte + fond).
+- Séparateur : clic simple = seconde vue étroite / normale (pas seulement au glisser).
+- Fenêtres « Créer le mod .scs » et « Aide » : `<dialog>` modal, Échap ferme, le focus revient au bouton d'origine.
+
+### 18.9. Captures de référence
+
+`docs/captures/atelier/` : l'écran figé en 1440 × 900 (vide, Peinture, 3D, Dessin avec le menu Fichier ouvert, liste des espaces, Aide), en 1280 × 800 et en 1024 × 768, avec un vrai template du jeu (Volvo FH6) et une livrée d'essai, par le pont simulé ; `avant-l0-…` montre l'ancienne page. Refaire : `node tools/pont-simule-livree.mjs <templates> 5182` puis `node tools/captures-atelier.mjs http://localhost:5182 docs/captures/atelier`. Toute modification de l'atelier se compare à ces captures.

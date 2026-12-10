@@ -1,9 +1,10 @@
 /* Atelier livrée : templates de peinture (gabarits) tirés du jeu installé du joueur.
    Diamond lance le programme séparé tch-livree (GPL-3) par window.tel.livree (voir CONTRAT-NOYAU.md) : lecture seule du jeu,
    templates écrits dans le dossier de données de l'appli, puis copiés dans le dossier choisi par le joueur.
-   Parcours : jeu → véhicule → « Préparer les templates » → cabine ou accessoire → vue 3D (importer sa livrée pour la voir
-   sur le véhicule) ou aperçu à plat (second onglet) → export PNG, ou mod du jeu (.scs) avec les livrées importées.
-   Moteur 3D : vue3d.js.
+   Parcours : jeu → véhicule → « Préparer les templates » → pièce (cabine ou accessoire) → vue 3D (importer sa livrée pour la voir
+   sur le véhicule) et toile à plat → export PNG, ou mod du jeu (.scs) avec les livrées importées.
+   Moteur 3D : vue3d.js. Interface de l'espace (menus, outils, modes, panneaux, fenêtre du mod) : espace-atelier.js,
+   prévenu par atelierMaj() et atelierHisto() quand l'état change.
    Page ouverte depuis sa tuile de Modes de jeu ; son branchement est en bas de ce fichier (pas dans demarrage.js). */
 
 const livree = { jeu: null, listes: {}, resultat: null, occupe: false, apercu: 0, vue: undefined, gabarit: null, livrees: new Map() };
@@ -33,7 +34,7 @@ function livreeBoutons(){
   livEl('livreeVehicule').disabled = !pret || occ || !livree.listes[livree.jeu];
   livEl('livreeGenerer').disabled = !pret || occ || !livEl('livreeVehicule').value;
   livEl('livreeTemplate').disabled = occ || !r;
-  livEl('livreeExporter').disabled = livEl('livreeExporter3d').disabled = occ || !r || !livEl('livreeTemplate').value;
+  livEl('livreeExporter').disabled = occ || !r || !livEl('livreeTemplate').value;
   livEl('livreeExporterTout').disabled = occ || !r || !r.dossier;
   livEl('livreeImporter').disabled = livEl('livreeRetirer').disabled = occ;
   livreeModBloc();
@@ -62,9 +63,10 @@ function livreeModBloc(){
   const r = livree.resultat, n = livreeModCabines().length;
   const acc = r ? r.templates.filter(t => t.mod && t.sorte === 'accessoire' && livree.livrees.has(t.fichier)).length : 0;
   livEl('livreeCreerMod').disabled = livree.occupe || !n;
-  livEl('livreeModResume').textContent = !r ? '' : n
+  livEl('livreeModResume').textContent = !r ? 'Choisis un véhicule, prépare ses templates, puis importe ta livrée sur une cabine.' : n
     ? `Dans le mod : ${n} ${livreePiece(n)}${acc ? ` et ${acc} accessoire${acc > 1 ? 's' : ''}` : ''} avec ta livrée.`
     : `Importe ta livrée sur au moins une ${livreePiece(1)} pour créer le mod.`;
+  if (typeof atelierMaj === 'function') atelierMaj();
 }
 function livreeApercuVide(texte){
   livEl('livreeFeuille').hidden = true;
@@ -75,9 +77,9 @@ function livreeApercuVide(texte){
 }
 /* Vue 3D cachée, avec un message à la place */
 function livree3dVide(texte){
-  // Le focus était dans la vue ou ses boutons : il revient à l'onglet au lieu de repartir en haut de la page
-  if (livEl('livreePan-3d').contains(document.activeElement) && document.activeElement !== livEl('livreeFichier')) livEl('livreeTab-3d').focus();
-  ['livreeScene', 'livree3dAide', 'livree3dActions', 'livree3dCommandes', 'livreeMod'].forEach(id => { livEl(id).hidden = true; });
+  // Le focus était dans la vue ou ses boutons : il revient au choix de la pièce au lieu de repartir en haut de la page
+  if (livEl('atelier3d').contains(document.activeElement)) (livEl('livreeTemplate').disabled ? livEl('livreeTitre') : livEl('livreeTemplate')).focus();
+  ['livreeScene', 'livree3dAide', 'livree3dCommandes'].forEach(id => { livEl(id).hidden = true; });
   livEl('livree3dEtat').textContent = '';
   livreeModEtat('');
   if (livree.vue) livree.vue.vider();
@@ -104,6 +106,7 @@ function livreeOublierResultat(){
 }
 
 async function renderLivree(){
+  if (typeof atelierEntrer === 'function') atelierEntrer();
   if (!livree.jeu) livree.jeu = typeof activeGame !== 'undefined' && activeGame === 'ats' ? 'ats' : 'ets2';
   document.querySelectorAll('#livreeJeu button').forEach(b => { const on = b.dataset.jeu === livree.jeu; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   if (!window.tel || !window.tel.livree) {
@@ -139,7 +142,7 @@ async function livreeListe(){
   }).join('');
   if (liste.some(v => v.id === garde)) sel.value = garde;
   livreeBoutons();
-  if (!livree.resultat && !livree.occupe) livreeEtat(`${liste.length} véhicules trouvés dans ${g === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2'}.`);
+  if (!livree.resultat && !livree.occupe) livreeEtat(`${liste.length} véhicule${liste.length > 1 ? 's' : ''} trouvé${liste.length > 1 ? 's' : ''} dans ${g === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2'}.`);
 }
 
 /* Dessine les templates du véhicule choisi (Volvo FH6 complet : environ 1 min 20 sur ETS2 1.62) */
@@ -163,8 +166,9 @@ async function livreeGenerer(){
   livEl('livreeTemplate').innerHTML = groupe('cabine', 'Cabines, caisses et châssis') + groupe('accessoire', 'Accessoires à texture propre');
   livreeBoutons();
   livEl('livreeTemplate').focus();
-  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '');
+  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + ' Export du template : panneau Pièces ou menu Fichier.';
   livreeEtat(fin);
+  if (typeof atelierHisto === 'function') atelierHisto(`Templates préparés : ${r.data.nom}`);
   livreeVoir();
 }
 function livreeProgression(m){
@@ -196,15 +200,16 @@ async function livreeVoir(){
   livEl('livreeLegende').textContent = t && t.sorte === 'accessoire'
     ? 'En noir : les pièces peintes de cet accessoire. Fond transparent : ouvre le PNG comme calque dans ton logiciel de dessin et peins dessous.'
     : 'En noir : les pièces peintes. En bleu : les accessoires qui partagent cette peinture (pare-chocs, déflecteurs, grilles…). Fond transparent : ouvre le PNG comme calque dans ton logiciel de dessin et peins dessous.';
+  if (typeof atelierHisto === 'function' && t) atelierHisto(`Pièce affichée : ${t.nom}`);
   await livree3dMontrer(t, a.data, m, n);
 }
 async function livree3dMontrer(t, dataUrl, m, n){
-  if (!m) { livree3dVide('Pas de vue 3D pour ce template : son modèle est vide ou trop lourd. L’onglet « À plat » le montre.'); return; }
-  if (!m.ok) { livree3dVide(`${m.error} L’onglet « À plat » montre le template.`); return; }
+  if (!m) { livree3dVide('Pas de vue 3D pour ce template : son modèle est vide ou trop lourd. La toile à plat le montre.'); return; }
+  if (!m.ok) { livree3dVide(`${m.error} La toile à plat montre le template.`); return; }
   const vue = livreeVue();
-  if (!vue) { livree3dVide('Vue 3D indisponible : ta carte graphique ou son pilote ne permet pas WebGL 2. L’onglet « À plat » montre le template.'); return; }
+  if (!vue) { livree3dVide('Vue 3D indisponible : ta carte graphique ou son pilote ne permet pas WebGL 2. La toile à plat montre le template.'); return; }
   let modele;
-  try { modele = livreeLireTch3d(livreeOctets(m.data)); } catch { livree3dVide('Modèle 3D illisible. Prépare à nouveau les templates du véhicule ; l’onglet « À plat » montre le template.'); return; }
+  try { modele = livreeLireTch3d(livreeOctets(m.data)); } catch { livree3dVide('Modèle 3D illisible. Prépare à nouveau les templates du véhicule ; la toile à plat montre le template.'); return; }
   const image = new Image();
   image.src = dataUrl;
   try { await image.decode(); } catch { /* texture absente : pièces peintes en gris */ }
@@ -214,8 +219,6 @@ async function livree3dMontrer(t, dataUrl, m, n){
   livEl('livree3dVide').hidden = true;
   livEl('livreeScene').hidden = false;
   livEl('livree3dAide').hidden = false;
-  livEl('livree3dActions').hidden = false;
-  livEl('livreeMod').hidden = false;
   livEl('livree3dCommandes').hidden = false;
   livEl('livreeRetirer').hidden = !importee;
   livEl('livreeCanvas').setAttribute('aria-label', importee ? `${t.nom} en 3D, avec ta livrée « ${importee.nom} »` : `${t.nom} en 3D, avec le template`);
@@ -254,8 +257,9 @@ async function livreeImporter(fichier){
   vue.texture(image);
   livreeLibererImport(t.fichier);
   livree.livrees.set(t.fichier, { image, nom: fichier.name, largeur: g.naturalWidth, hauteur: g.naturalHeight });
-  livreeModBloc();
   livEl('livreeRetirer').hidden = false;
+  livreeModBloc();
+  if (typeof atelierHisto === 'function') atelierHisto(`Livrée importée : ${fichier.name}`);
   livEl('livreeCanvas').setAttribute('aria-label', `${t.nom} en 3D, avec ta livrée « ${fichier.name} »`);
   const ecart = Math.abs(image.width / image.height - g.naturalWidth / g.naturalHeight) > 0.02;
   livree3dEtat(`Ta livrée « ${fichier.name} » est posée sur le modèle (rien n’est écrit sur le disque).`
@@ -267,27 +271,16 @@ function livreeRetirer(){
   livree.vue.texture(livree.gabarit);
   const t = livreeTemplateChoisi();
   if (t) livreeLibererImport(t.fichier);
-  livreeModBloc();
   livEl('livreeRetirer').hidden = true;
+  livreeModBloc();
+  if (typeof atelierHisto === 'function') atelierHisto('Livrée retirée');
   if (t) livEl('livreeCanvas').setAttribute('aria-label', `${t.nom} en 3D, avec le template`);
   livEl('livreeImporter').focus();
   livree3dEtat('Ta livrée est retirée : le template est de nouveau posé sur le modèle.');
 }
 
-/* Onglets Vue 3D / À plat (motif ARIA : flèches, Début, Fin) */
-function livreeOnglet(nom, focus){
-  document.querySelectorAll('#livreeOnglets [role="tab"]').forEach(b => {
-    const on = b.dataset.livreeOnglet === nom;
-    b.setAttribute('aria-selected', on ? 'true' : 'false');
-    b.tabIndex = on ? 0 : -1;
-    livEl(b.getAttribute('aria-controls')).hidden = !on;
-    if (on && focus) b.focus();
-  });
-  if (nom === '3d' && livree.vue) livree.vue.redessiner();
-}
-
 /* Export : un template, ou tout le véhicule (son dossier), dans un dossier choisi par le joueur ; rien n'est écrasé */
-async function livreeExporter(tout, depuis3d){
+async function livreeExporter(tout){
   const r = livree.resultat;
   if (!r || livree.occupe) return;
   const chemin = tout ? r.dossier : livEl('livreeTemplate').value;
@@ -295,13 +288,14 @@ async function livreeExporter(tout, depuis3d){
   livree.occupe = true; livreeBoutons();
   const e = await window.tel.livree.exporter(chemin).catch(x => ({ ok: false, error: x.message }));
   livree.occupe = false; livreeBoutons();
-  livEl(tout ? 'livreeExporterTout' : depuis3d ? 'livreeExporter3d' : 'livreeExporter').focus();   // le bouton désactivé pendant l'export avait perdu le focus
-  // Export lancé depuis la vue 3D : le message s'affiche sous ses boutons
-  const etat = depuis3d ? livree3dEtat : livreeEtat;
-  if (!e.ok) { etat(e.error, true); return; }
-  if (e.data.annule) { etat('Export annulé : aucun fichier copié.'); return; }
+  // Le bouton désactivé pendant l'export avait perdu le focus ; lancé depuis un menu, le focus reste sur le menu
+  const actif = document.activeElement;
+  if (!actif || actif === document.body || actif.disabled) livEl(tout ? 'livreeExporterTout' : 'livreeExporter').focus();
+  if (!e.ok) { livreeEtat(e.error, true); return; }
+  if (e.data.annule) { livreeEtat('Export annulé : aucun fichier copié.'); return; }
   const n = e.data.fichiers, txt = `${n} template${n > 1 ? 's' : ''} copié${n > 1 ? 's' : ''} dans ${e.data.chemin}.`;
-  etat(txt);
+  livreeEtat(txt);
+  if (typeof atelierHisto === 'function') atelierHisto(tout ? 'Véhicule exporté (PNG)' : 'Template exporté (PNG)');
 }
 
 /* Fond de l'icône du mod (contenu du fichier produit, pas de l'interface : couleur fixe) */
@@ -339,17 +333,18 @@ async function livreeCreerMod(){
     e = await window.tel.livree.creerMod({ nom, pieces, icone }).catch(x => ({ ok: false, error: x.message }));
   } catch { e = { ok: false, error: 'Une de tes livrées n’a pas pu être préparée (mémoire pleine ?). Réessaie avec moins de ' + livreePiece(2) + '.' }; }
   livree.occupe = false; livreeBoutons();
-  livEl('livreeCreerMod').focus();
+  if (livEl('livreeModDialog').open) livEl('livreeCreerMod').focus();
   if (!e.ok) { livreeModEtat(e.error, true); return; }
   if (e.data.annule) { livreeModEtat('Création du mod annulée : aucun fichier écrit.'); return; }
   const jeu = livree.jeu === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2';
+  if (typeof atelierHisto === 'function') atelierHisto(`Mod créé : ${nom}`);
   livreeModEtat(`Mod créé : ${e.data.chemin}. Pour jouer avec, copie-le dans Documents\\${jeu}\\mod, puis active-le dans le gestionnaire de mods du jeu.`);
 }
 
 /* Branchement */
 (function livreeBrancher(){
   // Depuis la tuile des Modes de jeu : on change d'espace, annoncé comme depuis la liste des espaces
-  livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); announce('Atelier livrée, page Atelier livrée'); };
+  livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); announce('Espace Atelier livrée'); };
   livEl('livreeJeu').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-jeu]');
     if (!b || b.disabled || b.dataset.jeu === livree.jeu) return;
@@ -366,16 +361,6 @@ async function livreeCreerMod(){
   livEl('livreeTemplate').onchange = livreeVoir;
   livEl('livreeExporter').onclick = () => livreeExporter(false);
   livEl('livreeExporterTout').onclick = () => livreeExporter(true);
-  // Onglets
-  const onglets = [...document.querySelectorAll('#livreeOnglets [role="tab"]')];
-  livEl('livreeOnglets').addEventListener('click', (ev) => { const b = ev.target.closest('[role="tab"]'); if (b) livreeOnglet(b.dataset.livreeOnglet); });
-  livEl('livreeOnglets').addEventListener('keydown', (ev) => {
-    const i = onglets.indexOf(document.activeElement);
-    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: onglets.length - 1 }[ev.key];
-    if (i < 0 || j === undefined) return;
-    ev.preventDefault();
-    livreeOnglet(onglets[(j + onglets.length) % onglets.length].dataset.livreeOnglet, true);
-  });
   // Vue 3D : souris (glisser, molette) et clavier (flèches, + / −, 0)
   const toile = livEl('livreeCanvas');
   let glisse = null;
@@ -402,12 +387,12 @@ async function livreeCreerMod(){
     ({ gauche: () => v.tourner(0.26, 0), droite: () => v.tourner(-0.26, 0), haut: () => v.tourner(0, 0.26), bas: () => v.tourner(0, -0.26),
       plus: () => v.zoomer(1 / 1.15), moins: () => v.zoomer(1.15) })[b.dataset.livreeGeste]();
   });
-  livEl('livreeExporter3d').onclick = () => livreeExporter(false, true);
   // Pilote graphique réinitialisé : la vue est recréée puis le template rechargé
   toile.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); livree3dVide('Vue 3D interrompue par le pilote graphique : rechargement…'); });
   toile.addEventListener('webglcontextrestored', () => { livree.vue = undefined; livreeVoir(); });
   livEl('livreeAccessoires').onchange = (ev) => { if (livree.vue) livree.vue.accessoires(ev.target.checked); };
-  livEl('livreeImporter').onclick = () => livEl('livreeFichier').click();
+  // Sans pièce affichée, rien à habiller : on le dit au lieu d'ouvrir la boîte de fichiers pour rien
+  livEl('livreeImporter').onclick = () => { if (livreeTemplateChoisi()) livEl('livreeFichier').click(); else livree3dEtat('Choisis d’abord un véhicule, « Préparer les templates », puis une pièce : ta livrée se pose sur elle.', true); };
   livEl('livreeFichier').onchange = (ev) => { const fi = ev.target.files[0]; ev.target.value = ''; livreeImporter(fi); };
   livEl('livreeRetirer').onclick = livreeRetirer;
   livEl('livreeCreerMod').onclick = livreeCreerMod;
