@@ -109,7 +109,7 @@ Si un jour Charles passe à `tauri-plugin-updater` (T5), ces fiches seront à re
 
 - **`canal.rs`** : un `Canal { Stable, Beta }` déduit de l'identifiant ; `lire_etiquette(canal, t)` (stable = exactement
   `vX.Y.Z`, bêta = `vX.Y.Z-beta`) ; `FICHE` selon le canal. La stable n'accepte jamais une bêta et inversement
-  (mêmes tests que G19 aujourd'hui). Effort faible, ~1 h avec tests.
+  (mêmes tests qu'aujourd'hui, règle G19 de `diamond/RAPPORT.md`). Effort faible, ~1 h avec tests.
 - **`service.rs`** : `user_agent` sans « Diamond », message « Diamond x.y ». Faible.
 - **`.github/workflows/diamond.yml`** (à renommer, ex. `appli.yml`) :
   - déclencheurs `v*-beta`, `v[0-9]*.[0-9]*.[0-9]*` (+ brouillons) à la place de `v*-diamond.*` ;
@@ -187,7 +187,7 @@ La stable n'a pas de passerelle : c'est une nouvelle appli, installée à part d
 
 - Le modèle « une config de base + une surcouche bêta » (`electron-builder-beta.js`) → `tauri.beta.conf.json`.
 - « (Bêta) » dans le nom du raccourci, l'installeur `…-Beta-Setup-…`, la pré-version GitHub, une fiche par canal.
-- La règle déjà dans le code : un canal ne prend jamais la mise à jour d'un autre (G19).
+- La règle déjà dans le code : un canal ne prend jamais la mise à jour d'un autre (G19, `diamond/RAPPORT.md`).
 - **Pas** la branche `beta` séparée : ici, le canal se choisit par l'étiquette, sur `main`.
 - **Pas** le plugin partagé.
 - Le dépôt `telemetrie-entreprise` n'a pas été modifié (clone en lecture, hors du dépôt).
