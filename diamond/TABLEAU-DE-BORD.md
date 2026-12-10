@@ -5,7 +5,7 @@ Fil conducteur de Diamond jusqu'à la 1.0 : la refonte et les deux audits du 29 
 **Règles**
 
 - Ne faire que ce que Charles a demandé ; ne pas changer ce qui existe déjà dans l'appli sans son accord.
-- Refonte de l'interface : l'espace **Entreprise** (Vue d'ensemble, Feuille de route, Flotte & chauffeurs, Garages, Finances, Suivi de flotte) ne bouge pas. Ni déplacement, ni réorganisation ; seulement des corrections si Charles le demande.
+- Refonte de l'interface : l'espace **Entreprise** (Vue d'ensemble, Feuille de route, Flotte & chauffeurs, Garages, Finances, Suivi de flotte) ne bouge pas. Ni déplacement, ni réorganisation ; seulement des corrections si Charles le demande. *(Renvoi, 10 décembre : exception demandée par Charles, Entreprise reçoit le groupe VTC ; voir « Gel de l'existant » ci-dessous.)*
 
 - **Ce fichier est la référence pour travailler sur Diamond.** Quand Charles dit « base-toi sur le tableau de bord », partir d'ici : règles, puis « Prochaines tâches », puis « État complet ».
 - **Demande absente du tableau → l'ajouter ici, tout de suite**, avant de coder : dans la bonne section, au format « Pourquoi / Comment / Où », avec la date. Puis dire à Charles si elle est **faisable maintenant** ou **quelles étapes viennent avant** (et les noter comme prérequis sous la tâche).
@@ -16,11 +16,29 @@ Fil conducteur de Diamond jusqu'à la 1.0 : la refonte et les deux audits du 29 
 - Quand Charles dit « fais les fonctionnalités pas encore faites », partir de « Prochaines tâches » puis de « État complet » (cases non cochées, dans l'ordre de priorité).
 - `app/` n'est plus partagée avec la version classique : une correction faite ici ne s'y reporte que si Charles le demande.
 - Noyau et socle d'interface (dès qu'ils existent) : ils ne doivent jamais dépendre d'ETS2 / ATS, pour pouvoir être exportés tels quels vers une autre appli.
+- **VALIDÉ — Gel de l'existant** (décision de Charles, 10 décembre : « tous les espaces créés, validés, ne sont pas modifiables, à part consigne contradictoire » ; « tout ce qui était dans l'application avant aujourd'hui ne bouge pas ou bouge sous consigne contradictoire ») :
+  - ce qui existait dans l'appli avant le 10 décembre ne bouge plus, sauf consigne contraire de Charles ;
+  - tout espace créé et validé est figé : rien n'y est modifié sans consigne de Charles ;
+  - **Espace ETS2** : « les pages dans espace ETS2, accueil et entreprise, pas de pages rajoutées » (reformulé et approuvé par Charles : pas de nouvelle page dans Accueil ni dans Entreprise) ;
+  - **Éditeur de partie** (« triche ») et **Santé de la partie** : « à part consigne qui en ajoute, on fige ces espaces » ;
+  - **seule exception : l'Atelier livrée** (« le chantier actuel de la création de l'interface pour peindre […] c'est en cours, elle peut encore évoluer ») ;
+  - **Entreprise reçoit la catégorie VTC** (« entreprise obtient la catégorie VTC aussi »). Reformulé et approuvé par Charles (« Oui, écris-le ») : le groupe « VTC » (fiche chauffeur, Discord de la VTC, Prêt pour le convoi) quitte le menu de l'espace du jeu pour Entreprise ; c'est un groupe déplacé, pas une page ajoutée, et la seule modification autorisée dans Entreprise. Tâche : Bloc 1 des « Prochaines tâches ».
 - Repères : **Q** = test (QA), **U** = interface (front-end), **D** = direction artistique, **A** = accessibilité, **N** = navigation et textes, **F** = fonctionnalité, **T** = technique Diamond.
 
 Décision de Charles (1er décembre) : tout ce qui est fait jusqu'ici, préversions 0.1 à 0.7 comprises, est publié comme **Diamond 1.0** ; les lots 8 et 9 deviennent Diamond 1.1.
 
-## Prochaines tâches (mises à jour le 7 décembre 2026)
+## Prochaines tâches (mises à jour le 10 décembre 2026)
+
+- [ ] **Reste de la 1.2 en 4 blocs — DEMANDÉ** (demande de Charles, 10 décembre : « retrier les lots restants et m'en faire 4 de logique » ; répartition reformulée puis validée par Charles : « Oui, écris-le »). Pourquoi : regrouper les lots restants par logique (Charles : « j'ai l'impression qu'on a beaucoup de blocs »). Comment : les quatre blocs ci-dessous, toujours dans le respect du « Gel de l'existant » (Règles) : on harmonise, on ne change pas ce qui est figé. Où : toute l'appli ; détail des lots dans `diamond/propositions/plan-1.2.md`.
+  - **Bloc 1 — Parcours et interface** : **groupe VTC déplacé dans Entreprise** (Pourquoi : demande de Charles, voir Règles ; Comment : le groupe du menu de l'espace du jeu passe dans le menu d'Entreprise, sans nouvelle page ; Où : `app/index.html`, `app/commun/navigation.js`, `app/fonctionnalites/vtc/`) ; direction artistique (lot 8 du plan 1.2 : styles en tokens, composants communs, orange réservé aux actions D1 à D8, launcher U7) ; carte de toute l'appli et simplification de la navigation ; petits défauts d'interface en attente (Nouveautés à trois endroits, titres en double, « HUB · ENTREPRISE ») ; contrôle final de toutes les pages (lot 12, test de parcours T1).
+  - **Bloc 2 — Atelier livrée** (lot 10, à finir) :
+    1. réunir en une seule branche l'interface figée avec le mode Matières (`claude/atelier-interface-277916`), le moteur VectorCraft (`claude/atelier-vectorcraft-27639f`) et la vue 3D (`claude/vue-3d-ab8446` : vraies textures, accessoires un par un, portes des cars) ;
+    2. **annoter les trois chantiers de l'Atelier** (interface du 10 décembre, mode Matières, peinture et 3D à venir) : (a) les décrire dans ce tableau et dans `REFERENTIEL-UI.md` (chaque zone, chaque outil, relié ou non) ; (b) des bulles d'aide dans l'appli qui expliquent chaque zone au créateur ;
+    3. brancher le mode Matières sur le moteur de MaterialCraft (saleté, usure, rouille) ;
+    4. étudier la faisabilité des moteurs suivants : PhotoCraft (peinture en pixels, le plus fluide d'après les mesures) et TextureCraft (peinture sur le camion en 3D). Étude seulement, pas de branchement.
+  - **Bloc 3 — Socle technique et fiabilité** : rangement Rust (lot 7 : une seule écriture sûre, un seul client HTTPS, découpe noyau / socle / parties, qui permettrait un Atelier téléchargé à part) ; nouveau nom de l'appli et sortie de « Diamond » (nom à choisir par Charles, étiquettes, passerelle pour les joueurs en 1.1) ; à vérifier par Charles : bug du 2e lancement, plugin Rust en jeu.
+  - **Bloc 4 — Fonctionnalités de jeu** : catalogue du jeu (DLC, accessoires, livrées) ; boîte noire ; copilote des pauses et des pleins ; Mode réaliste (vitesse moins énervante, infos des modes dans le HUD, état des modes dans les réglages, dépenses et prix du carburant).
+  - Décisions encore ouvertes : nom de l'appli ; Atelier dans l'installeur principal ou en module téléchargé à part ; fusion des branches de l'Atelier dans `main` (accord de Charles).
 
 Ordre décidé avec Charles : d'abord le rangement noyau / interface, puis le plugin Rust.
 
