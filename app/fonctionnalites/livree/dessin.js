@@ -19,7 +19,7 @@ const dessin = {
 };
 const dessinDispo = () => !!(window.tel && window.tel.livree && window.tel.livree.dessinOuvrir);
 const DESSIN_OUTILS = ['selection', 'direct', 'plume', 'formes', 'texte'];
-const dessinOutilRelie = (id, mode) => dessinDispo() && (DESSIN_OUTILS.includes(id) ? mode === 'dessin' : ['main', 'zoom'].includes(id) && mode !== '3d');
+const dessinOutilRelie = (id, mode) => dessinDispo() && (DESSIN_OUTILS.includes(id) ? mode === 'dessin' : ['main', 'zoom'].includes(id) && ['dessin', 'peinture'].includes(mode));
 const dessinActif = () => dessinDispo() && atelier.mode === 'dessin' && !!dessin.cle;
 const dessinCle = (t) => `${livree.jeu}/${t.fichier}`;
 

@@ -5,7 +5,7 @@
 //   node tools/pont-simule-livree.mjs <dossier> [port] [--app <dossier app/>]   puis ouvrir http://localhost:<port>/
 // Démonstration sans clic (captures de référence) : http://localhost:<port>/#demo=vehicule,3d,menu
 //   vehicule : prépare le premier véhicule, affiche « Globetrotter XL » et importe une livrée d'essai ;
-//   dessin / peinture / 3d : mode ; menu : ouvre le menu Fichier ; espaces : ouvre la liste des espaces ; aide : fenêtre d'aide.
+//   dessin / peinture / 3d / matieres : mode ; menu : ouvre le menu Fichier ; espaces : ouvre la liste des espaces ; aide : fenêtre d'aide.
 // Dessin vectoriel : avec --dessin <port>, les appels « dessin* » vont au vrai moteur Rust servi par
 //   cargo run -p tch-atelier-dessin --example pont_essai --release -- <dossier des brouillons> <port>   (dans diamond/)
 // Simulé (rien n'est écrit) : la boîte « choisir un dossier » de l'export et du mod .scs, la progression de la préparation.
@@ -106,7 +106,8 @@ const PONT = `<script>
       const dt = new DataTransfer(); dt.items.add(new File([await c.convertToBlob({ type: 'image/png' })], 'livree-essai.png', { type: 'image/png' }));
       const f = document.getElementById('livreeFichier'); f.files = dt.files; f.dispatchEvent(new Event('change')); await jusqua(() => livree.livrees.size > 0); await w(500);
     }
-    for (const m of ['dessin', 'peinture', '3d']) if (d.includes(m)) atelierMode(m);
+    for (const m of ['dessin', 'peinture', '3d', 'matieres']) if (d.includes(m)) atelierMode(m);
+    atelierChoisirOutil('selection', false);   // état neuf : l'outil d'une capture précédente (Main en Matières) ne reste pas
     await w(500);
     if (d.includes('menu')) document.getElementById('atelierMenuBtn0').click();
     if (d.includes('espaces')) document.getElementById('atelierEspacesBtn').click();

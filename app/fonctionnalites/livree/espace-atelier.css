@@ -31,7 +31,7 @@ main > section#v-livree{max-width:none;margin:0}
 .at-champ input{width:72px}
 .at-champ select{min-width:120px;max-width:300px;text-overflow:ellipsis}
 .at-champ > span{flex:none}
-.at-champ-piece select{max-width:220px}
+.at-controle .at-champ select{max-width:170px}
 #atelierModOuvrir{margin-left:auto}
 .at-controle > :not(.at-champ):not(.at-pousse){flex:none}
 .at-touche{color:var(--muted);font-size:var(--fs-meta)}
@@ -67,9 +67,9 @@ main > section#v-livree{max-width:none;margin:0}
 .at-menu-espaces .at-m-pied{padding:8px 10px 4px;color:var(--muted);font-size:var(--fs-meta);border-top:var(--border) solid var(--line);margin-top:4px}
 
 /* --- 2. Bandeau de contrôle --- */
-.at-controle{flex:none;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border-bottom:var(--border) solid var(--line)}
+.at-controle{flex:none;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);border-bottom:var(--border) solid var(--line)}
 .at-modes{display:flex;gap:2px;padding:3px;background:var(--nav);border-radius:var(--radius-md)}
-.at-modes button{height:28px;display:flex;align-items:center;gap:6px;padding:0 12px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
+.at-modes button{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
 .at-modes button:hover{background:var(--hover);color:var(--text)}
 .at-modes button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:var(--fw-gras)}
 .atelier .seg.at-jeu{padding:3px;gap:2px;border:0;border-radius:var(--radius-md);background:var(--nav)}
@@ -148,6 +148,11 @@ main > section#v-livree{max-width:none;margin:0}
 .at-3d .livree-commandes{justify-content:center;gap:2px}
 .at-3d .livree-commandes .at-b{background:var(--panel);border-color:var(--line)}
 .at-3d .livree-vide,.at-toile .livree-vide{margin:auto;color:var(--soft);text-align:center}
+
+/* Mode Matières : la toile à plat est masquée, la vue principale montre la place de l'éditeur de matières (pas encore relié) */
+.at-matieres{display:none;margin:auto;padding:var(--sp-24);max-width:420px;color:var(--soft);text-align:center}
+#v-livree[data-mode="matieres"] .at-matieres{display:block}
+#v-livree[data-mode="matieres"] .at-vue-principale .at-plat{display:none}
 
 /* Bandeau contextuel : toujours dans la toile, « … » et × toujours visibles */
 .at-bandeau{position:absolute;left:12px;right:12px;bottom:14px;z-index:5;display:flex;justify-content:center;pointer-events:none}
