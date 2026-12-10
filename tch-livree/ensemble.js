@@ -206,6 +206,8 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
     }));
     const cat3d = { version: 1, sorteHaut, modeles: fichiersModeles, textures: fichiersTextures, chassis, hauts, interieurs: [...interieurs.values()].filter(e => e && e.m >= 0),
       accessoires: [...accessoires.values()].filter(Boolean), series };
+    // Noms des emplacements donnés par le jeu (locale : la clé est le code, « f_intake_cab » = « Calandres »)
+    cat3d.emplacements = Object.fromEntries([...new Set(cat3d.accessoires.map(a => a.type))].map(t => [t, tr(`@@${t}@@`)]).filter(([t, n]) => n && n !== t));
     const json = Buffer.from(JSON.stringify(cat3d), 'utf8'), b = Buffer.alloc(8);
     b.write('TCH3', 0, 'latin1'); b.writeUInt32LE(CATALOGUE, 4);
     const f = `${rel}/3d/vehicule.tch3d`, cible = path.resolve(racine, f);

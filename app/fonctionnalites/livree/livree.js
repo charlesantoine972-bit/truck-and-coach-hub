@@ -110,7 +110,7 @@ function livreeOublierResultat(){
   livreeConfigAfficher();
   livree.apercu++;
   livEl('livreeTemplate').innerHTML = '';
-  livreeApercuVide('Choisis un véhicule, prépare ses templates, puis choisis une cabine ou un accessoire.');
+  livreeApercuVide('Choisis un véhicule, prépare ses templates, puis choisis une cabine ou un accessoire (panneau Pièces, à droite).');
 }
 
 async function renderLivree(){
@@ -174,7 +174,7 @@ async function livreeGenerer(){
   livreeListeTemplates();
   livreeBoutons();
   livEl('livreeTemplate').focus();
-  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + ' Export du template : panneau Pièces ou menu Fichier.';
+  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + ' Véhicule, accessoires et export : panneau Pièces, à droite (export aussi dans le menu Fichier).';
   livreeEtat(fin);
   if (typeof atelierHisto === 'function') atelierHisto(`Templates préparés : ${r.data.nom}`);
   livreeVoir();
@@ -244,7 +244,8 @@ function livreeConfigAfficher(){
     livree.configHaut = nomHaut;
     livree.config = livreeMonterConfig(livEl('livreeConfigListes'), { catalogue: c, choix: livree.choix, nomHaut, niveauTitre: 4,
       // Pendant une préparation de templates, une annonce en retard du panneau n'écrase pas son message
-      annoncer: (t) => { if (!livree.occupe) livreeEtat(t); }, changer: livreeConfigChanger });
+      // Annonce du panneau (accessoire posé…) : pour les lecteurs d'écran seulement (demande de Charles, « les masquer »)
+      annoncer: (t) => { if (!livree.occupe) announce(t); }, changer: livreeConfigChanger });
   } else livree.config.mettreAJour(c, livree.choix);
   livreeBoutons();
 }
@@ -352,8 +353,12 @@ async function livree3dMontrer(t, dataUrl, m, n){
 /* Message de la vue 3D, sous ses boutons (près de l'action) */
 function livree3dEtat(texte, erreur){
   const e = livEl('livree3dEtat');
-  e.textContent = texte;
+  // Même message deux fois (« Vue recentrée. ») : vidé puis remis, pour qu'il soit annoncé de nouveau
+  if (e.textContent === texte) { e.textContent = ''; setTimeout(() => { if (!e.textContent) e.textContent = texte; }, 60); } else e.textContent = texte;
   e.classList.toggle('erreur', !!erreur);
+  // Demande de Charles (10 décembre, « Il faudra juste les masquer ») : messages de la vue 3D lus seulement par les
+  // lecteurs d'écran ; une erreur reste affichée (seul retour quand une livrée est refusée)
+  e.classList.toggle('sr-only', !erreur);
 }
 /* Importer sa livrée (PNG, JPEG ou WebP) : elle remplace le template sur le modèle 3D, rien n'est écrit */
 async function livreeImporter(fichier){

@@ -165,7 +165,8 @@ function creerLecteurModeles(jeu, avec3d = false) {
           if (estPeint) for (const t of trianglesUv(g, p, jeuUvPeinture(p))) tris.push(t);
           if (!avec3d) return;
           const mat = d.looks[0] && d.looks[0].materiaux[p.materiau], e = effet(mat);
-          if (/shadow/.test(e)) return;   // ombres seules : invisibles en jeu
+          // ombres seules (sans diffuse) : invisibles en jeu ; le chrome qui reçoit les ombres (« eut2.dif.spec…shadow ») reste
+          if (/shadow/.test(e) && !/(^|\.)dif(\.|$)/.test(e)) return;
           // Pièce non peinte : sa texture de base (« texture_base » du matériau), lue avec le jeu d'UV de l'emplacement 0,
           // et la teinte du matériau (diffuse) ; la couleur simple reste pour les cas sans texture
           const verre = /glass/.test(e), base = !estPeint && !verre ? materiau(mat) : null;

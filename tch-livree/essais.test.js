@@ -131,7 +131,7 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
       { f: 'h.tch3d', l: [] }, { f: 'r.tch3d', l: [] }, { f: 'a.tch3d', l: [] }],
     chassis: [{ id: 'A', nom: '4x2', m: 0, pour: [], acc: [] }, { id: 'B', nom: '8x4', m: 0, pour: [], acc: [] }],
     hauts: [{ id: 'H1', nom: 'Basse', m: 1, fen: -1, pour: ['A'], acc: [], partages: ['sideskirt.peint'] }, { id: 'H2', nom: 'Haute', m: 1, fen: -1, pour: ['B'], acc: [], partages: [] }],
-    interieurs: [], accessoires: [{ id: 'sideskirt.peint', type: 'sideskirt', nom: 'Jupe', m: 3, pour: [] }, { id: 'sideskirt.chrome', type: 'sideskirt', nom: 'Jupe chromée', m: 3, pour: ['H2'] },
+    interieurs: [], accessoires: [{ id: 'sideskirt.peint', type: 'sideskirt', nom: 'Jupe', m: 3, pour: [], cle: '@@jupe@@' }, { id: 'sideskirt.chrome', type: 'sideskirt', nom: 'Jupe chromée', m: 3, pour: ['H2'], cle: '@@jupe_chrome@@' },
       { id: 'sunshld.toit', type: 'sunshld', nom: 'Pare-soleil', m: 3, pour: [] }],
     series: [{ nom: 's', chassis: 'A', haut: 'H1', interieur: null, acc: ['sideskirt.peint'], roues: [{ essieu: 'f', sorte: 'tire', offset: 0, m: 2 }] }],
   };
@@ -153,6 +153,9 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
   assert.deepStrictEqual([...livreeEquipement(cat2, { ...d, acc: avec }).acc].map(a => a.id).sort(), ['beacon.g', 'r_grill.barre', 'sideskirt.peint']);
   assert.deepStrictEqual([...livreeEquipement(cat2, { ...d, acc: new Map([...avec, ['r_grill', null]]) }).acc].map(a => a.id), ['sideskirt.peint']);
   assert.deepStrictEqual([...livreeAccessoiresPour(cat, d).entries()].map(([t, l]) => [t, [...l].map(a => a.id)]), [['sideskirt', ['sideskirt.peint']]]);
+  // Sans nom dans le jeu (pièce imposée, absente du menu du jeu) : pas proposé
+  const sansNom = { ...cat, accessoires: cat.accessoires.map(a => (a.id === 'sideskirt.peint' ? { ...a, cle: '' } : a)) };
+  assert.deepStrictEqual([...livreeAccessoiresPour(sansNom, d).keys()], []);
   const groupe = () => ({ drapeaux: 1, pos: Float32Array.from([0.2, 0, 0, 0.3, 0, 0, 0.2, 1, 0]), nor: new Float32Array(9), uv: new Float32Array(6), idx: Uint16Array.from([0, 1, 2]) });
   const v = await livreeAssembler(cat, d, async () => ({ groupes: [groupe()] }), { sorte: 'haut', id: 'H1' });
   const peints = [...v.groupes].map(g => g.drapeaux & 1);

@@ -100,7 +100,7 @@ main > section#v-livree{max-width:none;margin:0}
 .at-messages{flex:none;display:flex;flex-direction:column;gap:2px;padding:0 12px;background:var(--bg)}
 .at-messages .livree-etat{margin:0;min-height:0;padding:0}
 .at-messages .livree-etat:not(:empty){padding:6px 0}
-.at-messages .livree-etat:not(:empty) + .livree-etat:not(:empty){border-top:var(--border) solid var(--line)}
+.at-messages .livree-etat:not(:empty):not(.sr-only) + .livree-etat:not(:empty){border-top:var(--border) solid var(--line)}
 .at-message:not(:empty)::before{content:"ⓘ ";color:var(--info)}
 .at-vues{--at-seconde:300px;flex:1;min-height:0;display:flex}
 .at-vue{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--map)}

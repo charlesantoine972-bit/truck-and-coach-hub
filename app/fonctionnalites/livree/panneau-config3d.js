@@ -28,7 +28,7 @@ const LIV3D_PARTIES = [
   ['Feux', /(light|^beacon|^markers$|^hl_guard$)/],
   ['Toit', /^(r_grill|r_deflector|flag_|l_horn|r_horn|c_grill)/],
   ['Arrière', /^(r_bumper|r_chs_cover|r_panel|r_logo|trlr_cables|r_mudflap|r_fender|r_fendr)/],
-  ['Avant', /^(f_|badge$|b_grill$|sunshld$)/],
+  ['Avant', /^(f_|badge$|b_grill$|sunshld$|sunshield$)/],
   ['Côtés et châssis', /^(sideskirt|s_|cor_def|tank|exhaust|chs_|doorstep|doorhndl|mirror|mir_guard|windowtrim|decals|warnsticker|mudflaps|filter|p_decal)/],
 ];
 const livreePartie = (type) => (LIV3D_PARTIES.find(([, re]) => re.test(type)) || ['Autres'])[0];

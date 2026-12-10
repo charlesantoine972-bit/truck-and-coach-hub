@@ -530,10 +530,10 @@
       <div class="at-travail">
         <div class="at-outils" id="atelierOutils" role="toolbar" aria-label="Outils" aria-orientation="vertical"></div>
         <div class="at-document">
-          <div class="at-onglet-doc"><span class="at-doc" id="atelierDoc">Aucun véhicule</span></div>
+          <div class="at-onglet-doc sr-only"><span class="at-doc" id="atelierDoc">Aucun véhicule</span></div>
           <div class="at-messages">
             <p class="livree-etat" id="livreeEtat" role="status"></p>
-            <p class="livree-etat" id="livree3dEtat" role="status"></p>
+            <p class="livree-etat sr-only" id="livree3dEtat" role="status"></p>
             <p class="livree-etat at-message" id="atelierMessage" role="status"></p>
           </div>
           <div class="at-vues">
@@ -627,6 +627,12 @@
           <section class="at-pan" id="atelierPanPieces" aria-labelledby="atelierPanPiecesT">
             <h2 id="atelierPanPiecesT">Pièces</h2>
             <p class="at-legende" id="atelierPieceInfo">Aucune pièce affichée.</p>
+            <!-- Véhicule et accessoires de la vue 3D (châssis, cabine, accessoires par emplacement) : panneau-config3d.js ;
+                 en tête de Pièces pour être trouvé (remarque de Charles, 10 décembre : « je n'arrive pas à trouver les accessoires ») -->
+            <div class="at-config" id="livreeConfig" hidden>
+              <h3 class="at-sous-titre">Véhicule et accessoires</h3>
+              <div id="livreeConfigListes"></div>
+            </div>
             <div class="at-ligne at-ligne-col">
               <button type="button" class="btn at-btn" id="livreeExporter">Exporter ce template (PNG)</button>
               <button type="button" class="btn at-btn" id="livreeExporterTout">Exporter tout le véhicule</button>
@@ -635,11 +641,6 @@
             <p class="livree-legende" id="livreeLegende" hidden></p>
             <h3 class="at-sous-titre" id="atelierLivreesT">Livrées importées</h3>
             <ul class="at-liste" id="atelierLivrees" aria-labelledby="atelierLivreesT"></ul>
-            <!-- Configuration du véhicule de la vue 3D (châssis, cabine, accessoires par emplacement) : panneau-config3d.js -->
-            <div class="at-config" id="livreeConfig" hidden>
-              <h3 class="at-sous-titre">Configuration du véhicule</h3>
-              <div id="livreeConfigListes"></div>
-            </div>
           </section>
           <section class="at-pan" id="atelierPanProprietes" aria-labelledby="atelierPanProprietesT" hidden>
             <h2 id="atelierPanProprietesT">Propriétés</h2>

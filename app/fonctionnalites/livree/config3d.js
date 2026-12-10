@@ -11,6 +11,7 @@ function livreeLireCatalogue(buf){
   if (buf.byteLength < 9 || String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'TCH3' || dv.getUint32(4, true) !== 3) throw new Error('format');
   const c = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8)));
   if (!Array.isArray(c.modeles) || !Array.isArray(c.chassis) || !Array.isArray(c.hauts) || !Array.isArray(c.series)) throw new Error('format');
+  if (c.emplacements && typeof c.emplacements === 'object') Object.assign(LIV3D_NOMS_JEU, c.emplacements);
   return c;
 }
 
@@ -36,7 +37,9 @@ const LIV3D_EMPLACEMENTS = { badge: 'Badge de puissance', f_badge: 'Badge avant'
   l_pillow: 'Coussin', mir_guard: 'Protège-rétroviseurs', s_guard: 'Protection latérale', s_panel: 'Panneau latéral', s_strip: 'Bande latérale',
   toyac: 'Désodorisant', toybed: 'Objet sur la couchette', toybig: 'Grande peluche', toyseat: 'Objet sur le siège', toystand: 'Objet sur le tableau de bord',
   toyhang_1: 'Objet suspendu', windowtrim: 'Garniture de vitre', r_grill: 'Barre de toit', r_grill_a: 'Barre de toit', c_grill: 'Grille centrale', toydash: 'Objet du tableau de bord', toytable: 'Objet sur la tablette', cam_cabin_a: 'Caméra', p_decal: 'Autocollant', mirror_bar: 'Barre de rétroviseur' };
-const livreeEmplacement = (type) => LIV3D_EMPLACEMENTS[type] || type.replace(/_/g, ' ');
+/* Noms donnés par le jeu (catalogue écrit par tch-livree, locale du jeu) : ils passent avant la table ci-dessus */
+const LIV3D_NOMS_JEU = {};
+const livreeEmplacement = (type) => LIV3D_NOMS_JEU[type] || LIV3D_EMPLACEMENTS[type] || type.replace(/_/g, ' ');
 /* Cabines (ou caisses) qui vont sur un châssis : celles prévues pour lui ; sans restriction dans le jeu, celles que les
    concessionnaires montent sur ce châssis (ex. car de 13,7 m sur son châssis 6x2*4), ou toutes si aucun ne les monte */
 function livreeHautsPour(cat, chassisId){
@@ -147,6 +150,8 @@ function livreeAccessoiresPour(cat, choix){
   for (const a of cat.accessoires) {
     // sans rien de visible (points d'attache seuls), ou prévu pour un autre accessoire qui n'est pas monté : pas proposé
     if (!cat.modeles[a.m] || !cat.modeles[a.m].f || !livreeDependOk(cat, a, montes)) continue;
+    // sans nom dans le jeu : pièce imposée par le jeu (badge du moteur, calandre basse assortie), absente de son menu
+    if (!a.cle) continue;
     if (!points.a(a.type) || (a.pour.some(u => unites.has(u)) && !a.pour.includes(choix.chassis) && !a.pour.includes(choix.haut))) continue;
     if (!r.has(a.type)) r.set(a.type, []);
     r.get(a.type).push(a);
