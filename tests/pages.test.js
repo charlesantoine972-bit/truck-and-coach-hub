@@ -201,10 +201,10 @@ test('refonte 1.1 : pied du menu (seule la maison est cliquable), tuiles des Mod
     assert.strictEqual(await page.evaluate(() => document.getElementById('launcher').classList.contains('hidden')), true, 'clic sur le nom : rien');
     await page.click('#brandBtn');
     assert.strictEqual(await page.evaluate(() => document.getElementById('launcher').classList.contains('hidden')), false, 'maison : choix du jeu');
-    // Modes de jeu : six tuiles, état écrit, interrupteur, Détails
+    // Modes de jeu : six tuiles (l'Atelier livrée n'y est plus : menu des espaces), état écrit, interrupteur, Détails
     await page.evaluate(() => { showLauncher(false); changerModes({ realiste: true }, 'ets2'); go('modes'); });
     const tuiles = await page.evaluate(() => [...document.querySelectorAll('#v-modes .mode-tuile')].map((x) => x.id.replace('modeCarte-', '')));
-    assert.deepStrictEqual(tuiles, ['realiste', 'hud', 'eco', 'confort', 'annonces', 'carriere', 'livree']);
+    assert.deepStrictEqual(tuiles, ['realiste', 'hud', 'eco', 'confort', 'annonces', 'carriere']);
     assert.match(await page.evaluate(() => document.getElementById('modesBandeau').textContent), /Mode réaliste activé pour ETS2/);
     // Fenêtre : focus sur Fermer, reste de l'appli inactif, confirmation utilisable, Échap ferme et rend le focus
     await page.click('[data-details="realiste"]');

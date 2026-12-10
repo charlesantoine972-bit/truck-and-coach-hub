@@ -11,6 +11,8 @@ document.querySelectorAll('#spaceMenu [data-side-btn]').forEach(b => b.onclick =
   const side = b.dataset.sideBtn; closeSpaces(true); go(lastView[side]);
   const h = document.querySelector('main > section:not(.hidden) h1');
   announce((SIDE_NAMES[state.side] || '') + (h ? ', page ' + h.textContent.trim() : ''));
+  // Atelier livrée en pleine largeur : le menu (et son bouton, qui avait le focus) est masqué ; le focus va au titre de l'Atelier
+  if (state.side === 'livree') document.getElementById('livreeTitre').focus();
 });
 document.getElementById('spaceTitleBtn').onclick = () => spacesOuvert() ? closeSpaces(true) : openSpaces();
 document.getElementById('spaceTitleBtn').addEventListener('keydown', e => {

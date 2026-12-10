@@ -5,7 +5,7 @@
    sur le véhicule) et toile à plat → export PNG, ou mod du jeu (.scs) avec les livrées importées.
    Moteur 3D : vue3d.js. Interface de l'espace (menus, outils, modes, panneaux, fenêtre du mod) : espace-atelier.js,
    prévenu par atelierMaj() et atelierHisto() quand l'état change.
-   Page ouverte depuis sa tuile de Modes de jeu ; son branchement est en bas de ce fichier (pas dans demarrage.js). */
+   Espace ouvert par le menu des espaces (#sideBtnLivree) ; son branchement est en bas de ce fichier (pas dans demarrage.js). */
 
 const livree = { jeu: null, listes: {}, resultat: null, occupe: false, apercu: 0, vue: undefined, gabarit: null, livrees: new Map() };
 /** Taille maximale d'une livrée importée (le décodage d'une image géante épuiserait la mémoire). */
@@ -354,8 +354,6 @@ async function livreeCreerMod(){
 
 /* Branchement */
 (function livreeBrancher(){
-  // Depuis la tuile des Modes de jeu : on change d'espace, annoncé comme depuis la liste des espaces
-  livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); announce('Espace Atelier livrée'); };
   livEl('livreeJeu').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-jeu]');
     if (!b || b.disabled || b.dataset.jeu === livree.jeu) return;
