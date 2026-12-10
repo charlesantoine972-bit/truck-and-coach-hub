@@ -164,7 +164,9 @@ function livreeCreerVue(canvas){
     const piece = teinte('--livree-3d-piece', [0.36, 0.39, 0.43]), verre = teinte('--livree-3d-verre', [0.12, 0.16, 0.2]);
     // Opaques d'abord, puis le verre (transparent, sans écrire la profondeur)
     for (const passe of [0, 1]) {
-      if (passe) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+      // Alpha du canevas : additionné, pas mélangé, sinon chaque vitre rendait le canevas transparent et le fond clair de la
+      // page passait au travers (vitres blanches, remarque de Charles du 10 décembre)
+      if (passe) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
       for (const v of etat.vaos) {
         const f = v.drapeaux;
         if ((f & LIV3D_ACCESSOIRE) && !etat.accessoires) continue;
