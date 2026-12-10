@@ -6,10 +6,13 @@ Bloc 4 de la 1.2. Lit ce que contient le jeu installé, **en lecture seule** : r
 |---|---|
 | `hashfs::Archive::ouvrir(chemin)` | ouvre une archive `.scs` (HashFS version 2) |
 | `Archive::lire(chemin)` / `lister(dossier)` / `existe(chemin)` | un fichier, le contenu d'un dossier (« / » devant les sous-dossiers) |
-| `lister_dlc(dossier_jeu)` | DLC installés : `dlc_*.scs` (manifeste à leur racine) et `dlc_*.manifest.sii` posés à côté |
-| `CatalogueDlc::vers_json()` | `{ dlc: [{ fichier, id, nom, jeu, steamAppId, fonctions, source }], illisibles: [{ fichier, erreur }] }` |
+| `lister_dlc(dossier_jeu, langue)` | DLC installés (ETS2 ou ATS) : `dlc_*.scs` (manifeste à leur racine) et `dlc_*.manifest.sii` posés à côté ; genres de chaque DLC |
+| `CatalogueDlc::vers_json()` | `{ dlc: [{ fichier, id, nom, jeu, steamAppId, fonctions, source, contenus }], illisibles: [{ fichier, erreur }], libelles: { vehicules, remorques, carte, cargaisons, accessoires, peintures }, libellesDuJeu }` |
+| `contenus::reconnaitre(archive, features)` | genres apportés par une archive : véhicules, remorques, carte, cargaisons, accessoires, peintures |
+| `locale::traductions_du_jeu(dossier_jeu, langue, cles)` | textes voulus de `locale/<langue>/localization.sui` (langue `fr_fr`, `en_us`… vérifiée) |
 
 - `secret_key` des manifestes : jamais gardée ni renvoyée.
+- Le jeu ne traduit pas le nom des DLC : `nom` est le nom officiel du manifeste. Les genres, eux, sont nommés avec les mots du jeu dans la langue demandée (`libellesDuJeu: false` : noms de secours en français, raison dans `illisibles`). Un dossier d'archive illisible est signalé dans `illisibles` (genre peut-être manquant).
 - Fichiers lus en mémoire jusqu'à 64 Mo ; archive abîmée, version 1 ou autre format : erreur, jamais de plantage.
 - Pas encore branché dans la coquille (lot 4.5, emplacement de la page à décider avec Charles).
 

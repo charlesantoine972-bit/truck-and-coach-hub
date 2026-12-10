@@ -1,5 +1,7 @@
 use super::*;
 use crate::cityhash::city_hash64;
+use crate::contenus::{reconnaitre, Contenu};
+use crate::locale::{langue_valide, lire_traductions, traductions_du_jeu};
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -134,7 +136,7 @@ fn manifeste_lu_sans_la_cle_secrete() {
     assert_eq!(dlc.jeu, "eut2");
     assert_eq!(dlc.steam_app_id, Some(531130));
     assert_eq!(dlc.fonctions, vec!["map"]);
-    let cat = CatalogueDlc { dlc: vec![dlc], illisibles: vec![] };
+    let cat = CatalogueDlc { dlc: vec![dlc], ..Default::default() };
     assert!(!cat.vers_json().to_string().contains("CLE-A-NE-JAMAIS-GARDER"));
     assert!(lire_manifeste("SiiNunit { autre_chose : x { id: y } }", "x", "dossier").is_none());
 }
@@ -151,15 +153,23 @@ fn dlc_des_archives_et_des_manifestes_poses() {
     std::fs::write(d.join("dlc_rattrape.scs"), fabriquer(&[("dlc_rattrape.manifest.sii", b"dlc_package {}", true)], &[])).unwrap();
     std::fs::write(d.join("dlc_rattrape.manifest.sii"), MANIFESTE.replace("eut2_fr", "eut2_ratt")).unwrap();
     std::fs::write(d.join("base.scs"), b"ignore").unwrap();
-    let cat = lister_dlc(&d).unwrap();
+    let cat = lister_dlc(&d, "fr_fr").unwrap();
     let ids: Vec<_> = cat.dlc.iter().map(|x| (x.fichier.as_str(), x.id.as_str(), x.source)).collect();
     assert_eq!(ids, vec![("dlc_dutch_style", "eut2_dtchstl", "dossier"), ("dlc_fr", "eut2_fr", "archive"), ("dlc_rattrape", "eut2_ratt", "dossier")]);
-    assert_eq!(cat.illisibles.len(), 1);
-    assert_eq!(cat.illisibles[0].0, "dlc_abime.scs");
+    // l'archive abîmée, et locale.scs absent (noms de secours) : raisons gardées
+    let illisibles: Vec<_> = cat.illisibles.iter().map(|(f, _)| f.as_str()).collect();
+    assert_eq!(illisibles, vec!["dlc_abime.scs", "locale.scs"]);
+    // manifeste avec features[]: map, archive sans dossier : genre lu dans le manifeste seulement
+    assert_eq!(cat.dlc[1].contenus, vec![Contenu::Carte]);
+    // pas de locale.scs : noms de secours, signalés
+    assert!(!cat.libelles_du_jeu);
+    assert_eq!(cat.libelles[0], (Contenu::Vehicules, "Véhicules".to_string()));
+    assert!(lister_dlc(&d, "../x").is_err());
     let _ = std::fs::remove_dir_all(d);
 }
 
 /// Sur le vrai jeu : `TCH_JEU="D:\ETS2 - copie" cargo test -p tch-catalogue -- --ignored --nocapture`
+/// (ou le dossier d'American Truck Simulator : mêmes vérifications, sauf les DLC propres à ETS2)
 #[test]
 #[ignore]
 fn vrai_jeu() {
@@ -178,12 +188,25 @@ fn vrai_jeu() {
     }
     println!("def.scs : {vus} chemins retrouvés sur {}", archive.nombre_d_entrees());
     assert!(vus + 1 >= archive.nombre_d_entrees() / 2);
-    let cat = lister_dlc(&jeu).unwrap();
+    let cat = lister_dlc(&jeu, "fr_fr").unwrap();
+    let libelle = |c: Contenu| cat.libelles.iter().find(|(x, _)| *x == c).unwrap().1.clone();
     for d in &cat.dlc {
-        println!("{} | {} | {} | {:?} | {:?} | {}", d.fichier, d.id, d.nom, d.steam_app_id, d.fonctions, d.source);
+        let genres: Vec<String> = d.contenus.iter().map(|c| libelle(*c)).collect();
+        println!("{} | {} | {} | {:?} | {}", d.fichier, d.id, d.nom, d.fonctions, genres.join(", "));
     }
-    println!("{} DLC, illisibles : {:?}", cat.dlc.len(), cat.illisibles);
-    assert!(cat.dlc.iter().any(|d| d.id == "eut2_dtchstl"));
+    println!("{} DLC, illisibles : {:?}, libellés du jeu : {} {:?}", cat.dlc.len(), cat.illisibles, cat.libelles_du_jeu, cat.libelles);
+    assert!(cat.libelles_du_jeu);
+    assert!(cat.dlc.iter().all(|d| !d.contenus.is_empty()), "DLC sans genre");
+    let genre = |id: &str| cat.dlc.iter().find(|d| d.id == id).map(|d| d.contenus[0]); // premier genre listé
+    if cat.dlc.iter().any(|d| d.jeu == "eut2") {
+        assert!(cat.dlc.iter().any(|d| d.id == "eut2_dtchstl"));
+        assert_eq!(genre("eut2_fr"), Some(Contenu::Carte));
+        assert_eq!(genre("eut2_krone"), Some(Contenu::Remorques));
+        assert_eq!(genre("eut2_vlvfh6"), Some(Contenu::Vehicules));
+        assert_eq!(genre("eut2_heavy_cargo"), Some(Contenu::Cargaisons));
+        assert_eq!(genre("eut2_flags_fr"), Some(Contenu::Peintures));
+        assert_eq!(genre("eut2_toys"), Some(Contenu::Accessoires));
+    }
     assert!(!cat.vers_json().to_string().contains("secret"));
 }
 
@@ -242,3 +265,91 @@ fn archives_piegees_refusees_sans_paniquer() {
     let _ = std::fs::remove_dir_all(d);
 }
 
+#[test]
+fn traductions_lues() {
+    let texte = "#+ DLC browser.\n\tkey[]: \"dlc_category_map\"\n\tval[]: \"Carte\" #+ Button/tab, \"court\"\n\n    key[]: \"cite\"\n\tval[]: \"Il dit \\\"oui\\\"\"\n\tkey[]: \"sans_valeur\"\n\tkey[]: \"seule\"\n\tval[]: \"Seule\"\n\tkey[]: \"ouverte\"\n\tval[]: \"sans fin\n";
+    let t = lire_traductions(texte, None);
+    assert_eq!(t["dlc_category_map"], "Carte");
+    assert_eq!(t["cite"], "Il dit \"oui\"");
+    assert_eq!(t["seule"], "Seule");
+    assert!(!t.contains_key("sans_valeur"));
+    assert!(!t.contains_key("ouverte"), "valeur sans guillemet fermant ignorée");
+    let gardees = lire_traductions(texte, Some(&["seule"]));
+    assert_eq!(gardees.len(), 1);
+    assert!(langue_valide("fr_fr") && langue_valide("en_us"));
+    for l in ["", "fr", "FR_FR", "../../", "fr-fr", "fr_fr/x"] {
+        assert!(!langue_valide(l), "{l}");
+    }
+}
+
+fn genres_de(nom: &str, dossiers: &[(&str, &[&str])], fonctions: &[&str]) -> (Vec<Contenu>, bool) {
+    let d = dossier_temporaire(nom);
+    let chemin = d.join("dlc_x.scs");
+    std::fs::write(&chemin, fabriquer(&[], dossiers)).unwrap();
+    let mut a = Archive::ouvrir(&chemin).unwrap();
+    let f: Vec<String> = fonctions.iter().map(|s| s.to_string()).collect();
+    let r = reconnaitre(Some(&mut a), &f);
+    let _ = std::fs::remove_dir_all(d);
+    r
+}
+
+#[test]
+fn genres_reconnus_dans_l_archive() {
+    use Contenu::*;
+    let tout = genres_de(
+        "genres1",
+        &[
+            ("", &["/def", "/map"]),
+            ("def", &["/vehicle", "/cargo"]),
+            ("def/vehicle", &["/truck", "/trailer_dealer", "/f_tire"]),
+            ("def/vehicle/truck", &["/marque.modele"]),
+            ("def/vehicle/truck/marque.modele", &["/paint_job"]),
+        ],
+        &[],
+    );
+    assert_eq!(tout, (vec![Remorques, Carte, Cargaisons, Accessoires, Peintures], false));
+    // chaque autre règle, seule
+    assert_eq!(genres_de("g2", &[("def", &["/vehicle"]), ("def/vehicle", &["/truck_dealer"])], &[]).0, vec![Vehicules]);
+    assert_eq!(genres_de("g3", &[("def", &["/vehicle"]), ("def/vehicle", &["/trailer_defs"])], &[]).0, vec![Remorques]);
+    assert_eq!(genres_de("g4", &[("def", &["/vehicle"]), ("def/vehicle", &["/addon_hookups"])], &[]).0, vec![Accessoires]);
+    let remorque = genres_de(
+        "g5",
+        &[("def/vehicle", &["/trailer_owned"]), ("def/vehicle/trailer_owned", &["/r.x"]), ("def/vehicle/trailer_owned/r.x", &["/paint_job", "/accessory"])],
+        &[],
+    );
+    assert_eq!(remorque.0, vec![Accessoires, Peintures]);
+    assert_eq!(genres_de("g6", &[], &["oversize"]).0, vec![Cargaisons]);
+    assert_eq!(reconnaitre(None, &["cargo".into(), "map".into()]), (vec![Carte, Cargaisons], false));
+    assert!(reconnaitre(None, &[]).0.is_empty());
+}
+
+#[test]
+fn dossier_abime_signale() {
+    let d = dossier_temporaire("genres_abimes");
+    // def/vehicle annonce 200 noms sans les contenir : genre peut-être manquant, signalé
+    let archive = fabriquer(
+        &[("dlc_x.manifest.sii", MANIFESTE.replace("eut2_fr", "eut2_x").as_bytes(), true), ("def/vehicle/", &[200, 0, 0, 0, 1], true)],
+        &[("def", &["/vehicle"])],
+    );
+    std::fs::write(d.join("dlc_x.scs"), archive).unwrap();
+    let cat = lister_dlc(&d, "fr_fr").unwrap();
+    assert_eq!(cat.dlc[0].contenus, vec![Contenu::Carte]);
+    assert!(cat.illisibles.iter().any(|(f, e)| f == "dlc_x.scs" && e == crate::GENRES_PARTIELS));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn libelles_lus_dans_la_langue_du_jeu() {
+    let d = dossier_temporaire("langue");
+    let mut sui = String::new();
+    for c in crate::contenus::TOUS {
+        sui.push_str(&format!("\tkey[]: \"{}\"\n\tval[]: \"[{}]\"\n", c.cle_du_jeu(), c.cle()));
+    }
+    std::fs::write(d.join("locale.scs"), fabriquer(&[("locale/de_de/localization.sui", sui.as_bytes(), true)], &[])).unwrap();
+    assert_eq!(traductions_du_jeu(&d, "de_de", &["dlc_category_map"]).unwrap()["dlc_category_map"], "[carte]");
+    assert!(traductions_du_jeu(&d, "fr_fr", &["dlc_category_map"]).unwrap().is_empty());
+    let cat = lister_dlc(&d, "de_de").unwrap();
+    assert!(cat.libelles_du_jeu && cat.illisibles.is_empty());
+    assert_eq!(cat.vers_json()["libelles"]["peintures"], "[peintures]");
+    let _ = std::fs::remove_dir_all(d);
+}
