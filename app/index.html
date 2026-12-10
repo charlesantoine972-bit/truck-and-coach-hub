@@ -635,6 +635,11 @@
             <p class="livree-legende" id="livreeLegende" hidden></p>
             <h3 class="at-sous-titre" id="atelierLivreesT">Livrées importées</h3>
             <ul class="at-liste" id="atelierLivrees" aria-labelledby="atelierLivreesT"></ul>
+            <!-- Configuration du véhicule de la vue 3D (châssis, cabine, accessoires par emplacement) : panneau-config3d.js -->
+            <div class="at-config" id="livreeConfig" hidden>
+              <h3 class="at-sous-titre">Configuration du véhicule</h3>
+              <div id="livreeConfigListes"></div>
+            </div>
           </section>
           <section class="at-pan" id="atelierPanProprietes" aria-labelledby="atelierPanProprietesT" hidden>
             <h2 id="atelierPanProprietesT">Propriétés</h2>
@@ -1274,6 +1279,8 @@
 <script src="fonctionnalites/modes/economie.js"></script>
 <script src="fonctionnalites/modes/page.js"></script>
 <script src="fonctionnalites/livree/vue3d.js"></script>
+<script src="fonctionnalites/livree/config3d.js"></script>
+<script src="fonctionnalites/livree/panneau-config3d.js"></script>
 <script src="fonctionnalites/livree/livree.js"></script>
 <script src="fonctionnalites/livree/espace-atelier.js"></script>
 <script src="fonctionnalites/livree/dessin.js"></script>

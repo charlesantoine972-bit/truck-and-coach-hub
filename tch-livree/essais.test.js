@@ -75,6 +75,157 @@ test('pmg : parties, pièces et UV du jeu demandé', () => {
   assert.deepStrictEqual(trianglesUv(g, g.pieces[0], 5), []);
 });
 
+test('pmg : points d\'attache lus ; accessoire posé, tourné et retourné', () => {
+  const { poser } = require('./modele.js');
+  const base = fauxPmg(), b = Buffer.concat([base, Buffer.alloc(44)]), o = base.length;
+  b.writeInt32LE(1, 20); b.writeInt32LE(o, 80);
+  b.writeBigUInt64LE(enJeton('s_mirror'), o);
+  [1, 2, 3].forEach((x, k) => b.writeFloatLE(x, o + 8 + 4 * k));
+  [0, 0, 1, 0].forEach((x, k) => b.writeFloatLE(x, o + 24 + 4 * k)); // demi-tour autour de y (w, x, y, z)
+  const [l] = lirePmg(b).locateurs;
+  assert.deepStrictEqual([l.nom, l.pos, l.q], ['s_mirror', [1, 2, 3], [0, 0, 1, 0]]);
+  const m = { pos: Float32Array.from([0.5, 0, 0.25]), nor: Float32Array.from([1, 0, 0]), uv: new Float32Array(2), idx: new Uint16Array(0) };
+  const arrondi = a => [...a].map(x => Math.round(x * 1000) / 1000 + 0);
+  assert.deepStrictEqual(arrondi(poser(m, l).pos), [0.5, 2, 2.75]);
+  assert.deepStrictEqual(arrondi(poser(m, l).nor), [-1, 0, 0]);
+  assert.deepStrictEqual(arrondi(poser(m, l, true).pos), [1.5, 2, 2.75]);
+  assert.deepStrictEqual(arrondi(m.pos), [0.5, 0, 0.25]); // le maillage d'origine (en cache) n'est pas modifié
+});
+
+test('véhicule de série : configuration du concessionnaire lue (pièces, accessoires, roues)', () => {
+  const { lireConcessions } = require('./ensemble.js');
+  const sii = "SiiNunit\n{\nvehicle : .truck\n{\n accessories[]: .data\n accessories[]: .chassis\n accessories[]: .cabin\n accessories[]: .paint\n accessories[]: .ftire\n accessories[]: .tire2\n accessories[]: .mirror\n}\nvehicle_accessory : .data\n{\n data_path: \"/def/vehicle/truck/marque.modele/data.sii\"\n}\nvehicle_accessory : .chassis\n{\n data_path: \"/def/vehicle/truck/marque.modele/chassis/4x2.sii\"\n}\nvehicle_accessory : .cabin\n{\n data_path: \"/def/vehicle/truck/marque.modele/cabin/haute.sii\"\n}\nvehicle_paint_job_accessory : .paint\n{\n data_path: \"/def/vehicle/truck/marque.modele/paint_job/c1.sii\"\n}\nvehicle_wheel_accessory : .ftire\n{\n offset: 0\n data_path: \"/def/vehicle/f_tire/1.sii\"\n}\nvehicle_wheel_accessory : .tire2\n{\n offset: 2\n data_path: \"/def/vehicle/trailer_wheel/r_tire/2.sii\"\n}\nvehicle_addon_accessory : .mirror\n{\n data_path: \"/def/vehicle/truck/marque.modele/accessory/s_mirror/peint.sii\"\n}\n}\n";
+  const jeu = {
+    lister: p => ({ 'def/vehicle/truck_dealer': { dirs: ['marque'], files: [] }, 'def/vehicle/truck_dealer/marque': { dirs: [], files: ['a.sii'] } }[p] || { dirs: [], files: [] }),
+    lire: p => (p === 'def/vehicle/truck_dealer/marque/a.sii' ? Buffer.from(sii) : null),
+  };
+  assert.deepStrictEqual(lireConcessions(jeu), [{ fichier: 'a',
+    data: 'def/vehicle/truck/marque.modele/data.sii',
+    pieces: { chassis: 'def/vehicle/truck/marque.modele/chassis/4x2.sii', cabin: 'def/vehicle/truck/marque.modele/cabin/haute.sii' },
+    addons: ['def/vehicle/truck/marque.modele/accessory/s_mirror/peint.sii'],
+    roues: [{ p: 'def/vehicle/f_tire/1.sii', offset: 0 }, { p: 'def/vehicle/trailer_wheel/r_tire/2.sii', offset: 2 }],
+  }]);
+});
+
+test('véhicule de série : point d\'attache d\'une pièce posée (caisse sur châssis), couleur rangée dans les drapeaux', () => {
+  const { composer, avecCouleur } = require('./ensemble.js');
+  const arrondi = a => a.map(x => Math.round(x * 1000) / 1000 + 0);
+  const l = composer({ pos: [0, 3, 0], q: [0, 0, 1, 0] }, { nom: 'x', pos: [1, 0, 2], q: [1, 0, 0, 0] });
+  assert.deepStrictEqual([l.nom, arrondi(l.pos), arrondi(l.q)], ['x', [-1, 3, -2], [0, 0, 1, 0]]);
+  const d = avecCouleur(1 | 4, [34, 35, 38]);
+  assert.deepStrictEqual([d & 0xff, d >>> 24, (d >>> 16) & 255, (d >>> 8) & 255], [5, 34, 35, 38]);
+});
+
+test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livrée sur la pièce choisie, roues des deux côtés)', async () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
+  vm.runInNewContext(['vue3d.js', 'config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n')
+    + '\nthis.api = { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour, livreeCorrespond };', ctx);
+  const { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour, livreeCorrespond } = ctx.api;
+  // Points d'attache au nom décliné (r_grill_a, r_grill_sh, doorsteps, toyseat1), mais pas un autre emplacement (f_light_chs)
+  assert.deepStrictEqual([['r_grill_a', 'r_grill'], ['r_grill_sh', 'r_grill'], ['doorsteps', 'doorstep'], ['toyseat1', 'toyseat'], ['f_light_chs', 'f_light'], ['mirror_bar', 'mirror']].map(([n, t]) => livreeCorrespond(n, t)), [true, true, true, true, false, false]);
+  const cat = {
+    sorteHaut: 'cabin',
+    modeles: [{ f: 'c.tch3d', l: [['wheel_f_0', -1, 0.5, 0, 1, 0, 0, 0], ['wheel_f_1', 1, 0.5, 0, 1, 0, 0, 0], ['sideskirt', 0, 0.5, 0, 1, 0, 0, 0]] },
+      { f: 'h.tch3d', l: [] }, { f: 'r.tch3d', l: [] }, { f: 'a.tch3d', l: [] }],
+    chassis: [{ id: 'A', nom: '4x2', m: 0, pour: [], acc: [] }, { id: 'B', nom: '8x4', m: 0, pour: [], acc: [] }],
+    hauts: [{ id: 'H1', nom: 'Basse', m: 1, fen: -1, pour: ['A'], acc: [], partages: ['sideskirt.peint'] }, { id: 'H2', nom: 'Haute', m: 1, fen: -1, pour: ['B'], acc: [], partages: [] }],
+    interieurs: [], accessoires: [{ id: 'sideskirt.peint', type: 'sideskirt', nom: 'Jupe', m: 3, pour: [] }, { id: 'sideskirt.chrome', type: 'sideskirt', nom: 'Jupe chromée', m: 3, pour: ['H2'] },
+      { id: 'sunshld.toit', type: 'sunshld', nom: 'Pare-soleil', m: 3, pour: [] }],
+    series: [{ nom: 's', chassis: 'A', haut: 'H1', interieur: null, acc: ['sideskirt.peint'], roues: [{ essieu: 'f', sorte: 'tire', offset: 0, m: 2 }] }],
+  };
+  assert.deepStrictEqual([...livreeHautsPour(cat, 'A')].map(h => h.id), ['H1']);
+  const d = livreeConfigDepart(cat);
+  assert.deepStrictEqual([d.chassis, d.haut, d.acc.size], ['A', 'H1', 0]);
+  assert.deepStrictEqual([...livreeEquipement(cat, d).acc].map(a => a.id), ['sideskirt.peint']);
+  // Choix un par un : « aucun » retire, un accessoire réservé à une autre cabine est ignoré ; seuls les emplacements
+  // qui ont un point d'attache sont proposés (pas de point « sunshld » sur le châssis de l'essai)
+  assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sideskirt', null]]) }).acc], []);
+  assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sideskirt', 'sideskirt.chrome']]) }).acc].map(a => a.id), ['sideskirt.peint']);
+  // Choix sur un emplacement sans point d'attache (pas de « sunshld » ici) : ignoré
+  assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sunshld', 'sunshld.toit']]) }).acc].map(a => a.id), ['sideskirt.peint']);
+  // Accessoire sur accessoire : le gyrophare a son point sur la barre de toit ; retirer la barre le retire aussi
+  const cat2 = { ...cat, modeles: [...cat.modeles, { f: 'b.tch3d', l: [['beacon', 0, 1, 0, 1, 0, 0, 0]] }],
+    accessoires: [...cat.accessoires, { id: 'r_grill.barre', type: 'r_grill', nom: 'Barre', m: 4, pour: [] }, { id: 'beacon.g', type: 'beacon', nom: 'Gyro', m: 3, pour: [] }] };
+  cat2.modeles[0] = { ...cat.modeles[0], l: [...cat.modeles[0].l, ['r_grill_a', 0, 2, 0, 1, 0, 0, 0]] };
+  const avec = new Map([['r_grill', 'r_grill.barre'], ['beacon', 'beacon.g']]);
+  assert.deepStrictEqual([...livreeEquipement(cat2, { ...d, acc: avec }).acc].map(a => a.id).sort(), ['beacon.g', 'r_grill.barre', 'sideskirt.peint']);
+  assert.deepStrictEqual([...livreeEquipement(cat2, { ...d, acc: new Map([...avec, ['r_grill', null]]) }).acc].map(a => a.id), ['sideskirt.peint']);
+  assert.deepStrictEqual([...livreeAccessoiresPour(cat, d).entries()].map(([t, l]) => [t, [...l].map(a => a.id)]), [['sideskirt', ['sideskirt.peint']]]);
+  const groupe = () => ({ drapeaux: 1, pos: Float32Array.from([0.2, 0, 0, 0.3, 0, 0, 0.2, 1, 0]), nor: new Float32Array(9), uv: new Float32Array(6), idx: Uint16Array.from([0, 1, 2]) });
+  const v = await livreeAssembler(cat, d, async () => ({ groupes: [groupe()] }), { sorte: 'haut', id: 'H1' });
+  const peints = [...v.groupes].map(g => g.drapeaux & 1);
+  // châssis (repeint en gris), cabine (livrée), jupe partagée (livrée), deux roues
+  assert.deepStrictEqual(peints, [0, 1, 1, 0, 0]);
+  assert.ok(v.groupes[0].drapeaux >>> 8, 'pièce peinte sans livrée : couleur « peinture »');
+  // Roues : face extérieure vers -x, donc retournée à droite (x = 1) et pas à gauche (x = -1)
+  assert.deepStrictEqual([v.groupes[3].pos[0], v.groupes[4].pos[0]].map(x => Math.round(x * 10) / 10), [-0.8, 0.8]);
+});
+
+test('vue 3D de l\'appli : accessoires liés entre eux (pièce aéro seulement avec le pare-chocs aéro, pièce imposée)', () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
+  vm.runInNewContext(['vue3d.js', 'config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n') + '\nthis.eq = livreeEquipement;', ctx);
+  const pts = ['f_bumper', 'f_intake_cab', 'f_intake_chs'].map(n => [n, 0, 0, 0, 1, 0, 0, 0]);
+  const acc = (id, pour = [], plus = {}) => ({ id, type: id.split('.')[0], nom: id, m: 1, pour, usine: true, cle: '', force: [], defauts: [], ...plus });
+  const cat = {
+    modeles: [{ f: 'c', l: pts }, { f: 'a', l: [] }],
+    chassis: [{ id: 'A', m: 0, pour: [], acc: [] }],
+    hauts: [{ id: 'N', m: 0, pour: [], acc: ['f_bumper.normal'] }, { id: 'AE', m: 0, pour: [], acc: [] }],
+    interieurs: [],
+    accessoires: [acc('f_bumper.aero', ['AE']), acc('f_bumper.normal', ['N']),
+      acc('f_intake_cab.aero', ['aero.marque.modele.f_bumper']),
+      acc('f_intake_cab.origine', ['normal.marque.modele.f_bumper'], { cle: '@@f_intake_cab_stock@@', force: ['f_intake_chs.origine'] }),
+      acc('f_intake_cab.exclusif', ['normal.marque.modele.f_bumper']),
+      acc('f_intake_chs.aero'), acc('f_intake_chs.origine')],
+    series: [{ nom: 's', chassis: 'A', haut: 'AE', interieur: null, acc: ['f_bumper.aero', 'f_intake_cab.aero', 'f_intake_chs.aero'], roues: [] }],
+  };
+  const ids = haut => [...ctx.eq(cat, { chassis: 'A', haut, acc: new Map() }).acc].map(a => a.id).sort();
+  assert.deepStrictEqual(ids('AE'), ['f_bumper.aero', 'f_intake_cab.aero', 'f_intake_chs.aero']);
+  // Cabine normale : la série aéro ne va pas ; pièce d'origine de la grille, qui impose sa grille de châssis
+  assert.deepStrictEqual(ids('N'), ['f_bumper.normal', 'f_intake_cab.origine', 'f_intake_chs.origine']);
+});
+
+test('panneau de configuration (module autonome) : parties du véhicule, cabine qui ne va pas sur le châssis', () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error, Object };
+  vm.runInNewContext(['vue3d.js', 'config3d.js', 'panneau-config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n')
+    + '\nthis.partie = livreePartie; this.apres = livreeChoixApres;', ctx);
+  assert.deepStrictEqual(['f_intake_cab', 'badge', 'r_grill_a', 'sideskirt', 'r_bumper', 'f_light_top', 'toyseat', 'inconnu'].map(ctx.partie),
+    ['Avant', 'Avant', 'Toit', 'Côtés et châssis', 'Arrière', 'Feux', 'Intérieur', 'Autres']);
+  const cat = { chassis: [{ id: 'A', nom: '4x2' }, { id: 'B', nom: '6x2' }], hauts: [{ id: 'H1', nom: 'Basse', pour: ['A'] }, { id: 'H2', nom: 'Haute', pour: ['B'] }],
+    series: [{ chassis: 'B', haut: 'H2' }], accessoires: [] };
+  const r = ctx.apres(cat, { chassis: 'A', haut: 'H2', acc: new Map() }, 'haut', 'Cabine');
+  assert.strictEqual(r.choix.chassis, 'B');
+  assert.match(r.note, /6x2/);
+  const r2 = ctx.apres(cat, { chassis: 'B', haut: 'H1', acc: new Map() }, 'chassis', 'Cabine');
+  assert.strictEqual(r2.choix.haut, 'H2');
+});
+
+test('GDeflate : flux à une tuile, bloc stocké réparti sur les voies ; en-tête refusé', () => {
+  const { gdeflate } = require('./gdeflate.js');
+  // Voie 0 : BFINAL 1, BTYPE 00, LEN 2 (16 bits), puis le premier octet ; voie 1 : le second octet (un octet par voie)
+  const tuile = Buffer.alloc(128);
+  tuile.writeUInt32LE((1 | (0 << 1) | (2 << 3) | (0x41 << 19)) >>> 0, 0);
+  tuile.writeUInt32LE(0x42, 4);
+  const tete = Buffer.alloc(12);
+  tete[0] = 4; tete[1] = 0xfb; tete.writeUInt16LE(1, 2); tete.writeUInt32LE(1 | (2 << 2), 4); tete.writeUInt32LE(128, 8);
+  assert.strictEqual(gdeflate(Buffer.concat([tete, tuile]), 2).toString('latin1'), 'AB');
+  assert.throws(() => gdeflate(Buffer.from([1, 2, 3, 4, 5, 6, 7, 8])), /en-tête/);
+});
+
+test('texture de la vue 3D : écrite par tch-livree, relue par l\'appli', () => {
+  const { texture3d } = require('./textures.js'), vm = require('vm'), fs = require('fs'), path = require('path');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree', 'vue3d.js'), 'utf8') + '\nthis.lire = livreeLireTexture;', ctx);
+  const b = texture3d({ format: 'bc1', l: 8, h: 4, mips: [Buffer.alloc(16, 7), Buffer.alloc(8, 1), Buffer.alloc(8, 2), Buffer.alloc(8, 3)] });
+  const t = ctx.lire(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  assert.deepStrictEqual([t.format, t.l, t.h, t.mips.length, t.mips[0].length, t.mips[3][0]], [1, 8, 4, 4, 16, 3]);
+});
+
 test('pmg : autre version refusée', () => {
   const b = fauxPmg(); b[0] = 0x13;
   assert.throws(() => lirePmg(b), /0x13/);

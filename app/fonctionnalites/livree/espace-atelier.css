@@ -196,6 +196,16 @@ ol.at-liste{counter-reset:none}
 .at-props dd{margin:0;color:var(--text);overflow-wrap:anywhere}
 .at-pan .livree-legende{font-size:var(--fs-meta)}
 .at-pan .at-b{border-color:var(--line);background:var(--panel)}
+/* Configuration du véhicule (panneau-config3d.js) dans Pièces : une liste par emplacement, rangées par partie du véhicule */
+.at-config{display:flex;flex-direction:column;gap:8px}
+.at-config[hidden]{display:none}
+.livree-config3d{display:flex;flex-direction:column;gap:10px}
+.livree-config3d p{margin:0;color:var(--muted);font-size:var(--fs-meta)}
+.livree-config3d-groupe{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0;min-width:0}
+.livree-config3d-groupe legend{padding:0;margin-bottom:2px}
+.livree-config3d-groupe legend h4{margin:0;font-size:var(--fs-meta);font-weight:var(--fw-demi);color:var(--muted);text-transform:none}
+.livree-config3d-champ{display:flex;flex-direction:column;gap:2px;color:var(--muted)}
+.livree-config3d-champ select{width:100%;height:var(--at-ctl);box-sizing:border-box;padding:0 8px;border-radius:var(--radius-sm);border:var(--border) solid var(--ctl);background:var(--panel);color:var(--text);font:inherit;text-overflow:ellipsis}
 
 /* --- 5. Barre d'état --- */
 .at-etat{height:28px;flex:none;display:flex;align-items:center;gap:18px;padding:0 12px;background:var(--nav);border-top:var(--border) solid var(--line);color:var(--muted);font-size:var(--fs-meta);white-space:nowrap;overflow:hidden}
