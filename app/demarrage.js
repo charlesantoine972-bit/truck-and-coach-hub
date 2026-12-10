@@ -186,7 +186,7 @@ document.getElementById('entBack').onclick = () => {
 // Alt + ← : le bouton Retour visible de la page, partout où il y en a un (décision 16 de Charles, 9 décembre).
 // Ignoré pendant une fenêtre ouverte (div role="dialog" aria-modal, fond « inert ») et sur le choix du jeu.
 // Après le retour, le focus va au contenu s'il est resté sur un élément masqué.
-const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack', 'atelierRetour'];
+const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack'];
 document.addEventListener('keydown', e => {
   if (!e.altKey || e.key !== 'ArrowLeft' || e.ctrlKey || e.shiftKey || e.metaKey) return;
   if (document.querySelector('[aria-modal="true"]:not(.hidden)')) return;

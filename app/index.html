@@ -499,7 +499,7 @@
       <!-- 1. Barre de menus : retour à l'espace précédent (bouton scindé), menus, espace de travail -->
       <div class="at-barre">
         <div class="at-espace">
-          <button type="button" class="at-retour" id="atelierRetour" title="Revenir à l’espace précédent (Alt + ←)"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg><span class="sr-only">Revenir à l’espace précédent : </span><span id="atelierRetourNom">Espace ETS2</span></button>
+          <button type="button" class="at-retour" id="atelierRetour" title="Changer d’espace (Alt + ← : revenir à l’espace précédent)" aria-haspopup="menu" aria-expanded="false" aria-controls="atelierEspacesMenu"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg><span class="sr-only">Changer d’espace. Espace précédent : </span><span id="atelierRetourNom">Espace ETS2</span></button>
           <button type="button" class="at-espaces" id="atelierEspacesBtn" aria-label="Choisir un autre espace" title="Choisir un autre espace" aria-haspopup="menu" aria-expanded="false" aria-controls="atelierEspacesMenu"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="at-menu at-menu-espaces" id="atelierEspacesMenu" role="menu" aria-label="Espaces" hidden></div>
         </div>

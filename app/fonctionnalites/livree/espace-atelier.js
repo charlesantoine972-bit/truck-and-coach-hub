@@ -223,7 +223,7 @@ function atelierBrancherMenu(bouton, menu, items, voisins){
 }
 document.addEventListener('pointerdown', e => { if (atelierMenuOuvert && !atelierMenuOuvert.menu.contains(e.target) && !atelierMenuOuvert.bouton.contains(e.target)) atelierFermerMenu(false); });
 
-/* ---------- Retour à l'espace précédent (bouton scindé : clic = retour, ▾ = liste des espaces) ---------- */
+/* ---------- Changer d'espace (bouton scindé : les deux parties ouvrent la liste des espaces ; Alt + ← = retour) ---------- */
 const atelierPrecedentSur = () => (typeof atelierPrecedent !== 'undefined' && atelierPrecedent && atelierPrecedent !== 'livree') ? atelierPrecedent : 'hub';
 function atelierNomEspace(side){
   if (side === 'hub') return ENT_VIEWS.includes(lastView.hub) ? 'Entreprise' : nomEspace();
@@ -248,8 +248,8 @@ function atelierEspaces(){
   });
   return items;
 }
-function atelierOuvrirEspaces(focus){
-  const bouton = atEl('atelierEspacesBtn'), menu = atEl('atelierEspacesMenu');
+function atelierOuvrirEspaces(focus, bouton = atEl('atelierEspacesBtn')){
+  const menu = atEl('atelierEspacesMenu');
   if (atelierMenuOuvert && atelierMenuOuvert.menu !== menu) atelierFermerMenu(false);
   menu.innerHTML = '';
   atelierEspaces().forEach(it => {
@@ -569,6 +569,7 @@ function atelierClavier(e){
   const saisie = e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable="true"]');
   const ctrl = e.ctrlKey || e.metaKey;
   if (e.key === 'F1') { e.preventDefault(); atelierOuvrirAide(); return; }
+  if (e.altKey && e.key === 'ArrowLeft' && !ctrl && !e.shiftKey) { e.preventDefault(); atelierFermerMenu(false); atelierRetour(); return; }
   if (e.key === 'F6' && !ctrl && !e.altKey) {
     if (!atelier.bandeau) return;
     e.preventDefault();
@@ -621,10 +622,12 @@ function atelierClavier(e){
   // Survol de la barre quand un menu est ouvert : le menu suit la souris (comme une barre de menus de bureau)
   voisins.forEach(v => v.bouton.addEventListener('pointerenter', () => { if (atelierMenuOuvert && atelierMenuOuvert.menu !== v.menu && voisins.some(x => x.menu === atelierMenuOuvert.menu)) atelierOuvrirMenu(v.bouton, v.menu, v.items); }));
   // Retour et liste des espaces
-  atEl('atelierRetour').onclick = atelierRetour;
-  const eb = atEl('atelierEspacesBtn'), em = atEl('atelierEspacesMenu');
-  eb.addEventListener('click', () => { if (atelierMenuOuvert && atelierMenuOuvert.menu === em) atelierFermerMenu(true); else atelierOuvrirEspaces(); });
-  eb.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); atelierOuvrirEspaces(e.key === 'ArrowUp' ? 'fin' : null); } });
+  // Les deux parties ouvrent la liste des espaces, comme le nom de l'espace dans les autres espaces (défaut signalé par Charles le 11 décembre)
+  const em = atEl('atelierEspacesMenu');
+  ['atelierRetour', 'atelierEspacesBtn'].map(atEl).forEach(eb => {
+    eb.addEventListener('click', () => { if (atelierMenuOuvert && atelierMenuOuvert.menu === em) atelierFermerMenu(true); else atelierOuvrirEspaces(null, eb); });
+    eb.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); atelierOuvrirEspaces(e.key === 'ArrowUp' ? 'fin' : null, eb); } });
+  });
   // Clavier de la liste des espaces (flèches, Échap…) : même code que les menus ; le bouton créé ici ne sert qu'à satisfaire la signature
   atelierBrancherMenu(document.createElement('button'), em, [], null);
   // Modes

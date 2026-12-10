@@ -255,3 +255,18 @@ test('Market (Diamond 1.2) : vitrine sans menu de gauche, filtres en pastilles, 
     assert.deepStrictEqual(erreurs, [], 'erreurs JavaScript');
   } finally { await navigateur.close(); }
 });
+
+// Atelier livrée : la grande partie du bouton scindé ouvre la liste des espaces, comme le nom de l'espace ailleurs
+// (défaut signalé par Charles le 11 décembre : elle ramenait d'abord à l'Espace ETS2) ; Alt + ← reste le retour.
+test('Atelier : changer d’espace ouvre la liste, Alt + ← revient à l’espace précédent', () => {
+  const fs = require('node:fs');
+  const lire = (f) => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
+  const bouton = lire('index.html').match(/<button[^>]*id="atelierRetour"[^>]*>/)[0];
+  assert.match(bouton, /aria-haspopup="menu"/);
+  assert.match(bouton, /aria-controls="atelierEspacesMenu"/);
+  const js = lire('fonctionnalites/livree/espace-atelier.js');
+  assert.match(js, /\['atelierRetour', 'atelierEspacesBtn'\]\.map\(atEl\)\.forEach\(eb => \{\s*eb\.addEventListener\('click', \(\) => \{[^}]*atelierOuvrirEspaces\(null, eb\)/);
+  assert.doesNotMatch(js, /atEl\('atelierRetour'\)\.onclick = atelierRetour/);
+  assert.match(js, /e\.altKey && e\.key === 'ArrowLeft'[^\n]*atelierRetour\(\)/);
+  assert.doesNotMatch(lire('demarrage.js'), /BOUTONS_RETOUR = \[[^\]]*'atelierRetour'/, 'Alt + ← ne clique plus ce bouton : il ouvre la liste');
+});

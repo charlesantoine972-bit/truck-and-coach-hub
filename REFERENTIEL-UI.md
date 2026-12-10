@@ -504,7 +504,7 @@ Cette section décrit la structure **figée**. On y branche les moteurs outil pa
 
 ### 18.2. Disposition (de haut en bas)
 
-1. **Barre de menus** (36 px) : bouton scindé « ← *espace précédent* » (clic : retour ; « ▾ » : liste des espaces, l'Atelier coché « Tu es ici ») ; menus Fichier, Édition, Objet, Calque, Sélection, Affichage, Fenêtre, Aide ; à droite « Espace de travail : Livrée ».
+1. **Barre de menus** (36 px) : bouton scindé « ← *espace précédent* » (clic sur le nom ou sur « ▾ » : liste des espaces, l'Atelier coché « Tu es ici », comme le nom de l'espace ailleurs — défaut signalé par Charles le 11 décembre ; Alt + ← : retour à l'espace précédent) ; menus Fichier, Édition, Objet, Calque, Sélection, Affichage, Fenêtre, Aide ; à droite « Espace de travail : Livrée ».
 2. **Bandeau de contrôle** : modes Dessin / Peinture / 3D / Matières (picto + nom) ; jeu (ETS2 / ATS) ; Véhicule ; « Préparer les templates » ; Pièce ; à droite, seule action orange de la rangée : « Créer le mod .scs » (le mode et le jeu choisis suivent l'état sélectionné de l'appli, comme les autres sélecteurs).
 3. **Options de l'outil** : nom de l'outil puis ses réglages (famille de l'outil : objet, pixels, peinture, remplissage, décalcomanie, pipette, vue).
 4. **Zone de travail**, de gauche à droite : colonne d'outils (44 px) ; document (onglet du document, messages, vue principale avec règles, séparateur réglable, seconde vue) ; bande d'icônes des panneaux (40 px) ; panneaux (290 px).
