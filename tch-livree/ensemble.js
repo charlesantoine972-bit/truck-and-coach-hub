@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { lireSii } = require('./sii.js');
+const { ouvrirTextures, texture3d } = require('./textures.js');
 
 const VERRE = 4;
 const DOSSIERS = ['truck_dealer', 'bus_dealer', 'trailer_dealer'];
@@ -56,7 +57,7 @@ function lireConcessions(jeu) {
 /** Écrivain de catalogues pour un jeu ouvert ; `modeles` = lecteur de creerLecteurModeles(jeu, true) ;
  *  `enregistrer3d(racine, fichier, groupes)` écrit un modèle .tch3d (voir gabarits.js). */
 function creerCatalogue(jeu, modeles, enregistrer3d) {
-  let configs = null;
+  let configs = null, textures = null;
   const fiches = new Map();
   /** Premier bloc d'une fiche .sii (chemin sans « / » de tête), ou null. */
   const fiche = p => {
@@ -73,11 +74,26 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
   /** Écrit `<dossier>/3d/vehicule.tch3d` (catalogue) et `<dossier>/3d/m<n>.tch3d` (une pièce chacun).
    *  `templates` : unité (« l2h2.volvo.fh_2024.cabin ») ou accessoire court (« sunshld.dual ») → PNG relatif ;
    *  `partages` : unité → accessoires courts peints avec son template. Renvoie le chemin relatif du catalogue, ou null. */
-  return function ecrire({ cat, id, racine, dossier, tr, templates, partages }) {
+  function ecrire({ cat, id, racine, dossier, tr, templates, partages }) {
     if (!configs) configs = lireConcessions(jeu);
     const base = `def/vehicle/${cat}/${id}`;
     const rel = path.relative(racine, dossier).split(path.sep).join('/');
-    const fichiersModeles = [], indexModeles = new Map();
+    const fichiersModeles = [], indexModeles = new Map(), fichiersTextures = [], indexTextures = new Map();
+    // Textures du jeu (vraies textures, réduites à 512 px) : écrites une fois par véhicule, « 3d/t<n>.tch3d »
+    const indexTexture = chemin => {
+      if (!indexTextures.has(chemin)) {
+        if (!textures && jeu.dossier) { try { textures = ouvrirTextures(jeu.dossier); } catch { textures = { lire: () => null }; } }
+        const t = textures && textures.lire(chemin), f = `${rel}/3d/t${fichiersTextures.length}.tch3d`;
+        if (t) {
+          const cible = path.resolve(racine, f);
+          fs.mkdirSync(path.dirname(cible), { recursive: true });
+          fs.writeFileSync(cible, texture3d(t));
+          indexTextures.set(chemin, fichiersTextures.length);
+          fichiersTextures.push(f);
+        } else indexTextures.set(chemin, -1);
+      }
+      return indexTextures.get(chemin);
+    };
     /** Index d'un modèle (écrit une seule fois), -1 s'il est vide ou illisible. `verre` : seulement ses vitres.
      *  Un modèle sans pièce visible mais avec des points d'attache (châssis d'un car : roues) garde ses points, sans fichier (f: null). */
     const modele = (pmd, variante = '', verre = false) => {
@@ -89,7 +105,7 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
         if (verre) groupes = groupes.filter(g => g.drapeaux & VERRE);
         const f = `${rel}/3d/m${fichiersModeles.length}.tch3d`;
         const l = modeles.locateurs(pmd, variante).map(x => [x.nom, ...x.pos.map(arrondi), ...x.q.map(arrondi)]);
-        const ecrit = groupes.length && enregistrer3d(racine, path.join(racine, f), groupes);
+        const ecrit = groupes.length && enregistrer3d(racine, path.join(racine, f), groupes, indexTexture);
         if (ecrit || (!verre && l.length)) {
           indexModeles.set(cle, fichiersModeles.length);
           fichiersModeles.push({ f: ecrit ? f : null, l });
@@ -178,7 +194,7 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
       acc: unique(c.addons.map(accessoire)),
       roues: c.roues.map(roue).filter(Boolean),
     }));
-    const cat3d = { version: 1, sorteHaut, modeles: fichiersModeles, chassis, hauts, interieurs: [...interieurs.values()].filter(e => e && e.m >= 0),
+    const cat3d = { version: 1, sorteHaut, modeles: fichiersModeles, textures: fichiersTextures, chassis, hauts, interieurs: [...interieurs.values()].filter(e => e && e.m >= 0),
       accessoires: [...accessoires.values()].filter(Boolean), series };
     const json = Buffer.from(JSON.stringify(cat3d), 'utf8'), b = Buffer.alloc(8);
     b.write('TCH3', 0, 'latin1'); b.writeUInt32LE(CATALOGUE, 4);
@@ -188,6 +204,8 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
     fs.writeFileSync(cible, Buffer.concat([b, json]));
     return f;
   };
+  ecrire.fermer = () => { if (textures && textures.fermer) textures.fermer(); textures = null; };
+  return ecrire;
 }
 
 /** Rotation d'un vecteur par un quaternion (w, x, y, z). */

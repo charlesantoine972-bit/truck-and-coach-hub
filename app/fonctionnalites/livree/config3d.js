@@ -145,9 +145,10 @@ function liv3dPoser(g, t, miroir){
   return { ...g, pos, nor };
 }
 
-/* Véhicule assemblé pour la vue 3D : {groupes, centre, rayon}. `charger(i)` donne le modèle n° i (livreeLireTch3d) ;
-   `porteur` = {sorte: 'chassis'|'haut'|'acc', id} : la pièce qui reçoit le template (et la livrée importée). */
-async function livreeAssembler(cat, choix, charger, porteur){
+/* Véhicule assemblé pour la vue 3D : {groupes, centre, rayon, textures}. `charger(i)` donne le modèle n° i (livreeLireTch3d) ;
+   `porteur` = {sorte: 'chassis'|'haut'|'acc', id} : la pièce qui reçoit le template (et la livrée importée) ;
+   `chargerTexture(i)` (facultatif) donne la texture du jeu n° i (livreeLireTexture) ; une texture illisible laisse la couleur simple. */
+async function livreeAssembler(cat, choix, charger, porteur, chargerTexture){
   const ident = { pos: [0, 0, 0], q: [1, 0, 0, 0] };
   const locs = i => (i >= 0 && cat.modeles[i] ? cat.modeles[i].l.map(([nom, x, y, z, qw, qx, qy, qz]) => ({ nom, pos: [x, y, z], q: [qw, qx, qy, qz] })) : []);
   const chassis = livTrouver(cat.chassis, choix.chassis), haut = livTrouver(cat.hauts, choix.haut), eq = livreeEquipement(cat, choix);
@@ -212,8 +213,14 @@ async function livreeAssembler(cat, choix, charger, porteur){
     for (const r of parSorte.values()) await ajouter(r.m, l, false, miroir, true);
   }
   if (!groupes.length) throw new Error('vide');
+  const textures = new Map();
+  if (chargerTexture && cat.textures) {
+    const nums = [...new Set(groupes.map(g => g.tex).filter(i => i >= 0 && i < cat.textures.length))];
+    // 8 à la fois : chaque texture passe par le pont de l'appli
+    for (let k = 0; k < nums.length; k += 8) await Promise.all(nums.slice(k, k + 8).map(i => chargerTexture(i).then(t => textures.set(i, t), () => {})));
+  }
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const g of groupes) for (let j = 0; j < g.pos.length; j++) { const c = j % 3; if (g.pos[j] < min[c]) min[c] = g.pos[j]; if (g.pos[j] > max[c]) max[c] = g.pos[j]; }
-  return { groupes, centre: [0, 1, 2].map(c => (min[c] + max[c]) / 2),
+  return { groupes, textures, centre: [0, 1, 2].map(c => (min[c] + max[c]) / 2),
     rayon: Math.max(0.1, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2) };
 }

@@ -163,6 +163,27 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
   assert.deepStrictEqual([v.groupes[3].pos[0], v.groupes[4].pos[0]].map(x => Math.round(x * 10) / 10), [-0.8, 0.8]);
 });
 
+test('GDeflate : flux à une tuile, bloc stocké réparti sur les voies ; en-tête refusé', () => {
+  const { gdeflate } = require('./gdeflate.js');
+  // Voie 0 : BFINAL 1, BTYPE 00, LEN 2 (16 bits), puis le premier octet ; voie 1 : le second octet (un octet par voie)
+  const tuile = Buffer.alloc(128);
+  tuile.writeUInt32LE((1 | (0 << 1) | (2 << 3) | (0x41 << 19)) >>> 0, 0);
+  tuile.writeUInt32LE(0x42, 4);
+  const tete = Buffer.alloc(12);
+  tete[0] = 4; tete[1] = 0xfb; tete.writeUInt16LE(1, 2); tete.writeUInt32LE(1 | (2 << 2), 4); tete.writeUInt32LE(128, 8);
+  assert.strictEqual(gdeflate(Buffer.concat([tete, tuile]), 2).toString('latin1'), 'AB');
+  assert.throws(() => gdeflate(Buffer.from([1, 2, 3, 4, 5, 6, 7, 8])), /en-tête/);
+});
+
+test('texture de la vue 3D : écrite par tch-livree, relue par l\'appli', () => {
+  const { texture3d } = require('./textures.js'), vm = require('vm'), fs = require('fs'), path = require('path');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree', 'vue3d.js'), 'utf8') + '\nthis.lire = livreeLireTexture;', ctx);
+  const b = texture3d({ format: 'bc1', l: 8, h: 4, mips: [Buffer.alloc(16, 7), Buffer.alloc(8, 1), Buffer.alloc(8, 2), Buffer.alloc(8, 3)] });
+  const t = ctx.lire(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  assert.deepStrictEqual([t.format, t.l, t.h, t.mips.length, t.mips[0].length, t.mips[3][0]], [1, 8, 4, 4, 16, 3]);
+});
+
 test('pmg : autre version refusée', () => {
   const b = fauxPmg(); b[0] = 0x13;
   assert.throws(() => lirePmg(b), /0x13/);

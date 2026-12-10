@@ -163,6 +163,18 @@ function livreeModele3d(cat, i){
   }
   return livree.modeles3d.get(i);
 }
+/* Texture du jeu n° i du catalogue `cat`, lue une seule fois (un échec n'est pas gardé) */
+function livreeTexture3d(cat, i){
+  if (cat !== livree.catalogue) return Promise.reject(new Error('catalogue remplacé'));
+  const cle = `t${i}`;
+  if (!livree.modeles3d.has(cle)) {
+    livree.modeles3d.set(cle, window.tel.livree.modele(cat.textures[i]).then(m => {
+      if (!m.ok) throw new Error(m.error);
+      return livreeLireTexture(livreeOctets(m.data));
+    }).catch(e => { if (cat === livree.catalogue) livree.modeles3d.delete(cle); throw e; }));
+  }
+  return livree.modeles3d.get(cle);
+}
 /* Pièce qui porte le template choisi (châssis, cabine ou caisse, accessoire monté), ou null */
 function livreePorteur(t){
   const c = livree.catalogue;
@@ -324,7 +336,7 @@ async function livree3dMontrer(t, dataUrl, m, n){
     if (porteur) {
       const cat = livree.catalogue;
       // Véhicule entier ; s'il ne peut pas être assemblé, la pièce seule du template
-      try { modele = await livreeAssembler(cat, livree.choix, i => livreeModele3d(cat, i), porteur); }
+      try { modele = await livreeAssembler(cat, livree.choix, i => livreeModele3d(cat, i), porteur, i => livreeTexture3d(cat, i)); }
       catch (e) {
         if (n !== livree.apercu || !t.modele3d) throw e;
         const seul = await window.tel.livree.modele(t.modele3d);
