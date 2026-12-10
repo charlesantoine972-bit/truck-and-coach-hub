@@ -495,10 +495,11 @@ Cette section décrit la structure **figée**. On y branche les moteurs outil pa
 
 ### 18.1. Fichiers
 
-- `app/index.html`, section `#v-livree` : toute la structure (aucun élément créé ailleurs, sauf les entrées de menus, les outils et les options, tirées des tables ci-dessous, et le calque de la livrée importée sur la toile, `#atelierLivreeToile`).
+- `app/index.html`, section `#v-livree` : toute la structure (aucun élément créé ailleurs, sauf les entrées de menus, les outils et les options, tirées des tables ci-dessous, et les calques de la toile : la livrée importée `#atelierLivreeToile`, le dessin `#atelierDessinToile` (WebGL) et ses repères `#atelierReperes`, au-dessus du template).
 - `app/fonctionnalites/livree/espace-atelier.js` : tables `ATELIER_OUTILS`, `ATELIER_OPTIONS`, `ATELIER_MENUS`, `ATELIER_MENU_BANDEAU` (la liste figée des outils et des commandes), modes, menus, panneaux, règles, bandeau, raccourcis, fenêtres.
 - `app/fonctionnalites/livree/espace-atelier.css` : mise en page, tokens uniquement.
 - `app/fonctionnalites/livree/livree.js` et `vue3d.js` : le travail réel (véhicule, templates, 3D, import, export, mod `.scs`).
+- `app/fonctionnalites/livree/dessin.js` : le dessin vectoriel (moteur de VectorCraft en Rust, `diamond/fonctionnalites/atelier-dessin`) branché sur la toile à plat.
 
 ### 18.2. Disposition (de haut en bas)
 

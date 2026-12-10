@@ -39,10 +39,12 @@ function livreeBoutons(){
   livEl('livreeImporter').disabled = livEl('livreeRetirer').disabled = occ;
   livreeModBloc();
 }
-/* Mod du jeu : prêt dès qu'une livrée est importée sur une cabine (caisse, châssis de remorque) qui peut la porter */
+/* Pièce habillée : livrée importée, ou dessin fait dans l'atelier (dessin.js) */
+const livreeHabillee = (t) => livree.livrees.has(t.fichier) || (typeof dessinPieceDessinee === 'function' && dessinPieceDessinee(t.fichier));
+/* Mod du jeu : prêt dès qu'une cabine (caisse, châssis de remorque) qui peut la porter a une livrée importée ou un dessin */
 function livreeModCabines(){
   const r = livree.resultat;
-  return r ? r.templates.filter(t => t.mod && t.sorte === 'cabine' && livree.livrees.has(t.fichier)) : [];
+  return r ? r.templates.filter(t => t.mod && t.sorte === 'cabine' && livreeHabillee(t)) : [];
 }
 /* Pièce principale d'un véhicule : « caisse » pour une remorque, « cabine » sinon */
 const livreePiece = (n) => (livree.resultat && livree.resultat.categorie === 'trailer_owned' ? 'caisse' : 'cabine') + (n > 1 ? 's' : '');
@@ -61,7 +63,7 @@ function livreeNomInvalide(texte){
 }
 function livreeModBloc(){
   const r = livree.resultat, n = livreeModCabines().length;
-  const acc = r ? r.templates.filter(t => t.mod && t.sorte === 'accessoire' && livree.livrees.has(t.fichier)).length : 0;
+  const acc = r ? r.templates.filter(t => t.mod && t.sorte === 'accessoire' && livreeHabillee(t)).length : 0;
   livEl('livreeCreerMod').disabled = livree.occupe || !n;
   livEl('livreeModResume').textContent = !r ? 'Choisis un véhicule, prépare ses templates, puis importe ta livrée sur une cabine.' : n
     ? `Dans le mod : ${n} ${livreePiece(n)}${acc ? ` et ${acc} accessoire${acc > 1 ? 's' : ''}` : ''} avec ta livrée.`
@@ -71,6 +73,7 @@ function livreeModBloc(){
 function livreeApercuVide(texte){
   livEl('livreeFeuille').hidden = true;
   livEl('livreeImg').removeAttribute('src');
+  if (typeof dessinFermer === 'function') dessinFermer();
   livEl('livreeLegende').hidden = true;
   const v = livEl('livreeVide'); v.hidden = false; v.textContent = texte;
   livree3dVide(texte);
@@ -259,6 +262,7 @@ async function livreeImporter(fichier){
   livree.livrees.set(t.fichier, { image, nom: fichier.name, largeur: g.naturalWidth, hauteur: g.naturalHeight });
   livEl('livreeRetirer').hidden = false;
   livreeModBloc();
+  if (typeof dessinPlus3d === 'function') dessinPlus3d();   // le dessin de la pièce reste par-dessus la livrée
   if (typeof atelierHisto === 'function') atelierHisto(`Livrée importée : ${fichier.name}`);
   livEl('livreeCanvas').setAttribute('aria-label', `${t.nom} en 3D, avec ta livrée « ${fichier.name} »`);
   const ecart = Math.abs(image.width / image.height - g.naturalWidth / g.naturalHeight) > 0.02;
@@ -273,6 +277,7 @@ function livreeRetirer(){
   if (t) livreeLibererImport(t.fichier);
   livEl('livreeRetirer').hidden = true;
   livreeModBloc();
+  if (typeof dessinPlus3d === 'function') dessinPlus3d();
   if (typeof atelierHisto === 'function') atelierHisto('Livrée retirée');
   if (t) livEl('livreeCanvas').setAttribute('aria-label', `${t.nom} en 3D, avec le template`);
   livEl('livreeImporter').focus();
@@ -324,11 +329,17 @@ async function livreeCreerMod(){
   let e;
   try {
     const pieces = [];
-    for (const t of r.templates.filter(x => x.mod && livree.livrees.has(x.fichier))) {
-      const l = livree.livrees.get(t.fichier);
-      pieces.push({ fichier: t.fichier, image: await livreePng(l.image, l.largeur, l.hauteur) });
+    // Chaque pièce : sa livrée importée, puis son dessin par-dessus, à la taille exacte du template (sans le calque template)
+    const images = new Map();
+    for (const t of r.templates.filter(x => x.mod && livreeHabillee(x))) {
+      const l = livree.livrees.get(t.fichier), tl = l ? [l.largeur, l.hauteur] : typeof dessin !== 'undefined' && dessin.tailles.get(t.fichier);
+      if (!tl) continue;
+      const image = typeof dessinImagePiece === 'function' ? await dessinImagePiece(t, tl[0], tl[1]) : l.image;
+      if (!image) continue;
+      images.set(t.fichier, image);
+      pieces.push({ fichier: t.fichier, image: await livreePng(image, tl[0], tl[1]) });
     }
-    const icone = await livreePng(livree.livrees.get(cabines[0].fichier).image, 256, 64, true);
+    const icone = await livreePng(images.get(cabines[0].fichier) || [...images.values()][0], 256, 64, true);
     livreeModEtat('Choisis où enregistrer ton mod (l’appli n’écrit jamais dans le dossier « mod » du jeu), puis patiente quelques secondes : les textures de ta livrée sont préparées.');
     e = await window.tel.livree.creerMod({ nom, pieces, icone }).catch(x => ({ ok: false, error: x.message }));
   } catch { e = { ok: false, error: 'Une de tes livrées n’a pas pu être préparée (mémoire pleine ?). Réessaie avec moins de ' + livreePiece(2) + '.' }; }

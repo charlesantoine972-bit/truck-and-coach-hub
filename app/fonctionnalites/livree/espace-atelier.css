@@ -127,6 +127,8 @@ main > section#v-livree{max-width:none;margin:0}
 .at-regle-h span{top:1px;margin-left:3px}
 .at-regle-v span{left:1px;margin-top:3px;writing-mode:vertical-rl;transform:rotate(180deg)}
 .atelier[data-regles="non"] .at-plat{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}
+/* Repères du dessin (dessin.js : cadre de sélection, poignées, tracé en cours) : couleur, liseré clair, texte */
+.at-toile{--at-repere:var(--info);--at-repere-halo:var(--bg);--at-repere-texte:var(--text)}   /* tokens (contraste élevé : couleurs du système) */
 .at-toile{grid-area:2/2;position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:24px}
 .at-toile .livree-feuille{position:relative;flex:none;width:auto;min-width:0;border:0;border-radius:0;overflow:hidden;box-shadow:0 0 0 var(--border) var(--line-fort)}
 .at-toile .livree-feuille img,.at-toile .livree-feuille canvas{position:absolute;inset:0;width:100%;height:100%;display:block}

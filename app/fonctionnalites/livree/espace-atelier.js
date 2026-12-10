@@ -35,15 +35,15 @@ function atelierNonRelie(nom, sorte){
 /* ---------- Outils (niveau 1 de l'inventaire, diamond/propositions/atelier-applis-artcraft.md) ----------
    groupe : séparateur entre groupes ; modes : où l'outil apparaît ; famille : options affichées ; relie(mode) : vrai si l'outil marche. */
 const ATELIER_OUTILS = [
-  { id: 'selection', nom: 'Sélection', touche: 'V', groupe: 1, modes: 'dessin peinture 3d', famille: 'objet', relie: (m) => m === '3d', d: 'M5 3l14 9-6 1-3 6z', astuce: '<b>Clic</b> pour sélectionner · <b>Maj + clic</b> pour en ajouter · <b>Alt + glisser</b> pour dupliquer' },
-  { id: 'direct', nom: 'Sélection directe', touche: 'A', groupe: 1, modes: 'dessin', famille: 'objet', d: 'M6 3v15l4-4 3 7 2-1-3-7h6z', astuce: '<b>Clic</b> sur un point du tracé pour le déplacer' },
+  { id: 'selection', nom: 'Sélection', touche: 'V', groupe: 1, modes: 'dessin peinture 3d', famille: 'objet', relie: (m) => m === '3d' || (typeof dessinOutilRelie === 'function' && dessinOutilRelie('selection', m)), d: 'M5 3l14 9-6 1-3 6z', astuce: '<b>Clic</b> pour sélectionner · <b>Maj + clic</b> pour en ajouter · <b>Alt + glisser</b> pour dupliquer' },
+  { id: 'direct', nom: 'Sélection directe', touche: 'A', groupe: 1, modes: 'dessin', famille: 'objet', relie: (m) => typeof dessinOutilRelie === 'function' && dessinOutilRelie('direct', m), d: 'M6 3v15l4-4 3 7 2-1-3-7h6z', astuce: '<b>Clic</b> sur un point du tracé pour le déplacer' },
   { id: 'rectangle', nom: 'Sélection rectangulaire', touche: 'R', groupe: 1, modes: 'peinture', famille: 'pixels', d: 'M4 6h3M10 6h4M17 6h3v3M20 12v3M20 18h-3M14 18h-4M7 18H4v-3M4 12V9', astuce: '<b>Glisser</b> pour sélectionner une zone · <b>Maj</b> : carré' },
   { id: 'ellipse', nom: 'Sélection elliptique', touche: 'O', groupe: 1, modes: 'peinture', famille: 'pixels', d: 'M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z', astuce: '<b>Glisser</b> pour sélectionner une zone ronde · <b>Maj</b> : cercle' },
   { id: 'lasso', nom: 'Lasso', touche: 'L', groupe: 1, modes: 'peinture', famille: 'pixels', d: 'M7 16c-3-1-4-4-2-7s8-5 11-3 3 7-1 8-6 1-8 0M7 16l-2 5', astuce: '<b>Glisser</b> pour entourer une zone à main levée' },
   { id: 'baguette', nom: 'Baguette magique', touche: 'W', groupe: 1, modes: 'peinture', famille: 'pixels', d: 'M4 20L14 10M15 3v3M18 6h3M15 9l1 1M19 3l-1 1', astuce: '<b>Clic</b> pour sélectionner une couleur voisine' },
-  { id: 'plume', nom: 'Plume', touche: 'P', groupe: 2, modes: 'dessin', famille: 'objet', d: 'M12 3l7 7-7 11-7-11zM12 3v8', astuce: '<b>Clic</b> pour poser un point · <b>glisser</b> pour une courbe · <b>Échap</b> pour finir' },
-  { id: 'formes', nom: 'Formes', touche: 'M', groupe: 2, modes: 'dessin peinture', famille: 'objet', d: 'M4 4h16v16H4z', astuce: 'Rectangle, ellipse, polygone, étoile, ligne · <b>Maj</b> : proportions gardées' },
-  { id: 'texte', nom: 'Texte', touche: 'T', groupe: 2, modes: 'dessin peinture 3d', famille: 'objet', d: 'M5 5h14M12 5v14M9 19h6', astuce: '<b>Clic</b> pour écrire · police, taille et approche dans les options' },
+  { id: 'plume', nom: 'Plume', touche: 'P', groupe: 2, modes: 'dessin', famille: 'objet', relie: (m) => typeof dessinOutilRelie === 'function' && dessinOutilRelie('plume', m), d: 'M12 3l7 7-7 11-7-11zM12 3v8', astuce: '<b>Clic</b> pour poser un point · <b>glisser</b> pour une courbe · <b>Échap</b> pour finir' },
+  { id: 'formes', nom: 'Formes', touche: 'M', groupe: 2, modes: 'dessin peinture', famille: 'objet', relie: (m) => typeof dessinOutilRelie === 'function' && dessinOutilRelie('formes', m), d: 'M4 4h16v16H4z', astuce: 'Rectangle, ellipse, polygone, étoile, ligne · <b>Maj</b> : proportions gardées' },
+  { id: 'texte', nom: 'Texte', touche: 'T', groupe: 2, modes: 'dessin peinture 3d', famille: 'objet', relie: (m) => typeof dessinOutilRelie === 'function' && dessinOutilRelie('texte', m), d: 'M5 5h14M12 5v14M9 19h6', astuce: '<b>Clic</b> pour écrire · police, taille et approche dans les options' },
   { id: 'pinceau', nom: 'Pinceau', touche: 'B', groupe: 3, modes: 'peinture 3d', famille: 'peinture', d: 'M4 20c2 0 4-1 4-4l9-9-3-3-9 9c-3 0-4 2-4 4z', astuce: '<b>Glisser</b> pour peindre · <b>Maj + clic</b> : ligne droite' },
   { id: 'crayon', nom: 'Crayon', touche: 'N', groupe: 3, modes: 'peinture', famille: 'peinture', d: 'M4 20l4-1L19 8l-3-3L5 16z', astuce: '<b>Glisser</b> pour dessiner au pixel près' },
   { id: 'gomme', nom: 'Gomme', touche: 'E', groupe: 3, modes: 'peinture 3d', famille: 'peinture', d: 'M4 16l8-8 6 6-6 6H8zM12 20h8', astuce: '<b>Glisser</b> pour effacer' },
@@ -51,9 +51,19 @@ const ATELIER_OUTILS = [
   { id: 'degrade', nom: 'Dégradé', touche: 'D', groupe: 3, modes: 'dessin peinture', famille: 'remplissage', d: 'M4 4h16v16H4zM4 20L20 4', astuce: '<b>Glisser</b> pour tracer le dégradé' },
   { id: 'decalcomanie', nom: 'Décalcomanie', touche: 'K', groupe: 3, modes: '3d', famille: 'decal', d: 'M4 4h12l4 4v12H4zM16 4v4h4', astuce: '<b>Clic</b> sur la carrosserie pour poser un logo ou une image' },
   { id: 'pipette', nom: 'Pipette', touche: 'I', groupe: 4, modes: 'dessin peinture 3d', famille: 'pipette', d: 'M14 4l6 6-9 9H5v-6z', astuce: '<b>Clic</b> pour prendre une couleur' },
-  { id: 'main', nom: 'Main', touche: 'H', groupe: 4, modes: 'dessin peinture 3d', famille: 'vue', relie: (m) => m === '3d', d: 'M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-5a1.5 1.5 0 012.5-1.5L8 13', astuce: '<b>Glisser</b> pour te déplacer (en 3D : tourner autour du véhicule)' },
-  { id: 'zoom', nom: 'Zoom', touche: 'Z', groupe: 4, modes: 'dessin peinture 3d', famille: 'vue', relie: (m) => m === '3d', d: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4M8 11h6M11 8v6', astuce: '<b>Clic</b> : zoom avant · <b>Alt + clic</b> : zoom arrière' },
+  { id: 'main', nom: 'Main', touche: 'H', groupe: 4, modes: 'dessin peinture 3d', famille: 'vue', relie: (m) => m === '3d' || (typeof dessinOutilRelie === 'function' && dessinOutilRelie('main', m)), d: 'M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-5a1.5 1.5 0 012.5-1.5L8 13', astuce: '<b>Glisser</b> pour te déplacer (en 3D : tourner autour du véhicule)' },
+  { id: 'zoom', nom: 'Zoom', touche: 'Z', groupe: 4, modes: 'dessin peinture 3d', famille: 'vue', relie: (m) => m === '3d' || (typeof dessinOutilRelie === 'function' && dessinOutilRelie('zoom', m)), d: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4M8 11h6M11 8v6', astuce: '<b>Clic</b> : zoom avant · <b>Alt + clic</b> : zoom arrière' },
 ];
+/* Message à la prise d'un outil relié au moteur de dessin (vue à plat) */
+const ATELIER_DESSIN_AIDE = {
+  selection: 'clic sur un objet pour le choisir, glisser pour le déplacer, poignées pour le redimensionner ; Suppr l’efface.',
+  direct: 'clic sur un point du tracé, puis glisser pour le déplacer.',
+  plume: 'clic pour poser un point, glisser pour une courbe, clic sur le premier point pour fermer, Échap pour finir.',
+  formes: 'glisser sur la toile pour tracer un rectangle (Maj : carré).',
+  texte: 'clic sur la toile, puis tape ton texte (polices installées sur ce PC) ; Échap pour finir.',
+  main: 'glisser pour déplacer la toile ; molette pour défiler, Ctrl + molette pour zoomer.',
+  zoom: 'clic pour zoomer, Alt + clic pour dézoomer.',
+};
 const atelierOutil = (id) => ATELIER_OUTILS.find(o => o.id === id) || ATELIER_OUTILS[0];
 const atelierRelie = (o) => !!(o.relie && o.relie(atelier.mode));
 
@@ -67,7 +77,7 @@ const ATELIER_OPTIONS = {
   pipette: [['choix', 'Échantillon', ['Un pixel', 'Moyenne 3 × 3', 'Moyenne 5 × 5']]],
   vue: [],
 };
-const ATELIER_ALIGNER = [['Aligner à gauche sur la pièce', 'M4 3v18M8 7h10M8 13h6'], ['Centrer horizontalement sur la pièce', 'M12 3v18M6 7h12M8 13h8'], ['Aligner à droite sur la pièce', 'M20 3v18M6 7h10M10 13h6'], ['Centrer sur la pièce', 'M3 12h18M12 3v18M8 8h8v8H8z']];
+const ATELIER_ALIGNER = [['Aligner à gauche sur la pièce', 'M4 3v18M8 7h10M8 13h6', 'aligner-gauche'], ['Centrer horizontalement sur la pièce', 'M12 3v18M6 7h12M8 13h8', 'aligner-centre-h'], ['Aligner à droite sur la pièce', 'M20 3v18M6 7h10M10 13h6', 'aligner-droite'], ['Centrer sur la pièce', 'M3 12h18M12 3v18M8 8h8v8H8z', 'aligner']];
 const atSvg = (d, t = 16) => `<svg aria-hidden="true" focusable="false" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 
 /* ---------- Menus : chaque entrée est reliée (action) ou affichée pour l'essai (nr) ----------
@@ -78,6 +88,10 @@ const atPret = {
   importer: () => !atEl('livreeImporter').disabled,
   retirer: () => !atEl('livreeRetirer').hidden && !atEl('livreeRetirer').disabled,
 };
+/* Commande reliée au moteur de dessin (dessin.js) : disponible en mode Dessin avec une pièce affichée */
+const atD = (nom) => ({ pret: () => typeof dessinPret === 'function' && dessinPret(), pas: 'passe en mode Dessin (touche 1) avec une pièce affichée.', action: () => dessinCommande(nom) });
+/* Zoom de la toile à plat (dessin.js) : en Dessin et en Peinture */
+const atZ = (f) => ({ pret: () => typeof dessinDispo === 'function' && dessinDispo() && atelier.mode !== '3d' && !atEl('livreeFeuille').hidden, pas: 'affiche une pièce en mode Dessin ou Peinture.', action: f });
 const ATELIER_MENUS = [
   { nom: 'Fichier', items: [
     { nom: 'Nouveau projet de livrée…', rac: 'Ctrl+N', nr: true }, { nom: 'Ouvrir un projet…', rac: 'Ctrl+O', nr: true }, { nom: 'Projets récents', nr: true }, { nom: 'Enregistrer le projet', rac: 'Ctrl+S', nr: true }, '-',
@@ -91,22 +105,22 @@ const ATELIER_MENUS = [
     { nom: 'Quitter l’atelier', action: () => atelierRetour() },
   ] },
   { nom: 'Édition', items: [
-    { nom: 'Annuler', rac: 'Ctrl+Z', nr: true }, { nom: 'Rétablir', rac: 'Ctrl+Y', nr: true }, '-',
-    { nom: 'Couper', rac: 'Ctrl+X', nr: true }, { nom: 'Copier', rac: 'Ctrl+C', nr: true }, { nom: 'Coller', rac: 'Ctrl+V', nr: true }, '-',
+    { nom: 'Annuler', rac: 'Ctrl+Z', ...atD('annuler') }, { nom: 'Rétablir', rac: 'Ctrl+Y', ...atD('retablir') }, '-',
+    { nom: 'Couper', rac: 'Ctrl+X', ...atD('couper') }, { nom: 'Copier', rac: 'Ctrl+C', ...atD('copier') }, { nom: 'Coller', rac: 'Ctrl+V', ...atD('coller') }, '-',
     { nom: 'Transformation libre', rac: 'Ctrl+T', nr: true }, { nom: 'Préférences de l’atelier…', nr: true },
   ] },
   { nom: 'Objet', items: [
-    { nom: 'Grouper', nr: true }, { nom: 'Dissocier', nr: true }, '-',
-    { nom: 'Refléter (symétrie gauche / droite)', nr: true }, { nom: 'Aligner sur la pièce', nr: true }, { nom: 'Décalage de tracé (liseré)…', nr: true }, '-',
-    { nom: 'Unir les formes', nr: true }, { nom: 'Soustraire les formes', nr: true }, { nom: 'Intersection des formes', nr: true }, '-',
-    { nom: 'Masque d’écrêtage', nr: true }, { nom: 'Vectoriser le texte', nr: true },
+    { nom: 'Grouper', ...atD('grouper') }, { nom: 'Dissocier', ...atD('dissocier') }, '-',
+    { nom: 'Refléter (symétrie gauche / droite)', ...atD('refleter') }, { nom: 'Aligner sur la pièce', ...atD('aligner') }, { nom: 'Décalage de tracé (liseré)…', nr: true }, '-',
+    { nom: 'Unir les formes', ...atD('unir') }, { nom: 'Soustraire les formes', ...atD('soustraire') }, { nom: 'Intersection des formes', ...atD('intersection') }, '-',
+    { nom: 'Masque d’écrêtage', ...atD('masque') }, { nom: 'Vectoriser le texte', ...atD('vectoriser') },
   ] },
   { nom: 'Calque', items: [
     { nom: 'Nouveau calque', nr: true }, { nom: 'Dupliquer le calque', nr: true }, { nom: 'Dupliquer et retourner (autre flanc)', nr: true }, '-',
     { nom: 'Ajouter un masque de calque', nr: true }, { nom: 'Opacité et mode de fusion…', nr: true }, { nom: 'Fusionner avec le dessous', nr: true }, { nom: 'Verrouiller le calque', nr: true },
   ] },
   { nom: 'Sélection', items: [
-    { nom: 'Tout sélectionner', rac: 'Ctrl+A', nr: true }, { nom: 'Désélectionner', nr: true }, { nom: 'Inverser la sélection', nr: true }, '-', { nom: 'Sélectionner la pièce', nr: true }, { nom: 'Adoucir le bord…', nr: true },
+    { nom: 'Tout sélectionner', rac: 'Ctrl+A', ...atD('tout') }, { nom: 'Désélectionner', ...atD('aucun') }, { nom: 'Inverser la sélection', nr: true }, '-', { nom: 'Sélectionner la pièce', nr: true }, { nom: 'Adoucir le bord…', nr: true },
   ] },
   { nom: 'Affichage', items: [
     { nom: 'Mode Dessin', rac: '1', coche: () => atelier.mode === 'dessin', action: () => atelierMode('dessin') },
@@ -115,7 +129,7 @@ const ATELIER_MENUS = [
     { nom: 'Recentrer la vue 3D', rac: '0', pret: () => !!livree.vue && !atEl('livreeScene').hidden, pas: 'aucune vue 3D n’est affichée pour cette pièce.', action: () => atEl('livreeRecentrer').click() },
     { nom: 'Règles', coche: () => atelier.regles, action: () => atelierRegles(!atelier.regles) },
     { nom: 'Guides', nr: true }, { nom: 'Grille', nr: true }, { nom: 'Magnétisme', nr: true }, '-',
-    { nom: 'Zoom avant (toile)', rac: 'Ctrl++', nr: true }, { nom: 'Zoom arrière (toile)', rac: 'Ctrl+-', nr: true }, { nom: 'Taille réelle (toile)', nr: true },
+    { nom: 'Zoom avant (toile)', rac: 'Ctrl++', ...atZ(() => dessinZoomer(1.25)) }, { nom: 'Zoom arrière (toile)', rac: 'Ctrl+-', ...atZ(() => dessinZoomer(1 / 1.25)) }, { nom: 'Taille réelle (toile)', ...atZ(() => dessinTailleReelle()) },
   ] },
   { nom: 'Fenêtre', items: [
     { nom: 'Couleur', coche: () => atelier.panneaux.includes('couleur'), action: () => atelierPanneau('couleur') },
@@ -128,7 +142,7 @@ const ATELIER_MENUS = [
   ] },
   { nom: 'Aide', items: [
     { nom: 'Aide de l’atelier et raccourcis', rac: 'F1', action: () => atelierOuvrirAide() },
-    { nom: 'Crédits des briques libres', nr: true },
+    { nom: 'Crédits des briques libres', action: () => atelierOuvrirCredits() },
   ] },
 ];
 /* Menu « … » du bandeau contextuel */
@@ -159,7 +173,7 @@ function atelierRemplirMenu(menu, items){
     if (it.coche) b.setAttribute('aria-checked', coche ? 'true' : 'false');
     const pret = !it.pret || it.pret();
     if (!pret) b.setAttribute('aria-disabled', 'true');
-    if (it.rac && !it.nr) b.setAttribute('aria-keyshortcuts', it.rac.replace('Ctrl', 'Control'));
+    if (it.rac && !it.nr) b.setAttribute('aria-keyshortcuts', it.rac.replace('Ctrl', 'Control').replace(/\+\+$/, '+Plus').replace(/\+-$/, '+Minus'));
     b.innerHTML = `<span class="at-m-coche" aria-hidden="true">${coche ? '✓' : ''}</span><span class="at-m-nom">${atEsc(it.nom)}</span>${it.rac ? `<span class="at-m-rac" aria-hidden="true">${atEsc(it.rac)}</span>` : ''}`;
     b.onclick = () => {
       atelierFermerMenu(true);
@@ -215,6 +229,7 @@ function atelierNomEspace(side){
   return SIDE_NAMES[side] || nomEspace();
 }
 function atelierRetour(){
+  if (typeof dessinEnregistrerMaintenant === 'function') dessinEnregistrerMaintenant();
   const s = atelierPrecedentSur();
   go(lastView[s] || 'accueil');
   const b = atEl('spaceTitleBtn'); if (b && b.offsetParent !== null) b.focus(); else atEl('mainContent').focus();
@@ -240,11 +255,11 @@ function atelierOuvrirEspaces(focus){
     const b = document.createElement('button');
     b.type = 'button'; b.tabIndex = -1; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', it.ici ? 'true' : 'false');
     b.innerHTML = `<span class="at-m-coche" aria-hidden="true">${it.ici ? '✓' : ''}</span><span class="at-m-nom">${atEsc(it.nom)}<span class="at-m-desc">${atEsc(it.desc)}</span></span>`;
-    b.onclick = () => { atelierFermerMenu(false); it.action(); };
+    b.onclick = () => { atelierFermerMenu(false); if (!it.ici && typeof dessinEnregistrerMaintenant === 'function') dessinEnregistrerMaintenant(); it.action(); };
     menu.appendChild(b);
   });
   const p = document.createElement('div'); p.className = 'at-m-pied';
-  p.textContent = 'Ton travail en cours reste dans l’atelier tant que l’appli est ouverte.';
+  p.textContent = typeof dessinDispo === 'function' && dessinDispo() ? 'Ton dessin est enregistré : tu le retrouves en revenant sur la pièce. Une livrée importée reste dans l’atelier tant que l’appli est ouverte.' : 'Ton travail en cours reste dans l’atelier tant que l’appli est ouverte.';
   p.id = 'atelierEspacesPied'; p.setAttribute('aria-hidden', 'true'); menu.setAttribute('aria-describedby', 'atelierEspacesPied');
   menu.appendChild(p);
   menu.hidden = false; bouton.setAttribute('aria-expanded', 'true');
@@ -325,6 +340,7 @@ function atelierChoisirOutil(id, dire){
   const o = atelierOutil(id);
   if (!o.modes.split(' ').includes(atelier.mode)) return;
   atelier.outil = o.id;
+  if (typeof dessinChoisirOutil === 'function') dessinChoisirOutil(o.id);   // outil du moteur de dessin (sans effet hors du mode Dessin)
   document.querySelectorAll('#atelierOutils [data-outil]').forEach(b => b.setAttribute('aria-pressed', b.dataset.outil === o.id ? 'true' : 'false'));
   const presse = atEl('atelierOutils').querySelector('[aria-pressed="true"]');
   atelierMajOutils(presse);
@@ -333,7 +349,8 @@ function atelierChoisirOutil(id, dire){
   atEl('atelierAstuce').innerHTML = atelier.mode === '3d' && (o.id === 'selection' || o.id === 'main') ? '<b>Glisser</b> pour tourner · <b>molette</b> pour zoomer · sur la vue au clavier : <b>flèches</b>, <b>+</b> et <b>-</b>, <b>0</b> pour recentrer' : o.astuce;
   atelierRendreOptions(o);
   if (!dire) return;
-  if (atelierRelie(o)) atelierMessage(o.id !== 'zoom' ? `« ${o.nom} » : glisse sur la vue pour tourner autour du véhicule.` : '« Zoom » : clic sur la vue pour zoomer, Alt + clic pour dézoomer.');
+  if (atelierRelie(o) && atelier.mode !== '3d') atelierMessage(`« ${o.nom} » : ${ATELIER_DESSIN_AIDE[o.id] || ''}`);
+  else if (atelierRelie(o)) atelierMessage(o.id !== 'zoom' ? `« ${o.nom} » : glisse sur la vue pour tourner autour du véhicule.` : '« Zoom » : clic sur la vue pour zoomer, Alt + clic pour dézoomer.');
   else atelierNonRelie(o.nom, 'outil');
 }
 function atelierRendreOptions(o){
@@ -353,7 +370,7 @@ function atelierRendreOptions(o){
     else if (sorte === 'case') h += `<label class="livree-case"><input type="checkbox" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"> ${atEsc(nom)}</label>`;
     else if (sorte === 'bascule') h += `<button type="button" class="at-b" aria-pressed="false" data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${atEsc(nom)}</button>`;
     else if (sorte === 'choix') h += `<label class="at-champ"><span>${atEsc(nom)}</span><select data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${val.map(v => `<option>${atEsc(v)}</option>`).join('')}</select></label>`;
-    else if (sorte === 'aligner') h += `<div class="at-groupe" role="group" aria-label="Aligner">${ATELIER_ALIGNER.map(([n, d]) => `<button type="button" class="at-b at-b-icone" aria-label="${n}" title="${n}" data-nr="${n}" data-nr-sorte="commande">${atSvg(d, 14)}</button>`).join('')}</div>`;
+    else if (sorte === 'aligner') h += `<div class="at-groupe" role="group" aria-label="Aligner">${ATELIER_ALIGNER.map(([n, d, c]) => `<button type="button" class="at-b at-b-icone" aria-label="${n}" title="${n}" ${typeof dessinDispo === 'function' && dessinDispo() ? `data-dessin="${c}"` : `data-nr="${n}" data-nr-sorte="commande"`}>${atSvg(d, 14)}</button>`).join('')}</div>`;
   });
   c.innerHTML = h;
   atelierPastilles(c);
@@ -454,13 +471,13 @@ function atelierMaj(){
   atEl('atelierTaille').textContent = taille ? `Template ${taille}${t ? (t.sorte === 'accessoire' ? ' (accessoire)' : ' (cabine)') : ''}` : 'Aucun template';
   const li = (titre, detail, on) => `<li${on ? ' class="on"' : ''}><span>${atEsc(titre)}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}</li>`;
   atEl('atelierCalques').innerHTML = !t ? li('Aucun calque', 'Prépare un véhicule et choisis une pièce.')
-    : li('Template du jeu', 'Verrouillé · toujours au-dessus · jamais exporté') + (imp ? li('Ma livrée', imp.nom, true) : li('Pas encore de livrée', '« Importer ma livrée… » dans le bandeau ou le menu Fichier.'));
+    : li('Template du jeu', 'Verrouillé · toujours au-dessus · jamais exporté') + (typeof dessinCalques === 'function' ? dessinCalques(li) : '') + (imp ? li('Ma livrée', imp.nom, true) : li('Pas encore de livrée', '« Importer ma livrée… » dans le bandeau ou le menu Fichier.'));
   atEl('atelierPieceInfo').textContent = !t ? 'Aucune pièce affichée.'
     : `${t.nom} — ${t.sorte === 'accessoire' ? 'accessoire à texture propre' : 'cabine, caisse ou châssis'}${t.mod ? '' : ' ; ne peut pas porter de livrée seule dans le mod'}${taille ? ` ; ${taille} px` : ''}.`;
   const avec = r ? r.templates.filter(x => livree.livrees.has(x.fichier)) : [];
   atEl('atelierLivrees').innerHTML = avec.length ? avec.map(x => li(x.nom, livree.livrees.get(x.fichier).nom, t && x.fichier === t.fichier)).join('') : li('Aucune pour l’instant', '');
   const jeu = livree.jeu === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2';
-  atEl('atelierProps').innerHTML = [['Jeu', jeu], ['Véhicule', r ? r.nom : '—'], ['Pièce', t ? t.nom : '—'], ['Taille', taille ? taille + ' px' : '—'], ['Livrée', imp ? imp.nom : '—']]
+  atEl('atelierProps').innerHTML = [['Jeu', jeu], ['Véhicule', r ? r.nom : '—'], ['Pièce', t ? t.nom : '—'], ['Taille', taille ? taille + ' px' : '—'], ['Livrée', imp ? imp.nom : '—'], ...(typeof dessinProprietes === 'function' ? dessinProprietes() : [])]
     .map(([a, b]) => `<dt>${atEsc(a)}</dt><dd>${atEsc(b)}</dd>`).join('');
   atelierMajBandeau();
   requestAnimationFrame(atelierCadrer);
@@ -469,8 +486,13 @@ function atelierHisto(texte){
   const h = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   atelier.historique.push({ texte, h });
   if (atelier.historique.length > 50) atelier.historique.shift();
-  const ol = atEl('atelierHistorique');
-  if (ol) ol.innerHTML = atelier.historique.slice().reverse().map((x, i) => `<li${i === 0 ? ' class="on"' : ''}><span>${atEsc(x.texte)}</span><small>${x.h}</small></li>`).join('');
+  atelierRendreHisto();
+}
+function atelierRendreHisto(){
+  const ol = atEl('atelierHistorique'); if (!ol) return;
+  const e = typeof dessinActif === 'function' && dessinActif() ? dessin.etat : null;
+  const moteur = e ? e.retablir.slice().reverse().map(n => `<li><span>${atEsc(n)}</span><small>annulé</small></li>`).join('') + e.annuler.map((n, i) => `<li${i === 0 ? ' class="on"' : ''}><span>${atEsc(n)}</span><small>dessin</small></li>`).join('') : '';
+  ol.innerHTML = moteur + atelier.historique.slice().reverse().map((x, i) => `<li${i === 0 && !moteur ? ' class="on"' : ''}><span>${atEsc(x.texte)}</span><small>${x.h}</small></li>`).join('');
 }
 
 /* ---------- Fenêtres ---------- */
@@ -488,8 +510,14 @@ function atelierOuvrirMod(){
   const nom = atEl('livreeModNom'), creer = atEl('livreeCreerMod');
   (creer.disabled ? atEl('livreeModFermer') : nom).focus();
 }
+/* Modes où un outil marche aujourd'hui, pour l'aide */
+function atelierRelieDans(o){
+  const m = Object.keys(ATELIER_MODES).filter(x => o.modes.split(' ').includes(x) && o.relie && o.relie(x));
+  return m.length ? ' — relié en ' + m.map(x => ATELIER_MODES[x]).join(', ') : ' — pas encore relié';
+}
 function atelierOuvrirAide(){
-  const outils = ATELIER_OUTILS.map(o => `<dt>${o.touche}</dt><dd>${atEsc(o.nom)} (${o.modes.split(' ').map(m => ATELIER_MODES[m]).join(', ')})${o.relie ? ' — relié en 3D' : ''}</dd>`).join('');
+  atEl('atelierAideTitre').textContent = 'Aide de l’atelier';
+  const outils = ATELIER_OUTILS.map(o => `<dt>${o.touche}</dt><dd>${atEsc(o.nom)} (${o.modes.split(' ').map(m => ATELIER_MODES[m]).join(', ')})${atelierRelieDans(o)}</dd>`).join('');
   atEl('atelierAideCorps').innerHTML = `
     <section><h3>Ce qui marche aujourd’hui</h3><ul>
       <li>Choisir le jeu et le véhicule, puis « Préparer les templates » (bandeau du haut).</li>
@@ -497,10 +525,13 @@ function atelierOuvrirAide(){
       <li>Tourner et zoomer la vue 3D (souris, boutons, clavier ; outils Main et Zoom en mode 3D).</li>
       <li>Exporter le template en PNG (panneau Pièces, menu Fichier, « … » du bandeau).</li>
       <li>Importer ta livrée (PNG, JPEG, WebP) et la voir sur le véhicule et sur la toile, sous le template.</li>
-      <li>« Créer le mod .scs » avec les livrées importées.</li>
+      <li>Dessiner en vectoriel en mode Dessin (moteur de VectorCraft) : Sélection, Sélection directe, Plume, Formes (rectangle), Texte (polices de ce PC) ; annuler, rétablir, couper, copier, coller, grouper, refléter, aligner sur la pièce, unir, soustraire, intersection (menus Édition, Objet, Sélection).</li>
+      <li>Zoomer et déplacer la toile à plat (outils Main et Zoom, menu Affichage, Ctrl + molette).</li>
+      <li>Ton dessin est gardé : il est enregistré pièce par pièce et retrouvé à la réouverture.</li>
+      <li>« Créer le mod .scs » avec les livrées importées et les pièces dessinées (le dessin passe aussi sur l’aperçu 3D).</li>
       <li>Menus, panneaux, règles, bandeau, largeur des vues, retour à l’espace précédent.</li>
     </ul></section>
-    <section><h3>Affiché pour l’essai, pas encore relié</h3><p>Les autres outils, commandes et réglages : ils sont à leur place définitive et affichent « pas encore relié » quand on les utilise. Ils seront reliés aux moteurs un par un, sans changer l’écran.</p></section>
+    <section><h3>Affiché pour l’essai, pas encore relié</h3><p>Les outils de peinture en pixels (pinceau, crayon, gomme, remplissage, dégradé, sélections de pixels, pipette, décalcomanie) et les autres commandes et réglages : ils sont à leur place définitive et affichent « pas encore relié » quand on les utilise. Ils seront reliés aux moteurs un par un, sans changer l’écran.</p></section>
     <section><h3>Raccourcis</h3><dl>
       <dt>1, 2, 3</dt><dd>Mode Dessin, Peinture, 3D (comme les lettres des outils : quand le focus est dans les outils, la toile, la vue 3D ou les options)</dd>
       <dt>Ctrl + I</dt><dd>Importer ma livrée</dd><dt>Ctrl + E</dt><dd>Créer le mod .scs</dd>
@@ -508,6 +539,22 @@ function atelierOuvrirAide(){
       <dt>Alt + ←</dt><dd>Revenir à l’espace précédent</dd><dt>F1</dt><dd>Cette aide</dd>
       <dt>Sur la vue 3D</dt><dd>Flèches : tourner · + et - : zoomer · 0 : recentrer</dd>
       ${outils}</dl></section>`;
+  atelierOuvrirDialogue(atEl('atelierAide'));
+  atEl('atelierAideFermer').focus();
+}
+
+/* Crédits des briques libres (menu Aide) : dans la fenêtre d'aide */
+function atelierOuvrirCredits(){
+  atEl('atelierAideTitre').textContent = 'Crédits des briques libres';
+  atEl('atelierAideCorps').innerHTML = `
+    <section><h3>Moteur de dessin vectoriel</h3><p>Le dessin de l’atelier utilise le moteur de <b>VectorCraft</b> (ArtCraft Team et contributeurs de VectorCraft), sans son interface.</p></section>
+    <section><h3>Textures et archive du mod</h3><p>Les textures DDS et l’archive du mod <code>.scs</code> utilisent <b>craft-libs</b> (ArtCraft Team et contributeurs de craft-libs).</p></section>
+    <section><h3>Licence</h3><p>Ces briques sont distribuées sous « MIT OR Apache-2.0 » et utilisées ici sous la licence MIT :</p>
+      <p>Copyright (c) 2026 ArtCraft Team and the VectorCraft contributors<br>Copyright (c) 2026 ArtCraft Team and the craft-libs contributors</p>
+      <p lang="en">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+      <p lang="en">The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+      <p lang="en">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+      <p>Le texte complet, avec les autres briques de l’appli, est dans le fichier THIRD_PARTY_NOTICES.txt du code source de la Diamond (dépôt truck-and-coach-hub). Le nom, le logo et les icônes ArtCraft ne sont pas repris.</p></section>`;
   atelierOuvrirDialogue(atEl('atelierAide'));
   atEl('atelierAideFermer').focus();
 }
@@ -530,12 +577,18 @@ function atelierClavier(e){
   }
   // Ctrl + . : « . » demande Maj sur un clavier AZERTY
   if (ctrl && !e.altKey && e.key === '.') { e.preventDefault(); atelierBandeau(!atelier.bandeau); return; }
+  // Ctrl + + : « + » demande Maj sur un clavier AZERTY
+  if (ctrl && !e.altKey && e.key === '+' && typeof dessinDispo === 'function' && dessinDispo() && atelier.mode !== '3d' && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(1.25); return; }
   if (ctrl && !e.altKey && !e.shiftKey) {
     const k = e.key.toLowerCase();
     // Enregistrer, ouvrir, nouveau : jamais laissés au navigateur, même depuis un champ
     if (saisie && !['s', 'o', 'n'].includes(k)) return;
     if (k === 'i') { e.preventDefault(); atEl('livreeImporter').disabled ? atelierMessage('« Importer ma livrée » : indisponible pendant un travail en cours.') : atEl('livreeImporter').click(); return; }
     if (k === 'e') { e.preventDefault(); atelierOuvrirMod(); return; }
+    // Annuler, copier… : reliés au moteur de dessin en mode Dessin (la saisie d'un champ garde les siens, voir plus haut)
+    const relie = { z: 'annuler', y: 'retablir', a: 'tout', c: 'copier', x: 'couper', v: 'coller' }[k];
+    if (relie && typeof dessinActif === 'function' && dessinActif()) { e.preventDefault(); dessinCommande(relie); return; }
+    if (['+', '=', '-'].includes(k) && typeof dessinDispo === 'function' && dessinDispo() && atelier.mode !== '3d' && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(k === '-' ? 1 / 1.25 : 1.25); return; }
     const nr = { n: 'Nouveau projet de livrée', o: 'Ouvrir un projet', s: 'Enregistrer le projet', z: 'Annuler', y: 'Rétablir', t: 'Transformation libre', a: 'Tout sélectionner', c: 'Copier', x: 'Couper', v: 'Coller', '+': 'Zoom avant (toile)', '=': 'Zoom avant (toile)', '-': 'Zoom arrière (toile)' }[k];
     if (nr) { e.preventDefault(); atelierNonRelie(nr, 'commande'); }
     return;
@@ -580,6 +633,8 @@ function atelierClavier(e){
   atelierMajBandeau = atelierItinerant(atEl('atelierBandeauBarre'), false);
   atelierMajBande = atelierItinerant(atEl('atelierBande'), true);
   atEl('atelierOptions').addEventListener('click', e => { if (e.target.closest('[data-atelier-recentrer]')) atEl('livreeRecentrer').click(); });
+  // Bouton relié au moteur de dessin (aligner dans les options, annuler / rétablir de l'Historique)
+  sec.addEventListener('click', e => { const b = e.target.closest('button[data-dessin]'); if (b && typeof dessinCommande === 'function') dessinCommande(b.dataset.dessin); });
   // Tout élément « pas encore relié » : un message, rien d'autre (un réglage revient à sa valeur)
   sec.addEventListener('click', e => {
     const b = e.target.closest('button[data-nr]');

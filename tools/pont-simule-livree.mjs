@@ -6,6 +6,8 @@
 // Démonstration sans clic (captures de référence) : http://localhost:<port>/#demo=vehicule,3d,menu
 //   vehicule : prépare le premier véhicule, affiche « Globetrotter XL » et importe une livrée d'essai ;
 //   dessin / peinture / 3d : mode ; menu : ouvre le menu Fichier ; espaces : ouvre la liste des espaces ; aide : fenêtre d'aide.
+// Dessin vectoriel : avec --dessin <port>, les appels « dessin* » vont au vrai moteur Rust servi par
+//   cargo run -p tch-atelier-dessin --example pont_essai --release -- <dossier des brouillons> <port>   (dans diamond/)
 // Simulé (rien n'est écrit) : la boîte « choisir un dossier » de l'export et du mod .scs, la progression de la préparation.
 // Outil de développement : jamais livré dans l'appli.
 import http from 'node:http';
@@ -17,6 +19,9 @@ const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const iApp = process.argv.indexOf('--app');
 const appli = iApp > 0 ? path.resolve(process.argv[iApp + 1]) : path.join(racine, 'app');
 if (iApp > 0) process.argv.splice(iApp, 2);
+const iDessin = process.argv.indexOf('--dessin');
+const portDessin = iDessin > 0 ? Number(process.argv[iDessin + 1]) : 0;
+if (iDessin > 0) process.argv.splice(iDessin, 2);
 const gab = path.resolve(process.argv[2] || '');
 const port = Number(process.argv[3] || 5181);
 if (!process.argv[2] || !existsSync(gab)) { console.error('usage : node tools/pont-simule-livree.mjs <dossier des templates> [port]'); process.exit(2); }
@@ -69,6 +74,17 @@ const PONT = `<script>
       return { ok: true, data: { chemin: 'C:\\\\Users\\\\(simulé)\\\\Documents\\\\' + d.nom + '.scs', cabines: d.pieces.length, accessoires: 0 } }; },
     onProgression: (cb) => { ecoute.add(cb); return () => ecoute.delete(cb); },
   };
+  if (__DESSIN__) {
+    const d = (c, corps) => fetch('/__dessin/' + c, { method: 'POST', body: JSON.stringify(corps) });
+    const j = (c, corps) => d(c, corps).then(r => r.json());
+    Object.assign(window.tel.livree, {
+      dessinOuvrir: (cle, largeur, hauteur) => j('ouvrir', { cle, largeur, hauteur }), dessinOutil: (outil) => j('outil', { outil }),
+      dessinPointeur: (e) => j('pointeur', e), dessinTouche: (e) => j('touche', e), dessinTexte: (texte, zoom) => j('texte', { texte, zoom }),
+      dessinCommande: (nom) => j('commande', { nom }), dessinCouleur: (quoi, hex) => j('couleur', { quoi, hex }), dessinEnregistrer: () => j('enregistrer', {}), dessinCadre: (champ, valeur) => j('cadre', { champ, valeur }),
+      dessinImage: async (cle, largeur, hauteur) => { const r = await d('image', { cle, largeur, hauteur }); if ((r.headers.get('content-type') || '').includes('json')) { const e = await r.json(); throw new Error(e.error); } return r.arrayBuffer(); },
+      dessinRendu: async (z) => { const r = await d('rendu', z); if ((r.headers.get('content-type') || '').includes('json')) { const e = await r.json(); throw new Error(e.error); } return r.arrayBuffer(); },
+    });
+  }
   if (typeof livreeProgression === 'function') window.tel.livree.onProgression(livreeProgression);
   // Démonstration (#demo=…) : mêmes gestes qu'un joueur, pour les captures
   const demo = (location.hash.match(/demo=([a-z0-9,]+)/) || [])[1];
@@ -104,6 +120,17 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const envoyer = (code, type, corps) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(corps); };
+  if (u.pathname.startsWith('/__dessin/') && portDessin) {
+    const morceaux = [];
+    req.on('data', (m) => morceaux.push(m));
+    req.on('end', () => {
+      const corps = Buffer.concat(morceaux);   // longueur connue : le banc Rust lit Content-Length
+      const av = http.request({ host: '127.0.0.1', port: portDessin, path: u.pathname.slice(9), method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': corps.length } }, (r) => { res.writeHead(r.statusCode, { 'Content-Type': r.headers['content-type'] }); r.pipe(res); });
+      av.on('error', () => envoyer(502, TYPES['.json'], JSON.stringify({ ok: false, error: 'Moteur de dessin injoignable.' })));
+      av.end(corps);
+    });
+    return;
+  }
   if (u.pathname === '/__pont/vehicules') return envoyer(200, TYPES['.json'], JSON.stringify({ ok: true, data: vehicules() }));
   if (u.pathname === '/__pont/templates') {
     const id = u.searchParams.get('id') || '', v = vehicules().find(x => x.id === id);
@@ -118,6 +145,6 @@ http.createServer((req, res) => {
   let f; try { f = path.resolve(appli, '.' + decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname)); } catch { return envoyer(400, 'text/plain', 'adresse invalide'); }
   if (!f.startsWith(appli + path.sep) || !existsSync(f) || statSync(f).isDirectory()) return envoyer(404, 'text/plain', 'introuvable');
   let corps = readFileSync(f);
-  if (f.endsWith('index.html')) corps = corps.toString('utf8').replace('</body>', PONT + '</body>').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+  if (f.endsWith('index.html')) corps = corps.toString('utf8').replace('</body>', PONT.replace('__DESSIN__', portDessin ? 'true' : 'false') + '</body>').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
   envoyer(200, TYPES[path.extname(f)] || 'application/octet-stream', corps);
 }).listen(port, '127.0.0.1', () => console.log(`Atelier avec pont simulé : http://localhost:${port}/`));
