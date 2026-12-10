@@ -503,7 +503,7 @@ let atelierOuvreur = null;
 function atelierOuvrirDialogue(d){
   atelierFermerMenu(false);
   atelierOuvreur = document.activeElement;
-  d.setAttribute('aria-modal', 'true');   // lu par le raccourci Alt + ← (demarrage.js) : pas de retour pendant une fenêtre ouverte
+  d.setAttribute('aria-modal', 'true');   // lu par les raccourcis de l’atelier (atelierClavier, dont Alt + ←) : pas de retour pendant une fenêtre ouverte
   d.showModal();
 }
 function atelierOuvrirMod(){
@@ -569,7 +569,8 @@ function atelierClavier(e){
   const saisie = e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable="true"]');
   const ctrl = e.ctrlKey || e.metaKey;
   if (e.key === 'F1') { e.preventDefault(); atelierOuvrirAide(); return; }
-  if (e.altKey && e.key === 'ArrowLeft' && !ctrl && !e.shiftKey) { e.preventDefault(); atelierFermerMenu(false); atelierRetour(); return; }
+  // Alt + ← : retour à l'espace précédent, pas derrière le choix du jeu (fond inert), comme les autres boutons Retour
+  if (e.altKey && e.key === 'ArrowLeft' && !ctrl && !e.shiftKey && !atEl('atelierRetour').closest('[inert]')) { e.preventDefault(); atelierFermerMenu(false); atelierRetour(); return; }
   if (e.key === 'F6' && !ctrl && !e.altKey) {
     if (!atelier.bandeau) return;
     e.preventDefault();
