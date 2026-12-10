@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Atelier livrée — fonctionnalités et améliorations (PROPOSITION)</title>
+<style>
+  :root {
+    --bg: #202020;
+    --panel: #2B2B2B;
+    --active: #343434;
+    --hover: #2D2D2D;
+    --ctl: #8A8A8A;
+    --border: #4A4A4A;
+    --text: #FFFFFF;
+    --muted: #ABABAB;
+    --muted-fort: #D6D6D6;
+    --accent: #FF8A3D;
+    --accent-strong: #FFA466;
+    --on-accent: #1A1A1A;
+    --solide: #7BD88F;
+    --fragile: #F2D16B;
+    --manquant: #FF8FAB;
+    --neutre: #C9C9C9;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 8rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Mona Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .evitement {
+    position: absolute; left: 1rem; top: -4rem;
+    background: var(--accent); color: var(--on-accent);
+    padding: .5rem 1rem; border-radius: 6px; font-weight: 600; z-index: 10;
+  }
+  .evitement:focus { top: 1rem; }
+  header, main, footer { max-width: 1280px; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 1.5rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+  h3 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; color: var(--muted-fort); }
+  p { margin: .4rem 0; }
+  .sous-titre { color: var(--muted-fort); margin: 0 0 .75rem; }
+  .statut {
+    display: inline-block; border: 1px solid var(--border); border-radius: 6px;
+    padding: .15rem .5rem; color: var(--muted-fort); font-size: .85rem;
+  }
+  a { color: var(--accent-strong); }
+  :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; color: var(--muted-fort); }
+
+  .carte { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; }
+  .grille-resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .grille-resume h3 { margin-top: 0; color: var(--text); }
+  .grille-resume .espace { color: var(--muted); font-size: .9rem; margin: 0 0 .5rem; }
+  .compte { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+
+  .pastille {
+    display: inline-flex; align-items: center; gap: .35rem;
+    font-weight: 600; white-space: nowrap;
+  }
+  .pastille::before {
+    content: ""; width: .7rem; height: .7rem; border-radius: 50%;
+    background: currentColor; flex: none;
+  }
+  .e-solide { color: var(--solide); }
+  .e-fragile { color: var(--fragile); }
+  .e-fragile::before { border-radius: 2px; transform: rotate(45deg); }
+  .e-manquant { color: var(--manquant); }
+  .e-manquant::before { border-radius: 0; }
+  .e-nonaudite, .e-retirer { color: var(--neutre); }
+  .e-nonaudite::before { background: transparent; border: 2px solid currentColor; }
+  .e-retirer::before { height: .2rem; border-radius: 0; }
+
+  .priorites { margin: .5rem 0 0; padding-left: 1.4rem; }
+  .priorites li { margin: .35rem 0; }
+  .effort { color: var(--muted); }
+
+  form.filtres {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    padding: .75rem 0; margin-top: 1.5rem;
+    display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-end;
+  }
+  .champ { display: flex; flex-direction: column; gap: .2rem; }
+  .champ label { font-size: .85rem; color: var(--muted-fort); font-weight: 600; }
+  select, input[type="search"] {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--ctl); border-radius: 6px;
+    padding: .5rem .75rem; font: inherit; min-height: 2.25rem;
+  }
+  input[type="search"] { min-width: 16rem; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    background: transparent; color: var(--accent-strong);
+    border: 1px solid var(--accent); border-radius: 6px;
+    padding: .5rem .75rem; min-height: 2.25rem;
+  }
+  button:hover { background: var(--accent); color: var(--on-accent); }
+  #annonce { margin: .5rem 0 0; color: var(--muted-fort); }
+
+  .tableau-defile { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  caption { text-align: left; padding: .5rem .75rem; color: var(--muted-fort); font-weight: 600; background: var(--active); }
+  th, td { text-align: left; vertical-align: top; padding: .5rem .75rem; border-top: 1px solid var(--border); }
+  thead th { background: var(--panel); font-size: .85rem; color: var(--muted-fort); position: static; }
+  tbody th { font-weight: 600; }
+  tbody tr:nth-child(even) { background: var(--hover); }
+  tbody th { min-width: 13rem; }
+  td:nth-child(4), td:nth-child(5) { min-width: 18rem; }
+  td:last-child { white-space: nowrap; }
+  #applis h3 { color: var(--text); font-size: 1.15rem; margin-top: 2rem; }
+  td.niveau { white-space: nowrap; }
+  .domaine { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+  .vide { color: var(--muted-fort); padding: .75rem 0; }
+  [hidden] { display: none !important; }
+
+  footer { margin-top: 3rem; padding-bottom: 2rem; color: var(--muted-fort); font-size: .9rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+
+  @media (max-width: 40em), (max-height: 600px) { form.filtres { position: static; } }
+  input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+  @media (forced-colors: active) {
+    .pastille::before { forced-color-adjust: none; background: CanvasText; }
+    button:hover { background: Highlight; color: HighlightText; }
+    .e-nonaudite::before { background: transparent; border-color: CanvasText; }
+  }
+</style>
+</head>
+<body>
+<a class="evitement" href="#liste">Aller à la liste des fonctionnalités</a>
+
+<header>
+  <h1>Atelier livrée : fonctionnalités et améliorations</h1>
+  <p class="sous-titre">Les trois applis reprises pour l'Atelier : Dessin, Peinture et 3D. Pour voir ce qui est solide, ce qui est fragile et ce qu'il faut améliorer, sans rien lancer.</p>
+  <p><span class="statut">Statut : PROPOSITION. Rien n'est décidé ; seules les citations de Charles sont ses paroles.</span></p>
+</header>
+
+<main id="contenu">
+  <section aria-labelledby="t-lire">
+    <h2 id="t-lire">Comment lire cette page</h2>
+    <div class="carte">
+      <p><strong>Niveau</strong> (grille de Charles, classement proposé) : <strong>1</strong> indispensable pour une livrée ; <strong>2</strong> important, plus tard ; <strong>3</strong> pas utile pour une livrée, masqué ou retiré. <strong>Socle</strong> : le moteur et ce qui l'entoure (pas une fonction du menu).</p>
+      <p><strong>Couche</strong> (précision de Charles, 10 décembre) : <strong>Moteurs</strong> = la brique technique sous l'interface (décodage des images, moteur vectoriel et SVG, rendu) ; <strong>Outils et interface</strong> = le reste.</p>
+      <p><strong>État</strong>, d'après la lecture du code et des documents des auteurs (rien n'a été compilé) :</p>
+      <ul class="compte" aria-label="Légende des états">
+        <li><span class="pastille e-solide">Solide</span> présent, testé, utilisable</li>
+        <li><span class="pastille e-fragile">Fragile</span> présent, avec des défauts ou non mesuré</li>
+        <li><span class="pastille e-manquant">Manquant</span> absent du code</li>
+        <li><span class="pastille e-nonaudite">Non audité</span> pas encore regardé en détail</li>
+        <li><span class="pastille e-retirer">À retirer</span> niveau 3, masqué ou retiré</li>
+      </ul>
+      <p>Détail et sources : <code>diamond/propositions/atelier-audit-vectorcraft-photocraft.md</code> et <code>diamond/propositions/atelier-applis-artcraft.md</code>.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-resume">
+    <h2 id="t-resume">Résumé par appli</h2>
+    <div class="grille-resume" id="resume"></div>
+  </section>
+
+  <section aria-labelledby="t-prio">
+    <h2 id="t-prio">Les 10 améliorations les plus importantes</h2>
+    <div class="carte">
+      <ol class="priorites">
+        <li><strong>Mesurer Peinture avant de construire</strong> : 4096 × 4096, 20 à 30 calques, gros pinceau, sur deux PC Windows. <span class="effort">2 j</span></li>
+        <li><strong>Démarrage de Dessin sur Windows 11</strong> : les auteurs signalent des PC où l'appli ne démarre pas. <span class="effort">1 à 2 j</span></li>
+        <li><strong>Débord aux coutures</strong> fait une seule fois, dans la sortie vers le jeu, pour les trois applis. <span class="effort">3 à 4 j</span></li>
+        <li><strong>Template au-dessus, verrouillé, jamais exporté</strong> dans Dessin et Peinture. <span class="effort">4 j</span></li>
+        <li><strong>Bouton « Terminer » et PNG imposé</strong> (RGBA 8 bits, sRGB sans profil, taille exacte). <span class="effort">2 à 4 j</span></li>
+        <li><strong>Une seule version de la brique DDS</strong> et le DDS dans les trois applis (si Charles confirme). <span class="effort">5 à 8 j</span></li>
+        <li><strong>Couper les polices téléchargées par Internet</strong> dans Dessin, embarquer des polices libres. <span class="effort">2 j</span></li>
+        <li><strong>Moteur de pinceau de Peinture</strong>, si la mesure confirme le retard avec les gros pinceaux. <span class="effort">plusieurs semaines</span></li>
+        <li><strong>Nos propres tests</strong> : un vrai template ouvert, peint, exporté et relu, dans chaque appli. <span class="effort">2 j par appli</span></li>
+        <li><strong>Accessibilité du canevas</strong> : position et taille au clavier, essai avec Narrateur. <span class="effort">3 à 5 j par appli</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <form class="filtres" id="filtres" role="search" aria-label="Filtrer les fonctionnalités" onsubmit="return false">
+    <div class="champ">
+      <label for="f-appli">Appli</label>
+      <select id="f-appli">
+        <option value="">Toutes</option>
+        <option value="V">VectorCraft (Dessin)</option>
+        <option value="P">PhotoCraft (Peinture)</option>
+        <option value="C">Briques communes (moteurs)</option>
+        <option value="T">TextureCraft (3D)</option>
+      </select>
+    </div>
+    <div class="champ">
+      <label for="f-couche">Couche</label>
+      <select id="f-couche">
+        <option value="">Toutes</option>
+        <option value="M">Moteurs (décodage, vectoriel, rendu)</option>
+        <option value="O">Outils et interface</option>
+      </select>
+    </div>
+    <div class="champ">
+      <label for="f-niveau">Niveau</label>
+      <select id="f-niveau">
+        <option value="">Tous</option>
+        <option value="S">Socle</option>
+        <option value="1">1 — indispensable</option>
+        <option value="2">2 — plus tard</option>
+        <option value="3">3 — masqué ou retiré</option>
+      </select>
+    </div>
+    <div class="champ">
+      <label for="f-etat">État</label>
+      <select id="f-etat">
+        <option value="">Tous</option>
+        <option value="solide">Solide</option>
+        <option value="fragile">Fragile</option>
+        <option value="manquant">Manquant</option>
+        <option value="nonaudite">Non audité</option>
+        <option value="retirer">À retirer</option>
+      </select>
+    </div>
+    <div class="champ">
+      <label for="f-texte">Rechercher</label>
+      <input type="search" id="f-texte" placeholder="ex. DDS, pinceau, template" autocomplete="off">
+    </div>
+    <button type="button" id="f-raz">Tout afficher</button>
+    <p id="annonce" role="status" aria-live="polite"></p>
+  </form>
+
+  <section id="liste" aria-labelledby="t-liste" tabindex="-1">
+    <h2 id="t-liste">Les fonctionnalités, appli par appli</h2>
+    <div id="applis"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Rédigé le 10 décembre 2026 à partir des dépôts publics lus sans rien compiler : VectorCraft <code>f12c652</code>, PhotoCraft <code>5353054</code>, TextureCraft <code>e29ea4d</code>, craft-libs <code>1ec2fbf</code>. Les mesures de performances citées sont celles des auteurs, pas les nôtres.</p>
+  <p>Les noms des applis d'origine servent seulement à les identifier ; aucun logo ni capture n'est repris. Page autonome : aucune connexion réseau.</p>
+</footer>
+
+<script>
+"use strict";
+var APPLIS = {
+  V: { nom: "VectorCraft", espace: "Dessin", role: "Logos, lettrage, bandes, formes nettes" },
+  P: { nom: "PhotoCraft", espace: "Peinture", role: "À main levée, photos, textures, retouches" },
+  C: { nom: "Briques communes", espace: "moteurs", role: "Décodage des images partagé par les trois applis (craft-libs)" },
+  T: { nom: "TextureCraft", espace: "3D", role: "Voir et peindre sur le véhicule (seulement ses points de contact)" }
+};
+var ETATS = { solide: "Solide", fragile: "Fragile", manquant: "Manquant", nonaudite: "Non audité", retirer: "À retirer" };
+var MOTEURS = ["Moteur", "Décodage", "SVG", "Rendu"];
+function couche(f) { return MOTEURS.indexOf(f.d) !== -1 ? "M" : "O"; }
+var NIVEAUX = { S: "Socle", "1": "1", "2": "2", "3": "3" };
+
+/* a: appli, n: niveau, d: domaine, f: fonction, e: état, c: constat, m: à améliorer, x: effort */
+var F = [
+  /* ---------- VectorCraft : socle ---------- */
+  {a:"V",n:"S",d:"Moteur",f:"Code en couches, moteur sans fenêtre",e:"solide",c:"26 crates en couches contrôlées automatiquement ; le moteur tourne sans interface (tests, ligne de commande).",m:"Rien : on peut retirer les modules d'automatisation et de greffons sans toucher au moteur.",x:"inclus dans S2"},
+  {a:"V",n:"S",d:"Moteur",f:"Toutes les actions sont des commandes",e:"solide",c:"Environ 710 commandes dans un registre unique, utilisé par les menus et les raccourcis.",m:"Masquer le niveau 3 en retirant des commandes des menus ; « Terminer » devient une commande de plus.",x:"1 j"},
+  {a:"V",n:"S",d:"Moteur",f:"Jamais de plantage",e:"solide",c:"unwrap, expect et panic interdits dans le code livré ; une erreur remet le document en l'état ; récupération automatique.",m:"Garder ces règles dans notre copie.",x:"0"},
+  {a:"V",n:"S",d:"Moteur",f:"Annuler sans limite",e:"solide",c:"Historique illimité par partage de structure.",m:"Rien.",x:"0"},
+  {a:"V",n:"S",d:"Qualité",f:"Tests et dette",e:"solide",c:"Environ 31 900 tests, imports testés à l'aveugle ; seulement 12 TODO ou FIXME dans tout le code.",m:"Ajouter nos tests : vrai template ETS2, export 4096², PNG relu par la Diamond.",x:"2 j"},
+  {a:"V",n:"S",d:"Qualité",f:"Taille du code",e:"fragile",c:"Environ 1,8 million de lignes, tests compris (l'inventaire disait 190 000 : copie partielle).",m:"Masquer le niveau 3 d'abord, le retirer du code seulement sans risque.",x:"voir S2"},
+  {a:"V",n:"S",d:"Moteur",f:"Géométrie et précision",e:"solide",c:"Courbes sur kurbo et craft-geom, tolérances explicites, tests par propriétés.",m:"Imposer un plan de travail en pixels (1 px = 1 pt) à la taille du template.",x:"inclus dans V1"},
+  {a:"V",n:"S",d:"Moteur",f:"Rendu",e:"solide",c:"Rendu sur le processeur (vello_cpu) sur plusieurs fils, avec caches ; la carte graphique compose seulement.",m:"Rien pour l'export.",x:"0"},
+  {a:"V",n:"S",d:"Moteur",f:"Performances sur gros documents",e:"fragile",c:"Selon les auteurs : budgets tenus à 25 000 tracés sur leur machine, manqués à 20 000 sur un PC à 4 cœurs ; pas d'index spatial ni de rendu partiel.",m:"Mesurer sur un PC modeste avec un template et un logo vectorisé.",x:"1 j"},
+  {a:"V",n:"S",d:"Autour",f:"Démarrage sur Windows 11",e:"fragile",c:"Les auteurs signalent des PC Windows 11 où l'appli ne démarre pas ou reste en arrière-plan.",m:"Tester sur deux ou trois PC différents dès le premier build ; noter carte et pilote.",x:"1 à 2 j"},
+  {a:"V",n:"S",d:"Autour",f:"Accessibilité",e:"fragile",c:"Lecteurs d'écran branchés, mais canevas et panneaux maison non décrits ; jamais testé avec Narrateur ; pas de canevas au clavier seul.",m:"Position et taille au clavier ; essai Narrateur au premier build.",x:"3 à 5 j"},
+  {a:"V",n:"S",d:"Autour",f:"Aucun accès réseau",e:"fragile",c:"Les polices peuvent être téléchargées (client HTTP dans la brique des polices).",m:"Couper en S2 ; garder les polices installées et embarquer des polices libres.",x:"2 j"},
+  {a:"V",n:"S",d:"Autour",f:"Version des briques communes",e:"fragile",c:"craft-libs figé sur une version différente de PhotoCraft, de TextureCraft et de la sortie vers le jeu.",m:"Une seule version de la brique DDS pour tout l'Atelier.",x:"1 à 2 j"},
+  /* ---------- VectorCraft : niveau 1 ---------- */
+  {a:"V",n:"1",d:"Outils",f:"Plume et courbes de Bézier",e:"solide",c:"Plume, plume rapide, courbure, ciseaux, ajout et suppression de points.",m:"Modificateurs et curseurs moins fins qu'Illustrator (60 à 90 h selon les auteurs) ; pas un objectif pour nous.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Sélection et sélection directe",e:"solide",c:"Un segment se choisit sans ses points ; supprimer garde les voisins.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Formes (rectangle, ellipse, polygone, étoile, ligne)",e:"solide",c:"Présentes, avec arcs et secteurs.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Déplacer, tourner, mettre à l'échelle, aligner",e:"solide",c:"Aligner et répartir marchent aussi sur des points choisis.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Refléter et symétrie",e:"solide",c:"Refléter et « répétition miroir » en direct, axe déplaçable sur le canevas.",m:"Axe proposé au milieu du template à l'ouverture.",x:"1 j"},
+  {a:"V",n:"1",d:"Outils",f:"Calques et groupes",e:"solide",c:"Calques, groupes, masques d'écrêtage.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Remplissage, contour, dégradés",e:"solide",c:"Contours avec tirets et profils d'épaisseur ; dégradés.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Couleur en hexadécimal ou RVB, nuancier, pipette",e:"solide",c:"Présents.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Moteur",f:"Pathfinder (unir, soustraire, intersection)",e:"solide",c:"Booléens robustes (linesweeper), 488 tests ; bugs de précision corrigés et testés. Plafond volontaire : au-delà, refus sans plantage.",m:"Vérifier sur un logo vectorisé très dense.",x:"0,5 j"},
+  {a:"V",n:"1",d:"Moteur",f:"Décalage de tracé (liserés)",e:"solide",c:"Contour puis union, avec un plafond qui évite les blocages.",m:"Tester des liserés de 3 à 20 px sur un lettrage réel à 4096².",x:"0,5 j"},
+  {a:"V",n:"1",d:"Moteur",f:"Texte : police, taille, approche, texte vectorisé",e:"solide",c:"Mise en forme HarfRust, polices skrifa ; texte sur tracé et vectorisation.",m:"Polices sans Internet (voir Socle).",x:"inclus"},
+  {a:"V",n:"1",d:"Outils",f:"Guides et magnétisme",e:"solide",c:"Repères intelligents, magnétisme au point, au pixel, à la grille.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Outils",f:"Template au-dessus, verrouillé, jamais exporté",e:"fragile",c:"Les calques modèles existent, estompés et jamais exportés en image.",m:"Créer ce calque à l'ouverture : verrouillé, au-dessus, mode Produit, opacité réglable.",x:"2 j"},
+  {a:"V",n:"1",d:"SVG",f:"Import SVG",e:"solide",c:"Lu par usvg : dégradés, masques, clipPath imbriqués, motifs, symboles et use, CSS, texte gardé en texte ; 633 tests. Filtres rares ignorés avec avertissement.",m:"Rien pour un logo.",x:"0"},
+  {a:"V",n:"1",d:"SVG",f:"SVG piégé (use en chaîne, images énormes)",e:"solide",c:"Budget mesuré avant la lecture ; images data: limitées en octets.",m:"Rien.",x:"0"},
+  {a:"V",n:"2",d:"SVG",f:"Export SVG",e:"solide",c:"Écrivain maison SVG 1.1 / Tiny 1.2, approximations documentées.",m:"Vérifier l'aller-retour Dessin → 3D.",x:"0,5 j"},
+  {a:"V",n:"1",d:"Rendu",f:"Lissage à l'export PNG (anticrénelage)",e:"solide",c:"Rendu vello_cpu ; modes sans lissage, « art » (par défaut) et « texte » ; suréchantillonnage contre les liserés entre formes jointives.",m:"« Terminer » impose le mode « art » ; vérifier l'absence de liseré à 4096².",x:"0,5 j"},
+  {a:"V",n:"1",d:"Fichiers",f:"Import PDF",e:"solide",c:"Lecteur partagé avec limites de décodage ; calques, masques, texte.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Fichiers",f:"Import AI (Illustrator)",e:"fragile",c:"Lu, mais sans corpus de vrais fichiers ; calques infidèles (109 au lieu de 14), lent sur gros fichiers.",m:"Tester sur des logos .ai de VTC ; sinon conseiller PDF ou SVG.",x:"1 j"},
+  {a:"V",n:"1",d:"Fichiers",f:"Import PNG et JPEG",e:"solide",c:"Ouverts et placés.",m:"Rien.",x:"0"},
+  {a:"V",n:"1",d:"Fichiers",f:"Export PNG à la taille du template",e:"fragile",c:"Largeur, hauteur, fond, lissage et profil réglables : la taille exacte est possible.",m:"« Terminer » impose : taille du template, RGBA 8 bits, sRGB sans profil, fond transparent.",x:"1 j"},
+  {a:"V",n:"1",d:"Fichiers",f:"Débord aux coutures UV",e:"manquant",c:"L'appli ne connaît pas les îlots UV.",m:"Le faire une fois dans la sortie vers le jeu (Diamond), pour les trois applis.",x:"3 à 4 j (commun)"},
+  {a:"V",n:"1",d:"Fichiers",f:"Bouton « Terminer » vers la Diamond",e:"manquant",c:"Aucune appli ne sait écrire dans le dossier de sortie de la session.",m:"Même bouton, même dossier, même message dans les trois applis.",x:"1 à 2 j"},
+  {a:"V",n:"1",d:"Fichiers",f:"DDS (lecture et écriture)",e:"manquant",c:"Aucune trace dans le code. Demandé par Charles (interprétation à confirmer).",m:"Brancher la même brique DDS que la sortie vers le jeu : export BC3 avec mipmaps, import comme image.",x:"2 à 3 j"},
+  /* ---------- VectorCraft : niveau 2 ---------- */
+  {a:"V",n:"2",d:"Outils",f:"Vectorisation d'une image (Image Trace)",e:"fragile",c:"Brique dédiée (414 tests), corrections récentes des bords.",m:"Tester sur 10 logos de VTC réels.",x:"1 j"},
+  {a:"V",n:"2",d:"Outils",f:"Shape Builder et Live Paint",e:"solide",c:"Présents, régions fermées et détection d'écarts testées.",m:"Rien.",x:"0"},
+  {a:"V",n:"2",d:"Outils",f:"Formes répétées en miroir ou en cercle",e:"solide",c:"Répétitions miroir, radiale et en grille en direct.",m:"Rien.",x:"0"},
+  {a:"V",n:"2",d:"Outils",f:"Texte sur un tracé",e:"solide",c:"Présent.",m:"Rien.",x:"0"},
+  {a:"V",n:"2",d:"Outils",f:"Effets (ombre portée, lueur, contour multiple)",e:"nonaudite",c:"Brique d'effets importante, non regardée en détail.",m:"À vérifier à l'export PNG.",x:"—"},
+  {a:"V",n:"2",d:"Outils",f:"Symboles, enveloppes, transitions, masques d'opacité",e:"nonaudite",c:"Présents d'après les documents des auteurs.",m:"—",x:"—"},
+  {a:"V",n:"2",d:"Fichiers",f:"Import EPS",e:"solide",c:"Interpréteur PostScript propre, données d'édition Illustrator lues.",m:"Rien.",x:"0"},
+  /* ---------- VectorCraft : niveau 3 ---------- */
+  {a:"V",n:"3",d:"Autour",f:"Greffons, automatisation, MCP, IA",e:"retirer",c:"Modules séparés du moteur.",m:"Retirer en S2.",x:"inclus S2"},
+  {a:"V",n:"3",d:"Fichiers",f:"CAO (DXF, DWG), impression, séparations",e:"retirer",c:"DWG sous licence MPL.",m:"Masquer, retirer le DWG.",x:"inclus S2"},
+  {a:"V",n:"3",d:"Outils",f:"3D Revolve, perspective, cotations, graphiques",e:"retirer",c:"Sans usage pour une livrée.",m:"Masquer.",x:"inclus V1"},
+
+  /* ---------- PhotoCraft : socle ---------- */
+  {a:"P",n:"S",d:"Moteur",f:"Moteur séparé de l'interface",e:"solide",c:"24 crates et 4 applis en couches, environ 700 commandes, moteur sans fenêtre.",m:"Rien.",x:"0"},
+  {a:"P",n:"S",d:"Moteur",f:"Pixels en tuiles partagées",e:"solide",c:"Tuiles 256² partagées ; annuler coûte peu.",m:"Rien.",x:"0"},
+  {a:"P",n:"S",d:"Moteur",f:"Mémoire et disque de travail",e:"solide",c:"Tuiles froides envoyées sur disque ; plafond à 70 % de la mémoire par défaut.",m:"Ranger le disque de travail sous les données de la Diamond.",x:"0,5 j"},
+  {a:"P",n:"S",d:"Moteur",f:"Jamais de plantage",e:"fragile",c:"Règles anti-plantage partout, mais un document de 150 calques fait planter le compositeur graphique.",m:"Vérifier à 30 calques ; prévoir le repli sur le processeur.",x:"1 j"},
+  {a:"P",n:"S",d:"Moteur",f:"Réactivité à 4096² avec 20 à 30 calques",e:"fragile",c:"Selon les auteurs, 22 scénarios sur 25 au-dessus du budget : changer l'opacité d'un calque 276 ms en médiane et 443 ms dans les cas lents (visé 20 ms), dupliquer un calque 508 et 699 ms (visé 100 ms).",m:"Mesurer nous-mêmes sur deux PC ; si confirmé, conseiller moins de calques et remonter aux auteurs.",x:"1 à 2 j"},
+  {a:"P",n:"S",d:"Qualité",f:"Tests et dette",e:"solide",c:"Environ 21 400 tests ; un seul TODO ou FIXME.",m:"Ajouter nos tests (vrai template, export).",x:"2 j"},
+  {a:"P",n:"S",d:"Qualité",f:"Tickets ouverts",e:"fragile",c:"579 tickets ouverts au 10 octobre (interface, fichiers, calques, peinture, sélection, Windows).",m:"Trier ceux qui touchent le niveau 1.",x:"1 j"},
+  {a:"P",n:"S",d:"Autour",f:"Français",e:"fragile",c:"Les traductions sont dans un autre dépôt ; sans elles, l'appli compile en anglais.",m:"Les embarquer et faire échouer la compilation si elles manquent.",x:"inclus S2"},
+  {a:"P",n:"S",d:"Autour",f:"Stylet et tablette",e:"fragile",c:"Pression saccadée sur Windows, rotation du stylet ignorée.",m:"Tester avec une tablette.",x:"1 j"},
+  {a:"P",n:"S",d:"Autour",f:"Mise à jour automatique",e:"retirer",c:"Brique de mise à jour présente.",m:"Retirer en S2 : l'Atelier suit l'installeur de la Diamond.",x:"inclus S2"},
+  /* ---------- PhotoCraft : niveau 1 ---------- */
+  {a:"P",n:"1",d:"Peinture",f:"Pinceau, crayon, gomme",e:"fragile",c:"Présents, pression par réglage. Mais retard avec les gros pinceaux, marches d'escalier sur l'épaisseur, lissage à revoir (100 à 180 h selon les auteurs).",m:"Mesurer à 4096² avec un pinceau de 300 px ; premier chantier si le retard est confirmé.",x:"1 j de mesure"},
+  {a:"P",n:"1",d:"Calques",f:"Calques, groupes, opacité, modes de fusion",e:"solide",c:"Complet.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Calques",f:"Masques de calque",e:"solide",c:"Présents, y compris masques de filtres.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Peinture",f:"Pot de peinture, remplissage par motif, dégradé",e:"solide",c:"Calque de remplissage par motif, définition de motif, tampon de motif.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Peinture",f:"Pipette",e:"solide",c:"Présente, avec échantillonneur de couleur.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Sélection",f:"Rectangle, ellipse, lasso, baguette magique",e:"solide",c:"Tous présents, plus la sélection rapide ; dilater et contracter accélérés.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Calques",f:"Transformation libre",e:"fragile",c:"Présente ; poignées et modificateurs en retrait (60 à 110 h selon les auteurs).",m:"Rien d'urgent.",x:"0"},
+  {a:"P",n:"1",d:"Peinture",f:"Symétrie et « dupliquer et retourner »",e:"solide",c:"Symétrie verticale, horizontale, double, diagonale, depuis un tracé.",m:"Axe au milieu du template par défaut.",x:"0,5 j"},
+  {a:"P",n:"1",d:"Calques",f:"Texte",e:"fragile",c:"Présent ; typographie moins poussée.",m:"Pour un lettrage soigné, renvoyer vers Dessin.",x:"0"},
+  {a:"P",n:"1",d:"Peinture",f:"Formes simples",e:"solide",c:"Rectangle, ellipse, triangle, polygone, étoile, ligne, forme personnalisée.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Calques",f:"Guides, règles, grille, magnétisme",e:"solide",c:"Présents.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Calques",f:"Annuler et historique",e:"solide",c:"Instantanés peu coûteux.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Calques",f:"Réglages (teinte, luminosité, niveaux)",e:"solide",c:"Présents, en calques de réglage.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Calques",f:"Template au-dessus, verrouillé, jamais exporté",e:"manquant",c:"Pas de calque « modèle » exclu de l'export.",m:"Créer ce calque à l'ouverture : verrouillé, au-dessus, mode Produit, jamais exporté.",x:"2 j"},
+  {a:"P",n:"1",d:"Fichiers",f:"Import PNG, JPEG, TIFF",e:"solide",c:"Lus ; TIFF géant lu par bandes.",m:"Rien.",x:"0"},
+  {a:"P",n:"1",d:"Fichiers",f:"Import PSD avec calques",e:"fragile",c:"Fidélité mesurée par les auteurs : 74 à 87 % selon les jeux de fichiers.",m:"Tester sur 5 PSD de templates de livrées réels.",x:"1 j"},
+  {a:"P",n:"1",d:"Fichiers",f:"Export PNG à la taille du template",e:"fragile",c:"Export PNG présent.",m:"« Terminer » impose RGBA 8 bits, sRGB sans profil, taille exacte, template exclu.",x:"1 à 2 j"},
+  {a:"P",n:"1",d:"Fichiers",f:"Débord aux coutures UV",e:"manquant",c:"L'appli ne connaît pas les îlots UV.",m:"Fait une fois dans la sortie vers le jeu (Diamond).",x:"commun"},
+  {a:"P",n:"1",d:"Fichiers",f:"Bouton « Terminer » vers la Diamond",e:"manquant",c:"Aucune appli ne sait écrire dans le dossier de sortie de la session.",m:"Même bouton, même dossier, même message dans les trois applis.",x:"1 à 2 j"},
+  {a:"P",n:"1",d:"Fichiers",f:"DDS (lecture et écriture)",e:"fragile",c:"Lit le premier niveau BC1 à BC3 ; écrit BC1 à BC3 avec mipmaps (fenêtre Options DDS) ; BC4 à BC7 refusés.",m:"Lire le BC7 si les textures du jeu en contiennent (à vérifier) ; même brique DDS que la sortie vers le jeu.",x:"1 à 2 j"},
+  /* ---------- PhotoCraft : niveau 2 ---------- */
+  {a:"P",n:"2",d:"Fichiers",f:"Export PSD",e:"fragile",c:"Pas toujours accepté par Photoshop ; jamais testé dans un autre logiciel.",m:"Rester au niveau 2 ; tester si on échange des PSD.",x:"—"},
+  {a:"P",n:"2",d:"Peinture",f:"Moteur de pinceau complet avec pression",e:"fragile",c:"Dynamiques et courbes de pression présentes ; ressenti à revoir (voir pinceau).",m:"Tester avec une tablette.",x:"—"},
+  {a:"P",n:"2",d:"Calques",f:"Courbes, mappage de dégradé, objets dynamiques",e:"nonaudite",c:"Présents d'après les documents des auteurs.",m:"—",x:"—"},
+  {a:"P",n:"2",d:"Peinture",f:"Tampon de duplication, flou, netteté",e:"nonaudite",c:"Outils présents.",m:"—",x:"—"},
+  {a:"P",n:"2",d:"Calques",f:"Styles de calque complets",e:"fragile",c:"Présents ; déplacer un calque avec styles est lent selon les auteurs (321 ms, visé 25 ms).",m:"Mesurer.",x:"—"},
+  /* ---------- PhotoCraft : niveau 3 ---------- */
+  {a:"P",n:"3",d:"Autour",f:"Camera Raw, CMYK, impression, vidéo",e:"retirer",c:"Sans usage pour une livrée.",m:"Masquer.",x:"inclus P1"},
+  {a:"P",n:"3",d:"Autour",f:"Greffons, automatisation, MCP, IA",e:"retirer",c:"Modules séparés.",m:"Retirer en S2.",x:"inclus S2"},
+
+  /* ---------- Briques communes : décodage ---------- */
+  {a:"C",n:"S",d:"Décodage",f:"Brique unique des images plates",e:"solide",c:"craft-image-codecs : environ 48 000 lignes et 974 tests ; tout format écrit se relit ; profondeur, profils ICC et métadonnées gardés ; signale ce qu'un export va perdre.",m:"Bonne base pour la brique technique de l'Atelier. Chaque appli la fige à une version différente : aligner.",x:"1 à 2 j"},
+  {a:"C",n:"S",d:"Décodage",f:"JPEG (progressif, CMJN, EXIF, ICC)",e:"solide",c:"zune-jpeg pour gris, YCbCr, CMJN et YCCK ; progressif ; arithmétique et 12 bits par une brique maison ; orientation EXIF appliquée au chargement ; ICC en plusieurs segments.",m:"Vérifier qu'un logo JPEG en CMJN arrive juste en sRGB.",x:"0,5 j"},
+  {a:"C",n:"S",d:"Décodage",f:"PNG (palette, 16 bits, transparence, gamma)",e:"solide",c:"8 et 16 bits, entrelacé, palette développée, tRNS ; gAMA et cHRM lus.",m:"Ramener en RGBA 8 bits avant la sortie vers le jeu (la Diamond refuse les palettes).",x:"0,5 j"},
+  {a:"C",n:"S",d:"Décodage",f:"WebP, TIFF, GIF, BMP, TGA",e:"solide",c:"Briques éprouvées ; TIFF géants lus par bandes.",m:"Rien.",x:"0"},
+  {a:"C",n:"S",d:"Décodage",f:"PSD",e:"fragile",c:"craft-psd : environ 37 000 lignes, 734 tests ; fidélité 74 à 87 % selon les auteurs.",m:"Tester sur 5 PSD de templates réels.",x:"1 j"},
+  {a:"C",n:"S",d:"Décodage",f:"DDS",e:"fragile",c:"craft-dds lit BC1 à BC5, écrit BC1 à BC5 avec mipmaps ; BC7 sait se décoder par bloc mais pas encore depuis un fichier.",m:"Brancher la lecture BC7 ; une seule version pour tout l'Atelier.",x:"1 à 2 j"},
+  {a:"C",n:"S",d:"Décodage",f:"Justesse des pixels (sRGB, alpha, arrondis)",e:"fragile",c:"Composition en alpha prémultiplié, export non prémultiplié, couleur par un moteur ICC maison. Rien d'anormal relevé, mais non mesuré.",m:"Test aller-retour PNG à bords doux, écart toléré 1/255.",x:"1 j"},
+  {a:"C",n:"S",d:"Décodage",f:"Fichiers abîmés ou piégés",e:"solide",c:"Plafonds de taille et de mémoire sur tous les décodeurs ; tests à l'aveugle (fuzz) sur JPEG, PNG, TIFF, WebP, GIF.",m:"Plafonds par défaut très larges (8 Go pour une image) : fixer les nôtres, par exemple 16 384 px et 1 Go.",x:"0,5 j"},
+  {a:"C",n:"S",d:"Décodage",f:"Vitesse et mémoire",e:"fragile",c:"Décodage parallèle quand c'est possible ; aucune mesure sur nos tailles.",m:"Mesurer l'ouverture d'un PNG et d'un PSD 4096².",x:"0,5 j"},
+
+  /* ---------- TextureCraft : points de contact ---------- */
+  {a:"T",n:"1",d:"Fichiers",f:"Débord aux coutures UV",e:"solide",c:"Extension de la couleur au-delà des îlots UV à l'export (dilatation, diffusion).",m:"S'en inspirer pour le débord commun dans la sortie vers le jeu.",x:"0"},
+  {a:"T",n:"1",d:"Fichiers",f:"DDS (lecture et écriture)",e:"manquant",c:"Aucune trace dans le code.",m:"Ouvrir un DDS comme texture de couleur, exporter en DDS, avec la même brique.",x:"2 à 3 j"},
+  {a:"T",n:"1",d:"Fichiers",f:"Import PNG ou SVG depuis le dossier de session",e:"nonaudite",c:"Lien avec Dessin et Peinture : à vérifier.",m:"Même dossier de session pour les trois applis.",x:"—"},
+  {a:"T",n:"1",d:"Peinture",f:"Peindre sur le modèle, décalcomanie, texte, symétrie X",e:"nonaudite",c:"Annoncés par les auteurs ; hors du périmètre de cet audit.",m:"Test jetable T0 sur deux cabines réelles.",x:"0,5 j"},
+  {a:"T",n:"S",d:"Autour",f:"Mise à jour automatique au démarrage",e:"retirer",c:"Première action au démarrage.",m:"Retirer en S2.",x:"inclus S2"}
+];
+
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, attrs, txt) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+function pastille(etat) { return el("span", { "class": "pastille e-" + etat }, ETATS[etat]); }
+function normaliser(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+/* Résumé */
+(function () {
+  var r = $("resume");
+  Object.keys(APPLIS).forEach(function (k) {
+    var a = APPLIS[k], c = el("div", { "class": "carte" });
+    c.appendChild(el("h3", null, a.nom + " — " + a.espace));
+    c.appendChild(el("p", { "class": "espace" }, a.role));
+    var ul = el("ul", { "class": "compte", "aria-label": "Nombre de lignes par état pour " + a.nom });
+    Object.keys(ETATS).forEach(function (e) {
+      var n = F.filter(function (f) { return f.a === k && f.e === e; }).length;
+      if (!n) return;
+      var li = el("li");
+      li.appendChild(pastille(e));
+      li.appendChild(document.createTextNode(" " + n));
+      ul.appendChild(li);
+    });
+    c.appendChild(ul);
+    r.appendChild(c);
+  });
+})();
+
+/* Tableaux */
+var lignes = [];
+(function () {
+  var conteneur = $("applis");
+  Object.keys(APPLIS).forEach(function (k) {
+    var a = APPLIS[k];
+    var sec = el("section", { "aria-labelledby": "t-" + k, "data-appli": k });
+    sec.appendChild(el("h3", { id: "t-" + k }, a.nom + " — espace " + a.espace));
+    var vide = el("p", { "class": "vide", hidden: "" }, "Aucune fonctionnalité de cette appli ne correspond aux filtres.");
+    var defile = el("div", { "class": "tableau-defile" });
+    var t = el("table");
+    t.appendChild(el("caption", null, a.nom + " (" + a.espace + ") : fonction, niveau, état, constat, à améliorer, effort"));
+    var th = el("thead"), tr = el("tr");
+    ["Fonction", "Niveau", "État", "Constat", "À améliorer", "Effort"].forEach(function (h) { tr.appendChild(el("th", { scope: "col" }, h)); });
+    th.appendChild(tr); t.appendChild(th);
+    var tb = el("tbody");
+    F.filter(function (f) { return f.a === k; }).forEach(function (f) {
+      var r = el("tr");
+      var cf = el("th", { scope: "row" });
+      cf.appendChild(document.createTextNode(f.f));
+      cf.appendChild(el("span", { "class": "domaine" }, f.d));
+      r.appendChild(cf);
+      r.appendChild(el("td", { "class": "niveau" }, NIVEAUX[f.n]));
+      var ce = el("td"); ce.appendChild(pastille(f.e)); r.appendChild(ce);
+      r.appendChild(el("td", null, f.c));
+      r.appendChild(el("td", null, f.m));
+      r.appendChild(el("td", null, f.x));
+      tb.appendChild(r);
+      lignes.push({ f: f, tr: r, sec: sec });
+      f._texte = normaliser([f.f, f.d, f.c, f.m, ETATS[f.e], a.nom, a.espace].join(" "));
+    });
+    t.appendChild(tb);
+    defile.appendChild(t);
+    sec.appendChild(vide);
+    sec.appendChild(defile);
+    sec._vide = vide; sec._table = defile;
+    conteneur.appendChild(sec);
+  });
+})();
+
+function ajusterDefilement() {
+  var h = $("filtres").getBoundingClientRect().height;
+  var colle = getComputedStyle($("filtres")).position === "sticky";
+  document.documentElement.style.scrollPaddingTop = (colle ? h + 16 : 16) + "px";
+  lignes.forEach(function (l) {
+    var d = l.sec._table, deborde = d.scrollWidth > d.clientWidth;
+    if (deborde) { d.setAttribute("tabindex", "0"); d.setAttribute("role", "region"); d.setAttribute("aria-label", "Tableau " + APPLIS[l.f.a].nom + ", à faire défiler"); }
+    else { d.removeAttribute("tabindex"); d.removeAttribute("role"); d.removeAttribute("aria-label"); }
+  });
+}
+var minuterie = null, premier = true;
+function filtrer() {
+  var co = $("f-couche").value, ap = $("f-appli").value, nv = $("f-niveau").value, et = $("f-etat").value;
+  var q = normaliser($("f-texte").value.trim());
+  var total = 0, parSec = new Map();
+  lignes.forEach(function (l) {
+    var ok = (!co || couche(l.f) === co) && (!ap || l.f.a === ap) && (!nv || l.f.n === nv) && (!et || l.f.e === et) && (!q || l.f._texte.indexOf(q) !== -1);
+    l.tr.hidden = !ok;
+    if (ok) total++;
+    parSec.set(l.sec, (parSec.get(l.sec) || 0) + (ok ? 1 : 0));
+  });
+  parSec.forEach(function (n, sec) {
+    var horsAppli = ap && sec.getAttribute("data-appli") !== ap;
+    sec.hidden = !!horsAppli;
+    sec._table.hidden = n === 0;
+    sec._vide.hidden = n !== 0;
+  });
+  ajusterDefilement();
+  var texte = total + (total > 1 ? " fonctionnalités affichées" : " fonctionnalité affichée") + " sur " + lignes.length + ".";
+  if (premier) { premier = false; return; }
+  clearTimeout(minuterie);
+  minuterie = setTimeout(function () { $("annonce").textContent = texte; }, 400);
+}
+window.addEventListener("resize", ajusterDefilement);
+["f-couche", "f-appli", "f-niveau", "f-etat"].forEach(function (id) { $(id).addEventListener("change", filtrer); });
+$("f-texte").addEventListener("input", filtrer);
+$("f-raz").addEventListener("click", function () {
+  $("f-couche").value = ""; $("f-appli").value = ""; $("f-niveau").value = ""; $("f-etat").value = ""; $("f-texte").value = "";
+  filtrer();
+  $("f-couche").focus();
+});
+filtrer();
+</script>
+</body>
+</html>
