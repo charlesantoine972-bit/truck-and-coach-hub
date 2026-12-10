@@ -238,6 +238,7 @@ Une même donnée porte le même nom partout (Accueil, Télémétrie, HUD, Feuil
 | Réglages de l'appli et du jeu | Paramètres | Options, Settings, Paramètres généraux, Paramètres ETS2 |
 | Barre globale (en anglais, choix de Charles) | Game, News, Market, Map, Settings, Support | — |
 | Suivi en direct du camion (Entreprise) | Suivi de flotte | Télémétrie (dans le menu Entreprise) |
+| Mode de l'Atelier pour la saleté, l'usure et la rouille (éditeur de matières à nœuds) | Matières | Matériaux, Textures, Shader |
 
 ## 10. Accessibilité numérique
 
@@ -503,7 +504,7 @@ Cette section décrit la structure **figée**. On y branche les moteurs outil pa
 ### 18.2. Disposition (de haut en bas)
 
 1. **Barre de menus** (36 px) : bouton scindé « ← *espace précédent* » (clic : retour ; « ▾ » : liste des espaces, l'Atelier coché « Tu es ici ») ; menus Fichier, Édition, Objet, Calque, Sélection, Affichage, Fenêtre, Aide ; à droite « Espace de travail : Livrée ».
-2. **Bandeau de contrôle** : modes Dessin / Peinture / 3D ; jeu (ETS2 / ATS) ; Véhicule ; « Préparer les templates » ; Pièce ; à droite, seule action orange de la rangée : « Créer le mod .scs » (le mode et le jeu choisis suivent l'état sélectionné de l'appli, comme les autres sélecteurs).
+2. **Bandeau de contrôle** : modes Dessin / Peinture / 3D / Matières (picto + nom) ; jeu (ETS2 / ATS) ; Véhicule ; « Préparer les templates » ; Pièce ; à droite, seule action orange de la rangée : « Créer le mod .scs » (le mode et le jeu choisis suivent l'état sélectionné de l'appli, comme les autres sélecteurs).
 3. **Options de l'outil** : nom de l'outil puis ses réglages (famille de l'outil : objet, pixels, peinture, remplissage, décalcomanie, pipette, vue).
 4. **Zone de travail**, de gauche à droite : colonne d'outils (44 px) ; document (onglet du document, messages, vue principale avec règles, séparateur réglable, seconde vue) ; bande d'icônes des panneaux (40 px) ; panneaux (290 px).
 5. **Barre d'état** (28 px) : aide de l'outil, taille du template, outil, mode.
@@ -514,7 +515,8 @@ Pleine largeur (VALIDÉ) : dans l'atelier, ni rail global, ni menu latéral, ni 
 
 - **Dessin** et **Peinture** : la toile à plat (template du jeu, avec la livrée importée dessous) en grand, l'aperçu 3D dans la seconde vue.
 - **3D** : le véhicule en grand, le template à plat dans la seconde vue.
-- Les deux vues échangent leur place ; la colonne d'outils ne montre que les outils du mode. Raccourcis 1, 2, 3.
+- **Matières** (VALIDÉ par Charles le 10 décembre : « Faire l'espace directement dans le choix en haut… juste mettre un picto » ; « Oui, ajoute-le ») : la vue principale, en pleine largeur, est la place du futur éditeur de matières à nœuds (saleté, usure, rouille ; moteur visé : MaterialCraft). Pas encore relié : elle affiche « Éditeur de matières : pas encore relié — affiché pour l'essai de l'interface. ». La seconde vue montre la livrée en 3D ; outils : Main et Zoom ; panneaux inchangés.
+- Les deux vues échangent leur place ; la colonne d'outils ne montre que les outils du mode. Raccourcis 1, 2, 3, 4 (menu Affichage : « Mode Dessin » … « Mode Matières »).
 
 ### 18.4. Outils (colonne, dans cet ordre)
 
@@ -523,7 +525,7 @@ Pleine largeur (VALIDÉ) : dans l'atelier, ni rail global, ni menu latéral, ni 
 | Sélection | Sélection (V), Sélection directe (A), Sélection rectangulaire (R), Sélection elliptique (O), Lasso (L), Baguette magique (W) | selon `ATELIER_OUTILS` |
 | Tracé | Plume (P), Formes (M), Texte (T) | |
 | Peinture | Pinceau (B), Crayon (N), Gomme (E), Remplissage (G), Dégradé (D), Décalcomanie (K) | |
-| Couleur et vue | Pipette (I), Main (H), Zoom (Z) | |
+| Couleur et vue | Pipette (I), Main (H), Zoom (Z) | Main et Zoom : aussi en Matières |
 
 Outils du niveau 1 de l'inventaire (`diamond/propositions/atelier-applis-artcraft.md`) ; les fonctions sans outil propre (refléter, aligner, décalage de tracé, Pathfinder, masques, transformation libre) sont dans les menus et les options.
 
@@ -549,11 +551,11 @@ Barre flottante dans la toile, jamais au-dessus de la sélection, toujours dans 
 - Colonne d'outils, bandeau, bande des panneaux : barres d'outils à un seul arrêt de tabulation (flèches dedans).
 - Séparateur des vues : `role="separator"`, flèches (Maj : pas de 64 px), double-clic : 300 px.
 - Vue 3D : flèches, + et -, 0 ; boutons pour tourner et zoomer sans glisser (WCAG 2.5.7).
-- Raccourcis : 1 / 2 / 3 et lettres des outils (seulement quand le focus est dans la colonne d'outils, la toile, la vue 3D ou les options : WCAG 2.1.4), Ctrl + I (importer), Ctrl + E (mod), Ctrl + . (bandeau), F6, F1 (aide), Alt + ← (espace précédent). Aucune lettre seule n'agit dans un champ de saisie.
+- Raccourcis : 1 / 2 / 3 / 4 et lettres des outils (seulement quand le focus est dans la colonne d'outils, la toile, la vue 3D ou les options : WCAG 2.1.4), Ctrl + I (importer), Ctrl + E (mod), Ctrl + . (bandeau), F6, F1 (aide), Alt + ← (espace précédent). Aucune lettre seule n'agit dans un champ de saisie.
 - Focus visible sur les fonds orange : double anneau (texte + fond).
 - Séparateur : clic simple = seconde vue étroite / normale (pas seulement au glisser).
 - Fenêtres « Créer le mod .scs » et « Aide » : `<dialog>` modal, Échap ferme, le focus revient au bouton d'origine.
 
 ### 18.9. Captures de référence
 
-`docs/captures/atelier/` : l'écran figé en 1440 × 900 (vide, Peinture, 3D, Dessin avec le menu Fichier ouvert, liste des espaces, Aide), en 1280 × 800 et en 1024 × 768, avec un vrai template du jeu (Volvo FH6) et une livrée d'essai, par le pont simulé ; `avant-l0-…` montre l'ancienne page. Refaire : `node tools/pont-simule-livree.mjs <templates> 5182` puis `node tools/captures-atelier.mjs http://localhost:5182 docs/captures/atelier`. Toute modification de l'atelier se compare à ces captures.
+`docs/captures/atelier/` : l'écran figé en 1440 × 900 (vide, Peinture, 3D, Dessin avec le menu Fichier ouvert, Matières, liste des espaces, Aide), en 1280 × 800 et en 1024 × 768, avec un vrai template du jeu (Volvo FH6) et une livrée d'essai, par le pont simulé ; `avant-l0-…` montre l'ancienne page. Refaire : `node tools/pont-simule-livree.mjs <templates> 5182` puis `node tools/captures-atelier.mjs http://localhost:5182 docs/captures/atelier`. Toute modification de l'atelier se compare à ces captures.

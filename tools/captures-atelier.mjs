@@ -16,6 +16,7 @@ const VUES = [
   ['atelier-peinture-1440x900', 1440, 900, 'vehicule,peinture'],
   ['atelier-3d-1440x900', 1440, 900, 'vehicule,3d'],
   ['atelier-dessin-menu-fichier-1440x900', 1440, 900, 'vehicule,dessin,menu'],
+  ['atelier-matieres-1440x900', 1440, 900, 'vehicule,matieres'],
   ['atelier-espaces-1440x900', 1440, 900, 'vide,espaces'],
   ['atelier-aide-1440x900', 1440, 900, 'vide,aide'],
   ['atelier-peinture-1280x800', 1280, 800, 'vehicule,peinture'],

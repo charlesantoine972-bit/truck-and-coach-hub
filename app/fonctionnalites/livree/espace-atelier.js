@@ -14,7 +14,7 @@ const atelier = Object.assign({ mode: 'peinture', outil: 'selection', panneaux: 
 if (!Array.isArray(atelier.panneaux)) atelier.panneaux = ['couleur', 'calques', 'pieces'];
 if (!Number.isFinite(atelier.seconde)) atelier.seconde = 300;
 const atelierGarder = () => store.set('atelier', { mode: atelier.mode, panneaux: atelier.panneaux, bandeau: atelier.bandeau, regles: atelier.regles, seconde: atelier.seconde });
-const ATELIER_MODES = { dessin: 'Dessin', peinture: 'Peinture', '3d': '3D' };
+const ATELIER_MODES = { dessin: 'Dessin', peinture: 'Peinture', '3d': '3D', matieres: 'Matières' };
 const atEsc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- Message « pas encore relié » (jamais « bientôt ») ---------- */
@@ -51,8 +51,8 @@ const ATELIER_OUTILS = [
   { id: 'degrade', nom: 'Dégradé', touche: 'D', groupe: 3, modes: 'dessin peinture', famille: 'remplissage', d: 'M4 4h16v16H4zM4 20L20 4', astuce: '<b>Glisser</b> pour tracer le dégradé' },
   { id: 'decalcomanie', nom: 'Décalcomanie', touche: 'K', groupe: 3, modes: '3d', famille: 'decal', d: 'M4 4h12l4 4v12H4zM16 4v4h4', astuce: '<b>Clic</b> sur la carrosserie pour poser un logo ou une image' },
   { id: 'pipette', nom: 'Pipette', touche: 'I', groupe: 4, modes: 'dessin peinture 3d', famille: 'pipette', d: 'M14 4l6 6-9 9H5v-6z', astuce: '<b>Clic</b> pour prendre une couleur' },
-  { id: 'main', nom: 'Main', touche: 'H', groupe: 4, modes: 'dessin peinture 3d', famille: 'vue', relie: (m) => m === '3d', d: 'M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-5a1.5 1.5 0 012.5-1.5L8 13', astuce: '<b>Glisser</b> pour te déplacer (en 3D : tourner autour du véhicule)' },
-  { id: 'zoom', nom: 'Zoom', touche: 'Z', groupe: 4, modes: 'dessin peinture 3d', famille: 'vue', relie: (m) => m === '3d', d: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4M8 11h6M11 8v6', astuce: '<b>Clic</b> : zoom avant · <b>Alt + clic</b> : zoom arrière' },
+  { id: 'main', nom: 'Main', touche: 'H', groupe: 4, modes: 'dessin peinture 3d matieres', famille: 'vue', relie: (m) => m === '3d', d: 'M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-5a1.5 1.5 0 012.5-1.5L8 13', astuce: '<b>Glisser</b> pour te déplacer (en 3D : tourner autour du véhicule)' },
+  { id: 'zoom', nom: 'Zoom', touche: 'Z', groupe: 4, modes: 'dessin peinture 3d matieres', famille: 'vue', relie: (m) => m === '3d', d: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4M8 11h6M11 8v6', astuce: '<b>Clic</b> : zoom avant · <b>Alt + clic</b> : zoom arrière' },
 ];
 const atelierOutil = (id) => ATELIER_OUTILS.find(o => o.id === id) || ATELIER_OUTILS[0];
 const atelierRelie = (o) => !!(o.relie && o.relie(atelier.mode));
@@ -111,7 +111,8 @@ const ATELIER_MENUS = [
   { nom: 'Affichage', items: [
     { nom: 'Mode Dessin', rac: '1', coche: () => atelier.mode === 'dessin', action: () => atelierMode('dessin') },
     { nom: 'Mode Peinture', rac: '2', coche: () => atelier.mode === 'peinture', action: () => atelierMode('peinture') },
-    { nom: 'Mode 3D', rac: '3', coche: () => atelier.mode === '3d', action: () => atelierMode('3d') }, '-',
+    { nom: 'Mode 3D', rac: '3', coche: () => atelier.mode === '3d', action: () => atelierMode('3d') },
+    { nom: 'Mode Matières', rac: '4', coche: () => atelier.mode === 'matieres', action: () => atelierMode('matieres') }, '-',
     { nom: 'Recentrer la vue 3D', rac: '0', pret: () => !!livree.vue && !atEl('livreeScene').hidden, pas: 'aucune vue 3D n’est affichée pour cette pièce.', action: () => atEl('livreeRecentrer').click() },
     { nom: 'Règles', coche: () => atelier.regles, action: () => atelierRegles(!atelier.regles) },
     { nom: 'Guides', nr: true }, { nom: 'Grille', nr: true }, { nom: 'Magnétisme', nr: true }, '-',
@@ -288,23 +289,25 @@ function atelierMode(mode, annoncer){
   grande.insertBefore(trois ? atEl('atelier3d') : atEl('atelierPlat'), atEl('atelierBandeau'));
   petite.appendChild(trois ? atEl('atelierPlat') : atEl('atelier3d'));
   if (focusDedans) focusDedans.focus();
-  grande.setAttribute('aria-label', trois ? 'Vue 3D du véhicule' : 'Toile : template à plat');
+  // Matières : la vue principale est réservée à l'éditeur de matières (la toile à plat y reste, masquée), la 3D à droite
+  const mat = mode === 'matieres';
+  grande.setAttribute('aria-label', trois ? 'Vue 3D du véhicule' : mat ? 'Éditeur de matières' : 'Toile : template à plat');
   petite.setAttribute('aria-label', trois ? 'Template à plat' : 'Aperçu 3D');
-  atEl('atelierVuePrincipaleNom').textContent = trois ? 'Aperçu 3D' : 'Toile — template à plat';
+  atEl('atelierVuePrincipaleNom').textContent = trois ? 'Aperçu 3D' : mat ? 'Éditeur de matières' : 'Toile — template à plat';
   atEl('atelierVueSecondeNom').textContent = trois ? 'Template à plat' : 'Aperçu 3D';
   atEl('atelierModeNom').textContent = 'Mode : ' + ATELIER_MODES[mode];
   // Les actions du bandeau suivent le mode
   const perdu = document.activeElement && document.activeElement.closest('#atelierBandeauBarre [data-modes]');
   document.querySelectorAll('#atelierBandeauBarre [data-modes]').forEach(b => { b.hidden = !b.dataset.modes.split(' ').includes(mode); });
   // Le bouton qui avait le focus vient d'être masqué (« Voir en 3D », « Voir à plat ») : le focus passe à son pendant
-  if (perdu && perdu.hidden) { const v = atEl('atelierBandeauBarre').querySelector('[data-atelier-vers]:not([hidden])'); if (v) { atelierMajBandeau(v); v.focus(); } }
-  if (!atelierOutil(atelier.outil).modes.split(' ').includes(mode)) atelier.outil = 'selection';
+  if (perdu && perdu.hidden) { const v = atEl('atelierBandeauBarre').querySelector('[data-atelier-vers]:not([hidden])') || atEl('livreeImporter'); if (v) { atelierMajBandeau(v); v.focus(); } }
+  if (!atelierOutil(atelier.outil).modes.split(' ').includes(mode)) atelier.outil = ATELIER_OUTILS.find(o => o.modes.split(' ').includes(mode)).id;
   atelierRendreOutils();
   atelierChoisirOutil(atelier.outil, false);
   atelierMajBandeau();
   if (livree.vue) livree.vue.redessiner();
   requestAnimationFrame(atelierCadrer);
-  if (annoncer) announce('Mode ' + ATELIER_MODES[mode] + (trois ? ' : le véhicule en grand' : ' : la toile en grand, la 3D à droite'));
+  if (annoncer) announce('Mode ' + ATELIER_MODES[mode] + (trois ? ' : le véhicule en grand' : mode === 'matieres' ? ' : éditeur de matières pas encore relié, la 3D à droite' : ' : la toile en grand, la 3D à droite'));
 }
 
 /* ---------- Colonne d'outils et options de l'outil ---------- */
@@ -502,7 +505,7 @@ function atelierOuvrirAide(){
     </ul></section>
     <section><h3>Affiché pour l’essai, pas encore relié</h3><p>Les autres outils, commandes et réglages : ils sont à leur place définitive et affichent « pas encore relié » quand on les utilise. Ils seront reliés aux moteurs un par un, sans changer l’écran.</p></section>
     <section><h3>Raccourcis</h3><dl>
-      <dt>1, 2, 3</dt><dd>Mode Dessin, Peinture, 3D (comme les lettres des outils : quand le focus est dans les outils, la toile, la vue 3D ou les options)</dd>
+      <dt>1, 2, 3, 4</dt><dd>Mode Dessin, Peinture, 3D, Matières (comme les lettres des outils : quand le focus est dans les outils, la toile, la vue 3D ou les options)</dd>
       <dt>Ctrl + I</dt><dd>Importer ma livrée</dd><dt>Ctrl + E</dt><dd>Créer le mod .scs</dd>
       <dt>Ctrl + .</dt><dd>Afficher ou masquer le bandeau contextuel</dd><dt>F6</dt><dd>Aller au bandeau contextuel ; Échap revient</dd>
       <dt>Alt + ←</dt><dd>Revenir à l’espace précédent</dd><dt>F1</dt><dd>Cette aide</dd>
@@ -543,7 +546,7 @@ function atelierClavier(e){
   if (e.altKey || saisie || e.target.closest('[role="menu"]')) return;
   // Touches seules : actives seulement quand le focus est dans les outils, les vues ou les options (WCAG 2.1.4)
   if (!e.target.closest('#atelierOutils, .at-vues, #atelierOptions')) return;
-  if (['1', '2', '3'].includes(e.key) && e.target.id !== 'livreeCanvas') { e.preventDefault(); atelierMode({ 1: 'dessin', 2: 'peinture', 3: '3d' }[e.key], true); return; }
+  if (['1', '2', '3', '4'].includes(e.key) && e.target.id !== 'livreeCanvas') { e.preventDefault(); atelierMode({ 1: 'dessin', 2: 'peinture', 3: '3d', 4: 'matieres' }[e.key], true); return; }
   if (e.key.length === 1 && /[a-z]/i.test(e.key) && !e.shiftKey) {
     const o = ATELIER_OUTILS.find(x => x.touche === e.key.toUpperCase() && x.modes.split(' ').includes(atelier.mode));
     if (o) { e.preventDefault(); atelierChoisirOutil(o.id, true); }
