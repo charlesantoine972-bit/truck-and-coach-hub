@@ -60,6 +60,13 @@ pub async fn livree_apercu(app: AppHandle, fichier: Value) -> Value {
     ok_data(r.map(Value::String))
 }
 
+/// `livree.modele(fichier)` → `{ok, data: '<base64>'}` : le modèle 3D (`modele3d` d'un template rendu par `generer`).
+#[tauri::command]
+pub async fn livree_modele(app: AppHandle, fichier: Value) -> Value {
+    let r = bloquant(&app, move |n| tch_livree::modele3d(&racine(n), &texte(&fichier))).await.and_then(|r| r);
+    ok_data(r.map(Value::String))
+}
+
 /// `livree.exporter(chemin)` : le joueur choisit un dossier, le template (ou tout le véhicule si `chemin` est son
 /// dossier) y est copié sans rien écraser. → `{ok, data: {chemin, fichiers}}`, ou `{ok: true, data: {annule: true}}`.
 #[tauri::command]
@@ -69,6 +76,20 @@ pub async fn livree_exporter(app: AppHandle, chemin: Value) -> Value {
     let r = bloquant(&app, move |n| {
         let mods: Vec<PathBuf> = tch_atelier::JEUX.iter().map(|j| n.documents.join(j.dossier).join("mod")).collect();
         tch_livree::exporter(&racine(n), &texte(&chemin), &dest, &mods)
+    }).await.and_then(|r| r);
+    ok_data(r)
+}
+
+/// `livree.creerMod(demande)` : le joueur choisit un dossier, la livrée y est écrite en mod `.scs` (format du jeu),
+/// sans rien écraser et jamais dans le dossier des mods du jeu. `demande` : `{nom, pieces: [{fichier, image}], icone?}`
+/// (voir `tch_livree::creer_mod`). → `{ok, data: {chemin, cabines, accessoires}}`, ou `{ok: true, data: {annule: true}}`.
+#[tauri::command]
+pub async fn livree_creer_mod(app: AppHandle, demande: Value) -> Value {
+    let choix = app.dialog().file().set_title("Choisis le dossier où enregistrer le mod de ta livrée").blocking_pick_folder();
+    let Some(dest) = choix.and_then(|d| d.into_path().ok()) else { return ok_data(Ok(json!({ "annule": true }))) };
+    let r = bloquant(&app, move |n| {
+        let mods: Vec<PathBuf> = tch_atelier::JEUX.iter().map(|j| n.documents.join(j.dossier).join("mod")).collect();
+        tch_livree::creer_mod(&racine(n), &demande, &dest, &mods)
     }).await.and_then(|r| r);
     ok_data(r)
 }

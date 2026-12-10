@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dessin-image"
+description = "Enables the dessin_image command without any pre-configured scope."
+commands.allow = ["dessin_image"]
+
+[[permission]]
+identifier = "deny-dessin-image"
+description = "Denies the dessin_image command without any pre-configured scope."
+commands.deny = ["dessin_image"]

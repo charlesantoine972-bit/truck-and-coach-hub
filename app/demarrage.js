@@ -11,6 +11,8 @@ document.querySelectorAll('#spaceMenu [data-side-btn]').forEach(b => b.onclick =
   const side = b.dataset.sideBtn; closeSpaces(true); go(lastView[side]);
   const h = document.querySelector('main > section:not(.hidden) h1');
   announce((SIDE_NAMES[state.side] || '') + (h ? ', page ' + h.textContent.trim() : ''));
+  // Atelier livrée en pleine largeur : le menu (et son bouton, qui avait le focus) est masqué ; le focus va au titre de l'Atelier
+  if (state.side === 'livree') document.getElementById('livreeTitre').focus();
 });
 document.getElementById('spaceTitleBtn').onclick = () => spacesOuvert() ? closeSpaces(true) : openSpaces();
 document.getElementById('spaceTitleBtn').addEventListener('keydown', e => {
@@ -184,7 +186,7 @@ document.getElementById('entBack').onclick = () => {
 // Alt + ← : le bouton Retour visible de la page, partout où il y en a un (décision 16 de Charles, 9 décembre).
 // Ignoré pendant une fenêtre ouverte (div role="dialog" aria-modal, fond « inert ») et sur le choix du jeu.
 // Après le retour, le focus va au contenu s'il est resté sur un élément masqué.
-const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack'];
+const BOUTONS_RETOUR = ['optBack', 'entBack', 'hudRetourModes', 'mkCreateRetour', 'mkBack', 'atelierRetour'];
 document.addEventListener('keydown', e => {
   if (!e.altKey || e.key !== 'ArrowLeft' || e.ctrlKey || e.shiftKey || e.metaKey) return;
   if (document.querySelector('[aria-modal="true"]:not(.hidden)')) return;

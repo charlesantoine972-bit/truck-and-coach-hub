@@ -1,10 +1,25 @@
 /* Atelier livrée : templates de peinture (gabarits) tirés du jeu installé du joueur.
    Diamond lance le programme séparé tch-livree (GPL-3) par window.tel.livree (voir CONTRAT-NOYAU.md) : lecture seule du jeu,
    templates écrits dans le dossier de données de l'appli, puis copiés dans le dossier choisi par le joueur.
-   Parcours : jeu → véhicule → « Préparer les templates » → cabine ou accessoire → aperçu à plat → export PNG.
-   Page ouverte depuis sa tuile de Modes de jeu ; son branchement est en bas de ce fichier (pas dans demarrage.js). */
+   Parcours : jeu → véhicule → « Préparer les templates » → configuration du véhicule (châssis, cabine ou caisse, accessoires :
+   panneau « Pièces », module panneau-config3d.js, assemblage config3d.js) → pièce (cabine ou accessoire) → vue 3D (importer sa livrée pour la voir
+   sur le véhicule) et toile à plat → export PNG, ou mod du jeu (.scs) avec les livrées importées.
+   Moteur 3D : vue3d.js. Interface de l'espace (menus, outils, modes, panneaux, fenêtre du mod) : espace-atelier.js,
+   prévenu par atelierMaj() et atelierHisto() quand l'état change.
+   Espace ouvert par le menu des espaces (#sideBtnLivree) ; son branchement est en bas de ce fichier (pas dans demarrage.js). */
 
-const livree = { jeu: null, listes: {}, resultat: null, occupe: false, apercu: 0 };
+const livree = { jeu: null, listes: {}, resultat: null, occupe: false, apercu: 0, vue: undefined, gabarit: null, livrees: new Map(),
+  catalogue: null, choix: null, modeles3d: new Map(), config: null, configHaut: '' };   // véhicule entier de la vue 3D : voir config3d.js
+/** Taille maximale d'une livrée importée (le décodage d'une image géante épuiserait la mémoire). */
+const LIVREE_IMPORT_MAX = 200 * 1024 * 1024;
+/* Livrées importées du véhicule affiché, par template : {image (ImageBitmap), nom, largeur, hauteur (du template)}.
+   Gardées pour le mod du jeu ; libérées quand on change de véhicule ou qu'on retire la livrée. */
+function livreeLibererImport(fichier){
+  const l = livree.livrees.get(fichier);
+  if (l) { l.image.close(); livree.livrees.delete(fichier); }
+}
+function livreeLibererTout(){ livree.livrees.forEach(l => l.image.close()); livree.livrees.clear(); }
+const livreeTemplateChoisi = () => livree.resultat && livree.resultat.templates.find(x => x.fichier === livEl('livreeTemplate').value);
 const CATS_LIVREE = [['truck', 'Camions'], ['bus', 'Cars'], ['trailer_owned', 'Remorques']];
 const escLiv = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const livEl = (id) => document.getElementById(id);
@@ -23,21 +38,83 @@ function livreeBoutons(){
   livEl('livreeTemplate').disabled = occ || !r;
   livEl('livreeExporter').disabled = occ || !r || !livEl('livreeTemplate').value;
   livEl('livreeExporterTout').disabled = occ || !r || !r.dossier;
+  livEl('livreeImporter').disabled = livEl('livreeRetirer').disabled = occ;
+  livEl('livreeConfigListes').querySelectorAll('select').forEach(x => { x.disabled = occ; });
+  livreeModBloc();
+}
+/* Pièce habillée : livrée importée, ou dessin fait dans l'atelier (dessin.js) */
+const livreeHabillee = (t) => livree.livrees.has(t.fichier) || (typeof dessinPieceDessinee === 'function' && dessinPieceDessinee(t.fichier));
+/* Mod du jeu : prêt dès qu'une cabine (caisse, châssis de remorque) qui peut la porter a une livrée importée ou un dessin */
+function livreeModCabines(){
+  const r = livree.resultat;
+  return r ? r.templates.filter(t => t.mod && t.sorte === 'cabine' && livreeHabillee(t)) : [];
+}
+/* Pièce principale d'un véhicule : « caisse » pour une remorque, « cabine » sinon */
+const livreePiece = (n) => (livree.resultat && livree.resultat.categorie === 'trailer_owned' ? 'caisse' : 'cabine') + (n > 1 ? 's' : '');
+function livreeModEtat(texte, erreur){
+  const e = livEl('livreeModEtat');
+  e.textContent = texte;
+  e.classList.toggle('erreur', !!erreur);
+}
+/* Nom refusé : message relié au champ (lu avec lui), champ marqué invalide jusqu'à la prochaine saisie */
+function livreeNomInvalide(texte){
+  const c = livEl('livreeModNom');
+  livreeModEtat(texte, true);
+  c.setAttribute('aria-invalid', 'true');
+  c.setAttribute('aria-describedby', 'livreeModAide livreeModEtat');
+  c.focus();
+}
+function livreeModBloc(){
+  const r = livree.resultat, n = livreeModCabines().length;
+  const acc = r ? r.templates.filter(t => t.mod && t.sorte === 'accessoire' && livreeHabillee(t)).length : 0;
+  livEl('livreeCreerMod').disabled = livree.occupe || !n;
+  livEl('livreeModResume').textContent = !r ? 'Choisis un véhicule, prépare ses templates, puis importe ta livrée sur une cabine.' : n
+    ? `Dans le mod : ${n} ${livreePiece(n)}${acc ? ` et ${acc} accessoire${acc > 1 ? 's' : ''}` : ''} avec ta livrée.`
+    : `Importe ta livrée sur au moins une ${livreePiece(1)} pour créer le mod.`;
+  if (typeof atelierMaj === 'function') atelierMaj();
 }
 function livreeApercuVide(texte){
   livEl('livreeFeuille').hidden = true;
   livEl('livreeImg').removeAttribute('src');
+  if (typeof dessinFermer === 'function') dessinFermer();
   livEl('livreeLegende').hidden = true;
   const v = livEl('livreeVide'); v.hidden = false; v.textContent = texte;
+  livree3dVide(texte);
+}
+/* Vue 3D cachée, avec un message à la place */
+function livree3dVide(texte){
+  // Le focus était dans la vue ou ses boutons : il revient au choix de la pièce au lieu de repartir en haut de la page
+  if (livEl('atelier3d').contains(document.activeElement)) (livEl('livreeTemplate').disabled ? livEl('livreeTitre') : livEl('livreeTemplate')).focus();
+  ['livreeScene', 'livree3dAide', 'livree3dCommandes'].forEach(id => { livEl(id).hidden = true; });
+  livEl('livree3dEtat').textContent = '';
+  livreeModEtat('');
+  if (livree.vue) livree.vue.vider();
+  livree.gabarit = null;
+  const v = livEl('livree3dVide'); v.hidden = false; v.textContent = texte;
+}
+/* La vue 3D est créée à la première utilisation ; null si la carte graphique ne permet pas WebGL2 */
+function livreeVue(){
+  if (livree.vue === undefined) livree.vue = livreeCreerVue(livEl('livreeCanvas'));
+  return livree.vue;
+}
+/* base64 → ArrayBuffer */
+function livreeOctets(b64){
+  const t = atob(b64), o = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i);
+  return o.buffer;
 }
 function livreeOublierResultat(){
   livree.resultat = null;
+  livreeLibererTout();
+  livree.catalogue = null; livree.choix = null; livree.modeles3d = new Map();
+  livreeConfigAfficher();
   livree.apercu++;
   livEl('livreeTemplate').innerHTML = '';
-  livreeApercuVide('Choisis un véhicule, prépare ses templates, puis choisis une cabine ou un accessoire.');
+  livreeApercuVide('Choisis un véhicule, prépare ses templates, puis choisis une cabine ou un accessoire (panneau Pièces, à droite).');
 }
 
 async function renderLivree(){
+  if (typeof atelierEntrer === 'function') atelierEntrer();
   if (!livree.jeu) livree.jeu = typeof activeGame !== 'undefined' && activeGame === 'ats' ? 'ats' : 'ets2';
   document.querySelectorAll('#livreeJeu button').forEach(b => { const on = b.dataset.jeu === livree.jeu; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   if (!window.tel || !window.tel.livree) {
@@ -73,7 +150,7 @@ async function livreeListe(){
   }).join('');
   if (liste.some(v => v.id === garde)) sel.value = garde;
   livreeBoutons();
-  if (!livree.resultat && !livree.occupe) livreeEtat(`${liste.length} véhicules trouvés dans ${g === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2'}.`);
+  if (!livree.resultat && !livree.occupe) livreeEtat(`${liste.length} véhicule${liste.length > 1 ? 's' : ''} trouvé${liste.length > 1 ? 's' : ''} dans ${g === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2'}.`);
 }
 
 /* Dessine les templates du véhicule choisi (Volvo FH6 complet : environ 1 min 20 sur ETS2 1.62) */
@@ -93,12 +170,13 @@ async function livreeGenerer(){
   if (!r.ok) { livreeBoutons(); livreeEtat(`${r.error} Vérifie le dossier du jeu dans Paramètres → Jeu, ou choisis un autre véhicule.`, true); livEl('livreeGenerer').focus(); return; }
   livree.resultat = r.data;
   const ts = r.data.templates;
-  const groupe = (sorte, titre) => { const l = ts.filter(t => t.sorte === sorte); return l.length ? `<optgroup label="${titre}">${l.map(t => `<option value="${escLiv(t.fichier)}">${escLiv(t.nom)}</option>`).join('')}</optgroup>` : ''; };
-  livEl('livreeTemplate').innerHTML = groupe('cabine', 'Cabines, caisses et châssis') + groupe('accessoire', 'Accessoires à texture propre');
+  await livreeChargerCatalogue();
+  livreeListeTemplates();
   livreeBoutons();
   livEl('livreeTemplate').focus();
-  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '');
+  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + ' Véhicule, accessoires et export : panneau Pièces, à droite (export aussi dans le menu Fichier).';
   livreeEtat(fin);
+  if (typeof atelierHisto === 'function') atelierHisto(`Templates préparés : ${r.data.nom}`);
   livreeVoir();
 }
 function livreeProgression(m){
@@ -108,14 +186,115 @@ function livreeProgression(m){
   p.firstElementChild.style.width = Math.round(100 * (m.fait || 0) / total) + '%';
 }
 
-/* Aperçu à plat du template choisi */
+/* Configuration du véhicule de la vue 3D (demande de Charles, 10 décembre : « tu sélectionnes ton véhicule et selon le véhicule
+   que tu choisis, tu as plus ou moins d'options ») : catalogue écrit par tch-livree à côté des templates, assemblé par config3d.js */
+async function livreeChargerCatalogue(){
+  const r = livree.resultat;
+  livree.catalogue = null; livree.choix = null; livree.modeles3d = new Map();
+  if (!r || !r.dossier) return livreeConfigAfficher();
+  const c = await window.tel.livree.modele(`${r.dossier}/3d/vehicule.tch3d`).catch(() => null);
+  if (livree.resultat !== r) return;   // un autre véhicule a été préparé entre-temps
+  try { if (c && c.ok) { livree.catalogue = livreeLireCatalogue(livreeOctets(c.data)); livree.choix = livreeConfigDepart(livree.catalogue); } }
+  catch { livree.catalogue = null; }   // catalogue absent ou illisible : chaque template montre sa pièce seule, comme avant
+  livreeConfigAfficher();
+}
+/* Modèle n° i du catalogue `cat`, lu une seule fois (un échec n'est pas gardé : il sera relu la prochaine fois) */
+function livreeModele3d(cat, i){
+  if (cat !== livree.catalogue) return Promise.reject(new Error('catalogue remplacé'));
+  if (!livree.modeles3d.has(i)) {
+    livree.modeles3d.set(i, window.tel.livree.modele(cat.modeles[i].f).then(m => {
+      if (!m.ok) throw new Error(m.error);
+      return livreeLireTch3d(livreeOctets(m.data));
+    }).catch(e => { if (cat === livree.catalogue) livree.modeles3d.delete(i); throw e; }));
+  }
+  return livree.modeles3d.get(i);
+}
+/* Texture du jeu n° i du catalogue `cat`, lue une seule fois (un échec n'est pas gardé) */
+function livreeTexture3d(cat, i){
+  if (cat !== livree.catalogue) return Promise.reject(new Error('catalogue remplacé'));
+  const cle = `t${i}`;
+  if (!livree.modeles3d.has(cle)) {
+    livree.modeles3d.set(cle, window.tel.livree.modele(cat.textures[i]).then(m => {
+      if (!m.ok) throw new Error(m.error);
+      return livreeLireTexture(livreeOctets(m.data));
+    }).catch(e => { if (cat === livree.catalogue) livree.modeles3d.delete(cle); throw e; }));
+  }
+  return livree.modeles3d.get(cle);
+}
+/* Pièce qui porte le template choisi (châssis, cabine ou caisse, accessoire monté), ou null */
+function livreePorteur(t){
+  const c = livree.catalogue;
+  if (!c || !t) return null;
+  const ch = livTrouver(c.chassis, livree.choix.chassis), h = livTrouver(c.hauts, livree.choix.haut);
+  if (h && h.template === t.fichier) return { sorte: 'haut', id: h.id };
+  if (ch && ch.template === t.fichier) return { sorte: 'chassis', id: ch.id };
+  const a = livreeEquipement(c, livree.choix).acc.find(x => x.template === t.fichier);
+  return a ? { sorte: 'acc', id: a.id } : null;
+}
+/* Configuration du véhicule dans le panneau « Pièces » de l'interface figée (décision de Charles, 10 décembre :
+   « Panneau à droite ») : module panneau-config3d.js, monté une fois, mis à jour à chaque véhicule */
+function livreeConfigAfficher(){
+  const c = livree.catalogue, zone = livEl('livreeConfig');
+  zone.hidden = !c;
+  if (!c) { if (livree.config) livree.config.mettreAJour(null, null); livreeBoutons(); return; }
+  const nomHaut = c.sorteHaut === 'body' ? 'Caisse' : livree.resultat && livree.resultat.categorie === 'bus' ? 'Carrosserie' : 'Cabine';
+  // Le nom de la pièce principale change avec le véhicule : le module est remonté pour le prendre
+  if (livree.config && livree.configHaut !== nomHaut) { livree.config.detruire(); livree.config = null; }
+  if (!livree.config) {
+    livree.configHaut = nomHaut;
+    livree.config = livreeMonterConfig(livEl('livreeConfigListes'), { catalogue: c, choix: livree.choix, nomHaut, niveauTitre: 4,
+      // Pendant une préparation de templates, une annonce en retard du panneau n'écrase pas son message
+      // Annonce du panneau (accessoire posé…) : pour les lecteurs d'écran seulement (demande de Charles, « les masquer »)
+      annoncer: (t) => { if (!livree.occupe) announce(t); }, changer: livreeConfigChanger });
+  } else livree.config.mettreAJour(c, livree.choix);
+  livreeBoutons();
+}
+/* Liste des templates : avec un catalogue, les pièces du véhicule configuré (châssis, cabine ou caisse, accessoires montés),
+   puis les autres accessoires à texture propre, montrés seuls comme avant */
+function livreeListeTemplates(){
+  const r = livree.resultat, sel = livEl('livreeTemplate'), garde = sel.value;
+  if (!r) return;
+  let ts = r.templates, autres = [];
+  if (livree.catalogue) {
+    const c = livree.catalogue, ch = livTrouver(c.chassis, livree.choix.chassis), h = livTrouver(c.hauts, livree.choix.haut);
+    const permis = new Set([ch && ch.template, h && h.template, ...livreeEquipement(c, livree.choix).acc.map(a => a.template)].filter(Boolean));
+    autres = ts.filter(t => t.sorte === 'accessoire' && !permis.has(t.fichier));
+    ts = ts.filter(t => permis.has(t.fichier));
+  }
+  const options = l => l.map(t => `<option value="${escLiv(t.fichier)}">${escLiv(t.nom)}</option>`).join('');
+  const groupe = (l, titre) => (l.length ? `<optgroup label="${titre}">${options(l)}</optgroup>` : '');
+  sel.innerHTML = groupe(ts.filter(t => t.sorte === 'cabine'), livree.catalogue ? 'Pièces du véhicule' : 'Cabines, caisses et châssis')
+    + groupe(ts.filter(t => t.sorte === 'accessoire'), livree.catalogue ? 'Accessoires montés' : 'Accessoires à texture propre')
+    + groupe(autres, 'Autres accessoires (vus seuls)');
+  ts = [...ts, ...autres];
+  // Garder le template choisi s'il est encore là, sinon celui de la cabine (ou de la caisse)
+  const h = livree.catalogue && livTrouver(livree.catalogue.hauts, livree.choix.haut);
+  if (ts.some(t => t.fichier === garde)) sel.value = garde;
+  else if (h && h.template && ts.some(t => t.fichier === h.template)) sel.value = h.template;
+}
+/* Choix changé dans le panneau (châssis, cabine, accessoire) : la liste des pièces et la 3D suivent ; le module l'annonce */
+function livreeConfigChanger(choix){
+  if (!livree.catalogue) return;
+  livree.choix = choix;
+  const avant = livEl('livreeTemplate').value;
+  livreeListeTemplates();
+  // Même pièce affichée : seule la 3D est refaite (la toile, son zoom et son dessin restent)
+  const t = livreeTemplateChoisi();
+  if (t && t.fichier === avant && livreePorteur(t) && !livEl('livreeFeuille').hidden) { livree3dMontrer(t, livEl('livreeImg').src, null, ++livree.apercu); return; }
+  livreeVoir();
+}
+
+/* Template choisi : vue 3D (avec le template comme texture) et aperçu à plat */
 async function livreeVoir(){
   const r = livree.resultat, f = livEl('livreeTemplate').value;
   livreeBoutons();
   if (!r || !f) return;
   const t = r.templates.find(x => x.fichier === f), n = ++livree.apercu;
   livreeApercuVide('Chargement de l’aperçu…');
-  const a = await window.tel.livree.apercu(f).catch(e => ({ ok: false, error: e.message }));
+  const [a, m] = await Promise.all([
+    window.tel.livree.apercu(f).catch(e => ({ ok: false, error: e.message })),
+    t && t.modele3d && !(livree.catalogue && livreePorteur(t)) ? window.tel.livree.modele(t.modele3d).catch(e => ({ ok: false, error: e.message })) : null,
+  ]);
   if (n !== livree.apercu) return;   // un autre template a été choisi entre-temps
   if (!a.ok) { livreeApercuVide(a.error); return; }
   const img = livEl('livreeImg');
@@ -127,6 +306,105 @@ async function livreeVoir(){
   livEl('livreeLegende').textContent = t && t.sorte === 'accessoire'
     ? 'En noir : les pièces peintes de cet accessoire. Fond transparent : ouvre le PNG comme calque dans ton logiciel de dessin et peins dessous.'
     : 'En noir : les pièces peintes. En bleu : les accessoires qui partagent cette peinture (pare-chocs, déflecteurs, grilles…). Fond transparent : ouvre le PNG comme calque dans ton logiciel de dessin et peins dessous.';
+  if (typeof atelierHisto === 'function' && t) atelierHisto(`Pièce affichée : ${t.nom}`);
+  await livree3dMontrer(t, a.data, m, n);
+}
+async function livree3dMontrer(t, dataUrl, m, n){
+  const porteur = livree.catalogue && livreePorteur(t);
+  if (!porteur && !m) { livree3dVide('Pas de vue 3D pour ce template : son modèle est vide ou trop lourd. L’onglet « À plat » le montre.'); return; }
+  if (!porteur && !m.ok) { livree3dVide(`${m.error} La toile à plat montre le template.`); return; }
+  const vue = livreeVue();
+  if (!vue) { livree3dVide('Vue 3D indisponible : ta carte graphique ou son pilote ne permet pas WebGL 2. La toile à plat montre le template.'); return; }
+  let modele;
+  try {
+    // Véhicule entier de la configuration choisie (catalogue), sinon la pièce seule
+    if (porteur) {
+      const cat = livree.catalogue;
+      // Véhicule entier ; s'il ne peut pas être assemblé, la pièce seule du template
+      try { modele = await livreeAssembler(cat, livree.choix, i => livreeModele3d(cat, i), porteur, i => livreeTexture3d(cat, i)); }
+      catch (e) {
+        if (n !== livree.apercu || !t.modele3d) throw e;
+        const seul = await window.tel.livree.modele(t.modele3d);
+        if (!seul.ok) throw e;
+        modele = livreeLireTch3d(livreeOctets(seul.data));
+      }
+    } else modele = livreeLireTch3d(livreeOctets(m.data));
+  } catch { if (n === livree.apercu) livree3dVide('Modèle 3D illisible. Prépare à nouveau les templates du véhicule ; la toile à plat montre le template.'); return; }
+  const image = new Image();
+  image.src = dataUrl;
+  try { await image.decode(); } catch { /* texture absente : pièces peintes en gris */ }
+  if (n !== livree.apercu) return;
+  livree.gabarit = image.naturalWidth ? image : null;
+  const importee = livree.livrees.get(t.fichier);
+  livEl('livree3dVide').hidden = true;
+  livEl('livreeScene').hidden = false;
+  livEl('livree3dAide').hidden = false;
+  livEl('livree3dCommandes').hidden = false;
+  livEl('livreeRetirer').hidden = !importee;
+  livEl('livreeCanvas').setAttribute('aria-label', importee ? `${t.nom} en 3D, avec ta livrée « ${importee.nom} »` : `${t.nom} en 3D, avec le template`);
+  vue.charger(modele);
+  vue.texture(importee ? importee.image : livree.gabarit);
+  livEl('livreeAccCase').hidden = !vue.aDesAccessoires();
+  vue.accessoires(livEl('livreeAccessoires').checked);
+  // L'assemblage du véhicule finit après l'ouverture de la toile : le dessin de la pièce est reposé sur la 3D
+  if (typeof dessinPlus3d === 'function') dessinPlus3d();
+}
+
+/* Message de la vue 3D, sous ses boutons (près de l'action) */
+function livree3dEtat(texte, erreur){
+  const e = livEl('livree3dEtat');
+  // Même message deux fois (« Vue recentrée. ») : vidé puis remis, pour qu'il soit annoncé de nouveau
+  if (e.textContent === texte) { e.textContent = ''; setTimeout(() => { if (!e.textContent) e.textContent = texte; }, 60); } else e.textContent = texte;
+  e.classList.toggle('erreur', !!erreur);
+  // Demande de Charles (10 décembre, « Il faudra juste les masquer ») : messages de la vue 3D lus seulement par les
+  // lecteurs d'écran ; une erreur reste affichée (seul retour quand une livrée est refusée)
+  e.classList.toggle('sr-only', !erreur);
+}
+/* Importer sa livrée (PNG, JPEG ou WebP) : elle remplace le template sur le modèle 3D, rien n'est écrit */
+async function livreeImporter(fichier){
+  const vue = livreeVue(), t = livreeTemplateChoisi(), g = livree.gabarit;
+  if (!fichier || !vue || !t || livree.occupe) return;
+  if (!g) { livree3dEtat('Le template n’a pas pu être chargé : choisis-le à nouveau, puis importe ta livrée.', true); return; }
+  if (!/^image\/(png|jpeg|webp)$/.test(fichier.type)) { livree3dEtat('Format non lu : exporte ta livrée en PNG depuis ton logiciel de dessin (le DDS du jeu n’est pas lu ici).', true); return; }
+  if (fichier.size > LIVREE_IMPORT_MAX) { livree3dEtat('Image trop lourde (plus de 200 Mo) : enregistre ta livrée en PNG à la taille du template.', true); return; }
+  const n = livree.apercu;
+  let image;
+  // Alpha non prémultiplié : la vue mélange elle-même la livrée avec le blanc (zones transparentes)
+  try {
+    image = await createImageBitmap(fichier, { premultiplyAlpha: 'none' });
+    const max = vue.tailleMax();
+    if (image.width > max || image.height > max) {
+      const k = max / Math.max(image.width, image.height), l = Math.floor(image.width * k) || 1, h = Math.floor(image.height * k) || 1;
+      image.close();
+      image = await createImageBitmap(fichier, { resizeWidth: l, resizeHeight: h, resizeQuality: 'high', premultiplyAlpha: 'none' });
+    }
+  } catch { livree3dEtat('Image illisible : exporte ta livrée en PNG depuis ton logiciel de dessin.', true); return; }
+  if (n !== livree.apercu) { image.close(); return; }
+  vue.texture(image);
+  livreeLibererImport(t.fichier);
+  livree.livrees.set(t.fichier, { image, nom: fichier.name, largeur: g.naturalWidth, hauteur: g.naturalHeight });
+  livEl('livreeRetirer').hidden = false;
+  livreeModBloc();
+  if (typeof dessinPlus3d === 'function') dessinPlus3d();   // le dessin de la pièce reste par-dessus la livrée
+  if (typeof atelierHisto === 'function') atelierHisto(`Livrée importée : ${fichier.name}`);
+  livEl('livreeCanvas').setAttribute('aria-label', `${t.nom} en 3D, avec ta livrée « ${fichier.name} »`);
+  const ecart = Math.abs(image.width / image.height - g.naturalWidth / g.naturalHeight) > 0.02;
+  livree3dEtat(`Ta livrée « ${fichier.name} » est posée sur le modèle (rien n’est écrit sur le disque).`
+    + (t.mod ? ' Elle ira dans le mod si tu le crées.' : ` Cette pièce ne peut pas porter de livrée seule dans le mod : importe aussi ta livrée sur une ${livreePiece(1)}.`)
+    + (ecart ? ` Attention : elle fait ${image.width} × ${image.height} px, le template a les proportions ${g.naturalWidth} × ${g.naturalHeight} : elle est étirée, et le serait aussi en jeu.` : ''));
+}
+function livreeRetirer(){
+  if (!livree.vue || livree.occupe) return;
+  livree.vue.texture(livree.gabarit);
+  const t = livreeTemplateChoisi();
+  if (t) livreeLibererImport(t.fichier);
+  livEl('livreeRetirer').hidden = true;
+  livreeModBloc();
+  if (typeof dessinPlus3d === 'function') dessinPlus3d();
+  if (typeof atelierHisto === 'function') atelierHisto('Livrée retirée');
+  if (t) livEl('livreeCanvas').setAttribute('aria-label', `${t.nom} en 3D, avec le template`);
+  livEl('livreeImporter').focus();
+  livree3dEtat('Ta livrée est retirée : le template est de nouveau posé sur le modèle.');
 }
 
 /* Export : un template, ou tout le véhicule (son dossier), dans un dossier choisi par le joueur ; rien n'est écrasé */
@@ -138,17 +416,67 @@ async function livreeExporter(tout){
   livree.occupe = true; livreeBoutons();
   const e = await window.tel.livree.exporter(chemin).catch(x => ({ ok: false, error: x.message }));
   livree.occupe = false; livreeBoutons();
-  livEl(tout ? 'livreeExporterTout' : 'livreeExporter').focus();   // le bouton désactivé pendant l'export avait perdu le focus
+  // Le bouton désactivé pendant l'export avait perdu le focus ; lancé depuis un menu, le focus reste sur le menu
+  const actif = document.activeElement;
+  if (!actif || actif === document.body || actif.disabled) livEl(tout ? 'livreeExporterTout' : 'livreeExporter').focus();
   if (!e.ok) { livreeEtat(e.error, true); return; }
   if (e.data.annule) { livreeEtat('Export annulé : aucun fichier copié.'); return; }
   const n = e.data.fichiers, txt = `${n} template${n > 1 ? 's' : ''} copié${n > 1 ? 's' : ''} dans ${e.data.chemin}.`;
   livreeEtat(txt);
+  if (typeof atelierHisto === 'function') atelierHisto(tout ? 'Véhicule exporté (PNG)' : 'Template exporté (PNG)');
+}
+
+/* Fond de l'icône du mod (contenu du fichier produit, pas de l'interface : couleur fixe) */
+const LIVREE_FOND_ICONE = '#202326';
+/* Image → PNG en base64 (sans l'en-tête data:), dessinée à la taille demandée */
+async function livreePng(image, largeur, hauteur, contenir){
+  const c = new OffscreenCanvas(largeur, hauteur), x = c.getContext('2d');
+  if (contenir) {   // icône : l'image entière, centrée sur un fond sombre
+    x.fillStyle = LIVREE_FOND_ICONE; x.fillRect(0, 0, largeur, hauteur);
+    const k = Math.min(largeur / image.width, hauteur / image.height), l = image.width * k, h = image.height * k;
+    x.drawImage(image, (largeur - l) / 2, (hauteur - h) / 2, l, h);
+  } else x.drawImage(image, 0, 0, largeur, hauteur);
+  const blob = await c.convertToBlob({ type: 'image/png' });
+  const url = await new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = ko; f.readAsDataURL(blob); });
+  return url.slice(url.indexOf(',') + 1);
+}
+/* Mod du jeu (.scs) : les livrées importées sur les templates du véhicule, à la taille de chaque template,
+   écrites par Diamond dans un dossier choisi par le joueur (jamais dans le dossier des mods du jeu) */
+async function livreeCreerMod(){
+  const r = livree.resultat, cabines = livreeModCabines();
+  if (!r || livree.occupe || !cabines.length) return;
+  const nom = livEl('livreeModNom').value.trim();
+  if (!nom) { livreeNomInvalide('Donne un nom à ta livrée : c’est celui que tu verras dans le jeu.'); return; }
+  livree.occupe = true; livreeBoutons();
+  livreeModEtat('Préparation de tes livrées…');
+  let e;
+  try {
+    const pieces = [];
+    // Chaque pièce : sa livrée importée, puis son dessin par-dessus, à la taille exacte du template (sans le calque template)
+    const images = new Map();
+    for (const t of r.templates.filter(x => x.mod && livreeHabillee(x))) {
+      const l = livree.livrees.get(t.fichier), tl = l ? [l.largeur, l.hauteur] : typeof dessin !== 'undefined' && dessin.tailles.get(t.fichier);
+      if (!tl) continue;
+      const image = typeof dessinImagePiece === 'function' ? await dessinImagePiece(t, tl[0], tl[1]) : l.image;
+      if (!image) continue;
+      images.set(t.fichier, image);
+      pieces.push({ fichier: t.fichier, image: await livreePng(image, tl[0], tl[1]) });
+    }
+    const icone = await livreePng(images.get(cabines[0].fichier) || [...images.values()][0], 256, 64, true);
+    livreeModEtat('Choisis où enregistrer ton mod (l’appli n’écrit jamais dans le dossier « mod » du jeu), puis patiente quelques secondes : les textures de ta livrée sont préparées.');
+    e = await window.tel.livree.creerMod({ nom, pieces, icone }).catch(x => ({ ok: false, error: x.message }));
+  } catch { e = { ok: false, error: 'Une de tes livrées n’a pas pu être préparée (mémoire pleine ?). Réessaie avec moins de ' + livreePiece(2) + '.' }; }
+  livree.occupe = false; livreeBoutons();
+  if (livEl('livreeModDialog').open) livEl('livreeCreerMod').focus();
+  if (!e.ok) { livreeModEtat(e.error, true); return; }
+  if (e.data.annule) { livreeModEtat('Création du mod annulée : aucun fichier écrit.'); return; }
+  const jeu = livree.jeu === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2';
+  if (typeof atelierHisto === 'function') atelierHisto(`Mod créé : ${nom}`);
+  livreeModEtat(`Mod créé : ${e.data.chemin}. Pour jouer avec, copie-le dans Documents\\${jeu}\\mod, puis active-le dans le gestionnaire de mods du jeu.`);
 }
 
 /* Branchement */
 (function livreeBrancher(){
-  // Depuis la tuile des Modes de jeu : on change d'espace, annoncé comme depuis la liste des espaces
-  livEl('livreeOuvrir').onclick = () => { go('livree'); livEl('livreeTitre').focus(); announce('Atelier livrée, page Atelier livrée'); };
   livEl('livreeJeu').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-jeu]');
     if (!b || b.disabled || b.dataset.jeu === livree.jeu) return;
@@ -165,5 +493,41 @@ async function livreeExporter(tout){
   livEl('livreeTemplate').onchange = livreeVoir;
   livEl('livreeExporter').onclick = () => livreeExporter(false);
   livEl('livreeExporterTout').onclick = () => livreeExporter(true);
+  // Vue 3D : souris (glisser, molette) et clavier (flèches, + / −, 0)
+  const toile = livEl('livreeCanvas');
+  let glisse = null;
+  toile.addEventListener('pointerdown', (ev) => { glisse = { x: ev.clientX, y: ev.clientY }; toile.setPointerCapture(ev.pointerId); });
+  toile.addEventListener('pointermove', (ev) => {
+    if (!glisse || !livree.vue) return;
+    livree.vue.tourner((glisse.x - ev.clientX) * 0.01, (ev.clientY - glisse.y) * 0.01);
+    glisse = { x: ev.clientX, y: ev.clientY };
+  });
+  ['pointerup', 'pointercancel'].forEach(t => toile.addEventListener(t, () => { glisse = null; }));
+  toile.addEventListener('wheel', (ev) => { if (!livree.vue) return; ev.preventDefault(); livree.vue.zoomer(ev.deltaY > 0 ? 1.1 : 1 / 1.1); }, { passive: false });
+  toile.addEventListener('keydown', (ev) => {
+    const v = livree.vue; if (!v) return;
+    const pas = 0.26;
+    const a = { ArrowLeft: () => v.tourner(pas, 0), ArrowRight: () => v.tourner(-pas, 0), ArrowUp: () => v.tourner(0, pas), ArrowDown: () => v.tourner(0, -pas),
+      '+': () => v.zoomer(1 / 1.15), '=': () => v.zoomer(1 / 1.15), '-': () => v.zoomer(1.15), '−': () => v.zoomer(1.15), '0': () => v.recentrer() }[ev.key];
+    if (a) { ev.preventDefault(); a(); }
+  });
+  livEl('livreeRecentrer').onclick = () => { if (livree.vue) { livree.vue.recentrer(); livree3dEtat('Vue recentrée.'); } };
+  // Boutons pour tourner et zoomer sans glisser (souris, doigt)
+  livEl('livree3dCommandes').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-livree-geste]'), v = livree.vue;
+    if (!b || !v) return;
+    ({ gauche: () => v.tourner(0.26, 0), droite: () => v.tourner(-0.26, 0), haut: () => v.tourner(0, 0.26), bas: () => v.tourner(0, -0.26),
+      plus: () => v.zoomer(1 / 1.15), moins: () => v.zoomer(1.15) })[b.dataset.livreeGeste]();
+  });
+  // Pilote graphique réinitialisé : la vue est recréée puis le template rechargé
+  toile.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); livree3dVide('Vue 3D interrompue par le pilote graphique : rechargement…'); });
+  toile.addEventListener('webglcontextrestored', () => { livree.vue = undefined; livreeVoir(); });
+  livEl('livreeAccessoires').onchange = (ev) => { if (livree.vue) livree.vue.accessoires(ev.target.checked); };
+  // Sans pièce affichée, rien à habiller : on le dit au lieu d'ouvrir la boîte de fichiers pour rien
+  livEl('livreeImporter').onclick = () => { if (livreeTemplateChoisi()) livEl('livreeFichier').click(); else livree3dEtat('Choisis d’abord un véhicule, « Préparer les templates », puis une pièce : ta livrée se pose sur elle.', true); };
+  livEl('livreeFichier').onchange = (ev) => { const fi = ev.target.files[0]; ev.target.value = ''; livreeImporter(fi); };
+  livEl('livreeRetirer').onclick = livreeRetirer;
+  livEl('livreeCreerMod').onclick = livreeCreerMod;
+  livEl('livreeModNom').addEventListener('input', (ev) => { ev.target.removeAttribute('aria-invalid'); ev.target.setAttribute('aria-describedby', 'livreeModAide'); });
   if (window.tel && window.tel.livree) window.tel.livree.onProgression(livreeProgression);
 })();

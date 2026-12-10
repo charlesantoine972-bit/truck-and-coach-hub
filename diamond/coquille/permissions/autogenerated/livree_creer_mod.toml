@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-livree-creer-mod"
+description = "Enables the livree_creer_mod command without any pre-configured scope."
+commands.allow = ["livree_creer_mod"]
+
+[[permission]]
+identifier = "deny-livree-creer-mod"
+description = "Denies the livree_creer_mod command without any pre-configured scope."
+commands.deny = ["livree_creer_mod"]

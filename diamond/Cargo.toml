@@ -21,6 +21,7 @@ members = [
   "fonctionnalites/mods",
   "fonctionnalites/parametres-locaux",
   "fonctionnalites/livree",
+  "fonctionnalites/atelier-dessin",
 ]
 
 [workspace.package]
@@ -31,6 +32,18 @@ publish = false
 
 [workspace.dependencies]
 serde_json = "1"
+
+# VectorCraft (dépendance de tch-atelier-dessin) remplace ces crates par leurs copies de craft-libs ; un
+# dépôt dépendant ne reprend pas ses [patch] : ils sont recopiés ici, au même commit (91e4160).
+[patch.crates-io]
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
+skrifa = { git = "https://github.com/storytold/craft-libs", rev = "91e416000a06d4bab34a2ad94e2de47a59b0a904" }
 
 [profile.release]
 opt-level = "s"

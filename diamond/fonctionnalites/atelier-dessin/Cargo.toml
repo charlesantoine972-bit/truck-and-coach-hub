@@ -1,0 +1,16 @@
+[package]
+name = "tch-atelier-dessin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Dessin vectoriel de l'Atelier livrée : le moteur de VectorCraft (licence « MIT OR Apache-2.0 », prise
+# sous MIT ; crédits dans THIRD_PARTY_NOTICES.txt et la page Crédits), sans son interface egui.
+# Commit figé : celui du clone étudié (f12c652, 9 décembre 2026).
+[dependencies]
+serde_json.workspace = true
+vectorcraft-engine = { git = "https://github.com/storytold/vectorcraft", rev = "f12c65234c13fb2a7afae251528d041f5ddff52b", default-features = false }
+vectorcraft-render = { git = "https://github.com/storytold/vectorcraft", rev = "f12c65234c13fb2a7afae251528d041f5ddff52b" }
+vectorcraft-format = { git = "https://github.com/storytold/vectorcraft", rev = "f12c65234c13fb2a7afae251528d041f5ddff52b" }
+vectorcraft-color = { git = "https://github.com/storytold/vectorcraft", rev = "f12c65234c13fb2a7afae251528d041f5ddff52b" }

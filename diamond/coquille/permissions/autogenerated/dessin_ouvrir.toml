@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dessin-ouvrir"
+description = "Enables the dessin_ouvrir command without any pre-configured scope."
+commands.allow = ["dessin_ouvrir"]
+
+[[permission]]
+identifier = "deny-dessin-ouvrir"
+description = "Denies the dessin_ouvrir command without any pre-configured scope."
+commands.deny = ["dessin_ouvrir"]

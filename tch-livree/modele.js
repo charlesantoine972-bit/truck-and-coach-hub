@@ -56,9 +56,37 @@ function lirePmg(b) {
   const pieces = [];
   for (let k = 0; k < nPiece; k++) {
     const o = oPiece + 100 * k;
-    pieces.push({ index: i(o), sommets: i(o + 4), masque: b.readUInt32LE(o + 8), nbUv: i(o + 12), materiau: i(o + 16), pas: i(o + 60), uv: i(o + 72), triangles: i(o + 96) });
+    // o+20 : sphère englobante, o+36 et o+48 : boîte englobante ; puis le pas des sommets et les décalages de leurs champs.
+    pieces.push({ index: i(o), sommets: i(o + 4), masque: b.readUInt32LE(o + 8), nbUv: i(o + 12), materiau: i(o + 16), pas: i(o + 60),
+      position: i(o + 64), normale: i(o + 68), uv: i(o + 72), triangles: i(o + 96) });
   }
-  return { b, parties, pieces };
+  // Points d'attache (locators) : nom, position, échelle, rotation (quaternion w, x, y, z) ; c'est là que le jeu pose les accessoires.
+  const nLoc = i(20), oLoc = i(80), locateurs = [];
+  if (nLoc > 0 && nLoc <= 4096 && oLoc >= 0 && oLoc + 44 * nLoc <= b.length) {
+    for (let k = 0; k < nLoc; k++) {
+      const o = oLoc + 44 * k, f = n => b.readFloatLE(o + n);
+      const l = { nom: jeton(b, o), pos: [f(8), f(12), f(16)], q: [f(24), f(28), f(32), f(36)] };
+      if ([...l.pos, ...l.q].every(Number.isFinite)) locateurs.push(l);
+    }
+  }
+  return { b, parties, pieces, locateurs };
+}
+
+/** Maillage (voir `maillage`) posé sur un point d'attache : rotation, puis déplacement ; `miroir` retourne l'axe x
+ *  avant (accessoire de gauche posé avec le modèle de droite, ex. rétroviseurs). Renvoie un nouveau maillage. */
+function poser(m, l, miroir = false) {
+  const [w, x, y, z] = l.q, n = Math.hypot(w, x, y, z) || 1, [qw, qx, qy, qz] = [w / n, x / n, y / n, z / n];
+  const tourner = (a, b, c) => {
+    // v + 2w (q × v) + 2 q × (q × v)
+    const tx = 2 * (qy * c - qz * b), ty = 2 * (qz * a - qx * c), tz = 2 * (qx * b - qy * a);
+    return [a + qw * tx + (qy * tz - qz * ty), b + qw * ty + (qz * tx - qx * tz), c + qw * tz + (qx * ty - qy * tx)];
+  };
+  const pos = new Float32Array(m.pos.length), nor = new Float32Array(m.nor.length), s = miroir ? -1 : 1;
+  for (let j = 0; j < m.pos.length; j += 3) {
+    const p = tourner(s * m.pos[j], m.pos[j + 1], m.pos[j + 2]), q = tourner(s * m.nor[j], m.nor[j + 1], m.nor[j + 2]);
+    for (let c = 0; c < 3; c++) { pos[j + c] = p[c] + l.pos[c]; nor[j + c] = q[c]; }
+  }
+  return { ...m, pos, nor };
 }
 
 /** Triangles UV (jeu `jeu`) d'une pièce : [[u,v],[u,v],[u,v]][]. */
@@ -80,4 +108,31 @@ function trianglesUv(g, piece, jeu) {
   return t;
 }
 
-module.exports = { jeton, lirePmd, lirePmg, trianglesUv };
+/** Sommets d'une pièce pour la vue 3D : positions, normales (zéros si absentes), UV du jeu `jeu` (zéros si -1)
+ *  et triangles (indices 16 bits). null si la pièce est incohérente. */
+function maillage(g, piece, jeu) {
+  const { b } = g;
+  const { pas, sommets, triangles, position, normale, uv } = piece;
+  const nTri = Math.floor(piece.index / 3);
+  const fin = (o, t) => o >= 0 && o + pas * (sommets - 1) + t <= b.length;
+  if (sommets <= 0 || sommets > 65536 || pas < 12 || !fin(position, 12) || nTri <= 0 || triangles < 0 || triangles + 6 * nTri > b.length) return null;
+  const avecNormale = normale >= 0 && fin(normale, 12);
+  const avecUv = jeu >= 0 && jeu < piece.nbUv && uv >= 0 && pas >= 8 * (jeu + 1) && fin(uv, 8 * jeu + 8);
+  const pos = new Float32Array(3 * sommets), nor = new Float32Array(3 * sommets), tex = new Float32Array(2 * sommets);
+  for (let j = 0; j < sommets; j++) {
+    for (let c = 0; c < 3; c++) {
+      pos[3 * j + c] = b.readFloatLE(position + pas * j + 4 * c);
+      if (avecNormale) { const x = b.readFloatLE(normale + pas * j + 4 * c); nor[3 * j + c] = Number.isFinite(x) ? x : 0; }
+    }
+    if (avecUv) { const o = uv + pas * j + 8 * jeu; const u = b.readFloatLE(o), v = b.readFloatLE(o + 4); tex[2 * j] = Number.isFinite(u) ? u : 0; tex[2 * j + 1] = Number.isFinite(v) ? v : 0; }
+  }
+  const idx = [];
+  for (let k = 0; k < nTri; k++) {
+    const o = triangles + 6 * k, a = b.readUInt16LE(o), c = b.readUInt16LE(o + 2), d = b.readUInt16LE(o + 4);
+    if (a < sommets && c < sommets && d < sommets) idx.push(a, c, d);
+  }
+  if (!pos.every(Number.isFinite)) return null;
+  return { pos, nor, uv: tex, idx: Uint16Array.from(idx) };
+}
+
+module.exports = { jeton, lirePmd, lirePmg, trianglesUv, maillage, poser };

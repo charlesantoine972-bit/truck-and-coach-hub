@@ -10,7 +10,7 @@ mod hud;
 mod locaux;
 mod noyau;
 
-use commandes::{acces, atelier, carte, general, integrations, jeu, livree, mise_a_jour, mods, parametres_locaux, vtc};
+use commandes::{acces, atelier, carte, dessin, general, integrations, jeu, livree, mise_a_jour, mods, parametres_locaux, vtc};
 use noyau::Noyau;
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -76,6 +76,7 @@ fn main() {
             let reglages = n.reglages();
             let etat_carte = carte::EtatCarte::creer(&handle, &n);
             app.manage(locaux::Locaux::creer(&n.dossier));
+            app.manage(std::sync::Arc::new(tch_atelier_dessin::AtelierDessin::new(n.dossier.join("Atelier livrée").join(tch_livree::BROUILLONS))));
             app.manage(n);
             app.manage(etat_carte);
             app.manage(mise_a_jour::creer(&handle));
@@ -127,7 +128,8 @@ fn main() {
             atelier::atelier_regler_console, atelier::atelier_regler_convoi, atelier::atelier_modifier,
             atelier::atelier_copier_reglages, atelier::atelier_ouvrir_copies,
             carte::carte_info, carte::carte_historique, carte::carte_choisir, carte::carte_ancienne, carte::carte_cache, carte::carte_vider_cache, carte::tchmap_demarrer, carte::tchmap_visible, carte::tchmap_theme, carte::tchmap_statut, carte::tchmap_preparer, carte::tchmap_annuler, mods::mods_analyser, mods::mods_ouvrir,
-            livree::livree_vehicules, livree::livree_generer, livree::livree_apercu, livree::livree_exporter,
+            livree::livree_vehicules, livree::livree_generer, livree::livree_apercu, livree::livree_modele, livree::livree_exporter, livree::livree_creer_mod,
+            dessin::dessin_ouvrir, dessin::dessin_outil, dessin::dessin_pointeur, dessin::dessin_touche, dessin::dessin_texte, dessin::dessin_commande, dessin::dessin_couleur, dessin::dessin_cadre, dessin::dessin_rendu, dessin::dessin_image, dessin::dessin_enregistrer,
             parametres_locaux::locaux_preferences, parametres_locaux::locaux_preferences_ecrire, parametres_locaux::locaux_notifier,
             parametres_locaux::locaux_alerte_hud, parametres_locaux::locaux_stockage, parametres_locaux::locaux_nettoyer,
             parametres_locaux::locaux_ouvrir_dossier, parametres_locaux::locaux_exporter, parametres_locaux::locaux_importer,
@@ -145,6 +147,8 @@ fn main() {
             n.discord.disconnect();
             app.state::<carte::EtatCarte>().arreter();
             tch_livree::fermer();
+            // Brouillon de la pièce ouverte dans l'atelier de dessin : gardé pour la prochaine ouverture
+            let _ = app.state::<dessin::Atelier>().enregistrer();
             mise_a_jour::installer_a_la_fermeture(app);
         }
     });

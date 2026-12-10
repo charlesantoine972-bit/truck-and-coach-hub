@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dessin-touche"
+description = "Enables the dessin_touche command without any pre-configured scope."
+commands.allow = ["dessin_touche"]
+
+[[permission]]
+identifier = "deny-dessin-touche"
+description = "Denies the dessin_touche command without any pre-configured scope."
+commands.deny = ["dessin_touche"]

@@ -39,4 +39,5 @@ tch-acces = { path = "../fonctionnalites/acces" }
 tch-carte = { path = "../fonctionnalites/carte" }
 tch-mods = { path = "../fonctionnalites/mods" }
 tch-livree = { path = "../fonctionnalites/livree" }
+tch-atelier-dessin = { path = "../fonctionnalites/atelier-dessin" }
 tch-parametres-locaux = { path = "../fonctionnalites/parametres-locaux" }
