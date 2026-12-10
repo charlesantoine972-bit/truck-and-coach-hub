@@ -91,7 +91,7 @@ const atPret = {
 /* Commande reliée au moteur de dessin (dessin.js) : disponible en mode Dessin avec une pièce affichée */
 const atD = (nom) => ({ pret: () => typeof dessinPret === 'function' && dessinPret(), pas: 'passe en mode Dessin (touche 1) avec une pièce affichée.', action: () => dessinCommande(nom) });
 /* Zoom de la toile à plat (dessin.js) : en Dessin et en Peinture */
-const atZ = (f) => ({ pret: () => typeof dessinDispo === 'function' && dessinDispo() && atelier.mode !== '3d' && !atEl('livreeFeuille').hidden, pas: 'affiche une pièce en mode Dessin ou Peinture.', action: f });
+const atZ = (f) => ({ pret: () => typeof dessinDispo === 'function' && dessinDispo() && ['dessin', 'peinture'].includes(atelier.mode) && !atEl('livreeFeuille').hidden, pas: 'affiche une pièce en mode Dessin ou Peinture.', action: f });
 const ATELIER_MENUS = [
   { nom: 'Fichier', items: [
     { nom: 'Nouveau projet de livrée…', rac: 'Ctrl+N', nr: true }, { nom: 'Ouvrir un projet…', rac: 'Ctrl+O', nr: true }, { nom: 'Projets récents', nr: true }, { nom: 'Enregistrer le projet', rac: 'Ctrl+S', nr: true }, '-',
@@ -581,7 +581,7 @@ function atelierClavier(e){
   // Ctrl + . : « . » demande Maj sur un clavier AZERTY
   if (ctrl && !e.altKey && e.key === '.') { e.preventDefault(); atelierBandeau(!atelier.bandeau); return; }
   // Ctrl + + : « + » demande Maj sur un clavier AZERTY
-  if (ctrl && !e.altKey && e.key === '+' && typeof dessinDispo === 'function' && dessinDispo() && atelier.mode !== '3d' && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(1.25); return; }
+  if (ctrl && !e.altKey && e.key === '+' && typeof dessinDispo === 'function' && dessinDispo() && ['dessin', 'peinture'].includes(atelier.mode) && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(1.25); return; }
   if (ctrl && !e.altKey && !e.shiftKey) {
     const k = e.key.toLowerCase();
     // Enregistrer, ouvrir, nouveau : jamais laissés au navigateur, même depuis un champ
@@ -591,7 +591,7 @@ function atelierClavier(e){
     // Annuler, copier… : reliés au moteur de dessin en mode Dessin (la saisie d'un champ garde les siens, voir plus haut)
     const relie = { z: 'annuler', y: 'retablir', a: 'tout', c: 'copier', x: 'couper', v: 'coller' }[k];
     if (relie && typeof dessinActif === 'function' && dessinActif()) { e.preventDefault(); dessinCommande(relie); return; }
-    if (['+', '=', '-'].includes(k) && typeof dessinDispo === 'function' && dessinDispo() && atelier.mode !== '3d' && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(k === '-' ? 1 / 1.25 : 1.25); return; }
+    if (['+', '=', '-'].includes(k) && typeof dessinDispo === 'function' && dessinDispo() && ['dessin', 'peinture'].includes(atelier.mode) && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(k === '-' ? 1 / 1.25 : 1.25); return; }
     const nr = { n: 'Nouveau projet de livrée', o: 'Ouvrir un projet', s: 'Enregistrer le projet', z: 'Annuler', y: 'Rétablir', t: 'Transformation libre', a: 'Tout sélectionner', c: 'Copier', x: 'Couper', v: 'Coller', '+': 'Zoom avant (toile)', '=': 'Zoom avant (toile)', '-': 'Zoom arrière (toile)' }[k];
     if (nr) { e.preventDefault(); atelierNonRelie(nr, 'commande'); }
     return;

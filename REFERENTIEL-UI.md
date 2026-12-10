@@ -532,7 +532,7 @@ Outils du niveau 1 de l'inventaire (`diamond/propositions/atelier-applis-artcraf
 
 ### 18.5. Panneaux
 
-Couleur (premier plan, arrière-plan, hexadécimal, RVB, couleurs récentes) ; Calques (template du jeu verrouillé, toujours au-dessus, jamais exporté ; la livrée) ; Pièces (pièce affichée, export PNG, accessoires peints, livrées importées) ; Propriétés ; Historique. La bande d'icônes et le menu Fenêtre les affichent ou les masquent ; « Rétablir la disposition » revient à Couleur, Calques, Pièces.
+Couleur (premier plan, arrière-plan, hexadécimal, RVB, couleurs récentes) ; Calques (template du jeu verrouillé, toujours au-dessus, jamais exporté ; la livrée) ; Pièces (pièce affichée, export PNG, accessoires peints, livrées importées, puis « Configuration du véhicule » : châssis, cabine et une liste par emplacement d’accessoire, rangées par partie du véhicule, module `panneau-config3d.js` ; décision de Charles du 10 décembre : « Panneau à droite ») ; Propriétés ; Historique. La bande d'icônes et le menu Fenêtre les affichent ou les masquent ; « Rétablir la disposition » revient à Couleur, Calques, Pièces.
 
 ### 18.6. Bandeau contextuel
 

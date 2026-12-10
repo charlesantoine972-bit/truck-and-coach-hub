@@ -243,7 +243,8 @@ function livreeConfigAfficher(){
   if (!livree.config) {
     livree.configHaut = nomHaut;
     livree.config = livreeMonterConfig(livEl('livreeConfigListes'), { catalogue: c, choix: livree.choix, nomHaut, niveauTitre: 4,
-      annoncer: (t) => livreeEtat(t), changer: livreeConfigChanger });
+      // Pendant une préparation de templates, une annonce en retard du panneau n'écrase pas son message
+      annoncer: (t) => { if (!livree.occupe) livreeEtat(t); }, changer: livreeConfigChanger });
   } else livree.config.mettreAJour(c, livree.choix);
   livreeBoutons();
 }
@@ -274,7 +275,11 @@ function livreeListeTemplates(){
 function livreeConfigChanger(choix){
   if (!livree.catalogue) return;
   livree.choix = choix;
+  const avant = livEl('livreeTemplate').value;
   livreeListeTemplates();
+  // Même pièce affichée : seule la 3D est refaite (la toile, son zoom et son dessin restent)
+  const t = livreeTemplateChoisi();
+  if (t && t.fichier === avant && livreePorteur(t) && !livEl('livreeFeuille').hidden) { livree3dMontrer(t, livEl('livreeImg').src, null, ++livree.apercu); return; }
   livreeVoir();
 }
 
@@ -340,6 +345,8 @@ async function livree3dMontrer(t, dataUrl, m, n){
   vue.texture(importee ? importee.image : livree.gabarit);
   livEl('livreeAccCase').hidden = !vue.aDesAccessoires();
   vue.accessoires(livEl('livreeAccessoires').checked);
+  // L'assemblage du véhicule finit après l'ouverture de la toile : le dessin de la pièce est reposé sur la 3D
+  if (typeof dessinPlus3d === 'function') dessinPlus3d();
 }
 
 /* Message de la vue 3D, sous ses boutons (près de l'action) */
