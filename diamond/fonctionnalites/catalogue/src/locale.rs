@@ -55,12 +55,28 @@ pub fn lire_traductions(texte: &str, garder: Option<&[&str]>) -> HashMap<String,
 
 /// Textes `garder` de `localization.sui` dans `langue` (vide si cette langue manque dans l'archive).
 pub fn traductions_du_jeu(dossier_jeu: &Path, langue: &str, garder: &[&str]) -> Result<HashMap<String, String>, String> {
+    traductions(dossier_jeu, langue, &["localization.sui"], garder)
+}
+
+/// Textes `garder` des `fichiers` de `locale/<langue>/` (par exemple `accessories.sui`), dans l'ordre :
+/// le premier fichier qui donne une clé l'emporte. Fichier absent : ignoré.
+pub fn traductions(
+    dossier_jeu: &Path,
+    langue: &str,
+    fichiers: &[&str],
+    garder: &[&str],
+) -> Result<HashMap<String, String>, String> {
     if !langue_valide(langue) {
         return Err("langue refusée".into());
     }
     let mut archive = Archive::ouvrir(&dossier_jeu.join("locale.scs"))?;
-    Ok(match archive.lire(&format!("locale/{langue}/localization.sui"))? {
-        Some(o) => lire_traductions(&String::from_utf8_lossy(&o), Some(garder)),
-        None => HashMap::new(),
-    })
+    let mut textes = HashMap::new();
+    for f in fichiers {
+        if let Some(o) = archive.lire(&format!("locale/{langue}/{f}"))? {
+            for (k, v) in lire_traductions(&String::from_utf8_lossy(&o), Some(garder)) {
+                textes.entry(k).or_insert(v);
+            }
+        }
+    }
+    Ok(textes)
 }

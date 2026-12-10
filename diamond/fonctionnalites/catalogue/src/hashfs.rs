@@ -163,6 +163,12 @@ impl Archive {
         self.entrees.contains_key(&city_hash64(normaliser(chemin).as_bytes()))
     }
 
+    /// Taille d'un fichier une fois lu, sans le lire (pour refuser un fichier trop gros avant).
+    pub fn taille(&self, chemin: &str) -> Option<u32> {
+        let e = self.entrees.get(&city_hash64(normaliser(chemin).as_bytes()))?;
+        e.donnees.filter(|_| !e.dossier).map(|d| d.taille)
+    }
+
     fn lire_entree(&mut self, chemin: &str, dossier: bool) -> Result<Option<Vec<u8>>, String> {
         let Some(e) = self.entrees.get(&city_hash64(normaliser(chemin).as_bytes())).copied() else {
             return Ok(None);

@@ -8,10 +8,12 @@
 //! Interface pour les autres parties de Diamond (dont l'Atelier livrée) : [`lister_dlc`] et
 //! [`CatalogueDlc::vers_json`] ; [`hashfs::Archive`] pour lire un fichier précis du jeu.
 
+pub mod accessoires;
 pub mod cityhash;
 pub mod contenus;
 pub mod hashfs;
 pub mod locale;
+pub mod sii;
 
 use std::collections::BTreeMap;
 use std::path::Path;

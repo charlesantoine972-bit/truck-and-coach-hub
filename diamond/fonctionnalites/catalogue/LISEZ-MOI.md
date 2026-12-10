@@ -10,6 +10,9 @@ Bloc 4 de la 1.2. Lit ce que contient le jeu installé, **en lecture seule** : r
 | `CatalogueDlc::vers_json()` | `{ dlc: [{ fichier, id, nom, jeu, steamAppId, fonctions, source, contenus }], illisibles: [{ fichier, erreur }], libelles: { vehicules, remorques, carte, cargaisons, accessoires, peintures }, libellesDuJeu }` |
 | `contenus::reconnaitre(archive, features)` | genres apportés par une archive : véhicules, remorques, carte, cargaisons, accessoires, peintures |
 | `locale::traductions_du_jeu(dossier_jeu, langue, cles)` | textes voulus de `locale/<langue>/localization.sui` (langue `fr_fr`, `en_us`… vérifiée) |
+| `accessoires::vehicules(dossier_jeu)` | véhicules qui ont des accessoires : `truck/<id>`, `trailer_owned/<id>` (jeu, DLC, dossier `def/` posé à côté) |
+| `accessoires::accessoires(dossier_jeu, vehicule, langue)` | accessoires d'un véhicule : `{ vehicule, accessoires: [{ id, emplacement, genre, nom, nomTraduit, propose, prix, niveau, origine, interieur, peint, couleurParDefaut: [r, g, b] (linéaire), icone, compatibleAvec, incompatibleAvec, source }], illisibles }` ; un fichier remplace celui d'une source plus ancienne (`def.scs` < DLC par nom < dossier posé) (pour le panneau des accessoires de l'Atelier) |
+| `sii::lire_blocs(texte)` | blocs `type : nom { … }` d'un fichier de définition du jeu |
 
 - `secret_key` des manifestes : jamais gardée ni renvoyée.
 - Le jeu ne traduit pas le nom des DLC : `nom` est le nom officiel du manifeste. Les genres, eux, sont nommés avec les mots du jeu dans la langue demandée (`libellesDuJeu: false` : noms de secours en français, raison dans `illisibles`). Un dossier d'archive illisible est signalé dans `illisibles` (genre peut-être manquant).

@@ -1,6 +1,8 @@
 use super::*;
 use crate::cityhash::city_hash64;
+use crate::accessoires::{accessoires, vehicule_valide, vehicules};
 use crate::contenus::{reconnaitre, Contenu};
+use crate::sii::lire_blocs;
 use crate::locale::{langue_valide, lire_traductions, traductions_du_jeu};
 use std::io::Write;
 use std::path::PathBuf;
@@ -352,4 +354,126 @@ fn libelles_lus_dans_la_langue_du_jeu() {
     assert!(cat.libelles_du_jeu && cat.illisibles.is_empty());
     assert_eq!(cat.vers_json()["libelles"]["peintures"], "[peintures]");
     let _ = std::fs::remove_dir_all(d);
+}
+
+const BLOCS: &str = "SiiNunit\n{\n/* bloc\n   commenté */\naccessory_addon_painted_data : dlb.fh16_2012.r_grill\n{\n\tname: \"@@r_grill_dutch@@\" # nom\n\tprice: 13800\n\tunlock: 0\n\tpart_type: aftermarket\n\texterior_model: \"/vehicle/x.pmd\"\n\tdefault_color: (0.03, 0.04, 0.05)\n\tsuitable_for[]: \"l2h3.volvo.fh16_2012.cabin\"\n\tsuitable_for[]: \"l2h3_8x4.volvo.fh16_2012.cabin\"\n\tconflict_with[]: \"shape7.volvo.fh16.sunshld\"\n@include \"/def/commun.sui\"\n}\naccessory_addon_int_data: oreiller.volvo.fh16_2012.l_pillow {\n\tname: \"@@inconnu@@\"\n\tprice: 90\n\tinterior_model: \"/x_int.pmd\"\n}\nphysics_patch_data : .patch.phys_data\n{\n\tmaterial: \"/x.mat\"\n}\n}\n";
+
+#[test]
+fn blocs_sii_lus() {
+    let l = lire_blocs(BLOCS);
+    let b = &l.blocs;
+    assert!(!l.abime);
+    assert_eq!(b.len(), 3);
+    assert_eq!(b[0].genre, "accessory_addon_painted_data");
+    assert_eq!(b[0].nom, "dlb.fh16_2012.r_grill");
+    assert_eq!(b[0].valeur("name"), Some("@@r_grill_dutch@@"));
+    assert_eq!(b[0].valeur("default_color"), Some("(0.03, 0.04, 0.05)"));
+    assert_eq!(b[0].liste("suitable_for").len(), 2);
+    assert_eq!(b[1].nom, "oreiller.volvo.fh16_2012.l_pillow", "en-tête et accolade sur la même ligne");
+    assert_eq!(b[2].genre, "physics_patch_data");
+    // fichiers abîmés : pas de panique, rien d'inventé
+    for t in ["", "}", "{\n{\n", "a : b\n{\nprix: 1\n", "a : b {\n/* jamais fermé", "\u{0}\u{ffff}:\u{0}"] {
+        let _ = lire_blocs(t);
+    }
+    let l = lire_blocs("a : b\n{\nprix: 1\n");
+    assert!(l.blocs.is_empty() && l.abime, "bloc jamais fermé : jeté et signalé");
+    // un « } » manquant ne fait pas disparaître les blocs suivants
+    let l = lire_blocs("a : un {\nprix: 1\nb : deux {\nprix: 2\n}\nc : trois {\nprix: 3\n}\n");
+    let noms: Vec<_> = l.blocs.iter().map(|b| b.nom.as_str()).collect();
+    assert_eq!(noms, vec!["deux", "trois"]);
+    assert!(l.abime);
+}
+
+#[test]
+fn vehicule_verifie_avant_tout_chemin() {
+    assert!(vehicule_valide("truck/scania.s_2016") && vehicule_valide("trailer_owned/krone.coolliner"));
+    for v in ["", "truck", "truck/", "bus/x", "truck/../x", "truck/a/b", "truck/A", "truck\\x", "truck/x y", "truck/.", "truck/.x"] {
+        assert!(!vehicule_valide(v), "{v}");
+    }
+}
+
+fn archive_d_accessoires(base: &str, fichiers: &[(&str, &str)]) -> Vec<u8> {
+    let chemins: Vec<(String, &str)> = fichiers.iter().map(|(f, t)| (format!("{base}/r_grill/{f}"), *t)).collect();
+    let contenu: Vec<(&str, &[u8], bool)> = chemins.iter().map(|(c, t)| (c.as_str(), t.as_bytes(), true)).collect();
+    let noms: Vec<&str> = fichiers.iter().map(|(f, _)| *f).collect();
+    let slot = format!("{base}/r_grill");
+    fabriquer(
+        &contenu,
+        &[("def/vehicle/truck", &["/volvo.fh16_2012"]), ("def/vehicle/truck/volvo.fh16_2012", &["/accessory"]), (base, &["/r_grill"]), (&slot, &noms)],
+    )
+}
+
+#[test]
+fn accessoires_du_jeu_des_dlc_et_du_dossier() {
+    let d = dossier_temporaire("accessoires");
+    let base = "def/vehicle/truck/volvo.fh16_2012/accessory";
+    let technique = "x : vide.volvo.fh16_2012.r_grill\n{\n\texterior_model: \"/v.pmd\"\n}\n";
+    let technique = technique.replace("x :", "accessory_addon_data :");
+    std::fs::write(d.join("def.scs"), archive_d_accessoires(base, &[("a.sii", BLOCS), ("c.sii", &technique)])).unwrap();
+    // le DLC réécrit a.sii avec un seul bloc : le fichier remplace celui du jeu, l'oreiller disparaît
+    let rampe_seule = BLOCS.replace("13800", "100");
+    let rampe_seule = rampe_seule.split("accessory_addon_int_data").next().unwrap().to_string() + "}\n";
+    std::fs::write(d.join("dlc_x.scs"), archive_d_accessoires(base, &[("a.sii", &rampe_seule)])).unwrap();
+    std::fs::write(d.join("dlc_abime.scs"), b"SCS#").unwrap();
+    // fichiers posés dans le dossier du jeu, dont un abîmé
+    let pose = d.join("def/vehicle/truck/volvo.fh16_2012/accessory/codrv_plate");
+    std::fs::create_dir_all(&pose).unwrap();
+    std::fs::write(pose.join("lbox.sii"), "SiiNunit\n{\naccessory_addon_data : lbox.volvo.fh16_2012.codrv_plate\n{\n\tname: \"@@Lightbox@@\"\n\tprice: 500\n}\n}\n").unwrap();
+    std::fs::write(pose.join("abime.sii"), "accessory_addon_data : abime.x.codrv_plate\n{\n\tprice: 1\n").unwrap();
+    // noms traduits
+    let sui = "\tkey[]: \"r_grill_dutch\"\n\tval[]: \"Rampe hollandaise\"\n";
+    std::fs::write(d.join("locale.scs"), fabriquer(&[("locale/fr_fr/accessories.sui", sui.as_bytes(), true)], &[])).unwrap();
+
+    assert_eq!(vehicules(&d).unwrap(), vec!["truck/volvo.fh16_2012"]);
+    let r = accessoires(&d, "truck/volvo.fh16_2012", "fr_fr").unwrap();
+    let ids: Vec<_> = r.accessoires.iter().map(|a| (a.emplacement.as_str(), a.id.as_str(), a.source.as_str())).collect();
+    assert_eq!(
+        ids,
+        vec![
+            ("codrv_plate", "lbox.volvo.fh16_2012.codrv_plate", "dossier"),
+            ("r_grill", "dlb.fh16_2012.r_grill", "dlc_x.scs"),
+            ("r_grill", "vide.volvo.fh16_2012.r_grill", "def.scs"),
+        ]
+    );
+    let rampe = &r.accessoires[1];
+    assert_eq!((rampe.nom.as_str(), rampe.prix, rampe.niveau), ("Rampe hollandaise", Some(100), Some(0)));
+    assert!(rampe.peint && !rampe.interieur && rampe.nom_traduit && rampe.propose);
+    assert_eq!(rampe.couleur_par_defaut, Some([0.03, 0.04, 0.05]));
+    assert_eq!(rampe.compatible_avec.len(), 2);
+    assert_eq!(rampe.incompatible_avec, vec!["shape7.volvo.fh16.sunshld"]);
+    assert_eq!((r.accessoires[0].nom.as_str(), r.accessoires[0].nom_traduit), ("Lightbox", false), "clé sans traduction : gardée sans ses @@");
+    assert!(!r.accessoires[2].propose && r.accessoires[2].nom.is_empty(), "pièce technique : pas proposée");
+    let illisibles: Vec<_> = r.illisibles.iter().map(|(f, e)| format!("{f} : {e}")).collect();
+    assert_eq!(illisibles.len(), 2, "{illisibles:?}");
+    assert!(illisibles[0].starts_with("dlc_abime.scs"));
+    assert_eq!(illisibles[1], "dossier:codrv_plate/abime.sii : bloc non fermé");
+    assert_eq!(r.vers_json()["accessoires"][1]["couleurParDefaut"][2], 0.05);
+    assert!(accessoires(&d, "truck/../../x", "fr_fr").is_err());
+    assert!(accessoires(&d, "truck/volvo.fh16_2012", "../x").is_err());
+    assert!(accessoires(&d, "truck/absent", "fr_fr").unwrap().accessoires.is_empty());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// Sur le vrai jeu : `TCH_JEU="D:\ETS2 - copie" cargo test -p tch-catalogue vrais_accessoires -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn vrais_accessoires() {
+    let jeu = PathBuf::from(std::env::var("TCH_JEU").expect("TCH_JEU = dossier du jeu"));
+    let debut = std::time::Instant::now();
+    let v = vehicules(&jeu).unwrap();
+    println!("{} véhicules en {:?} : {:?}", v.len(), debut.elapsed(), v);
+    assert!(!v.is_empty());
+    for vehicule in v.iter().filter(|v| v.ends_with("daf.2021") || v.ends_with("scania.s_2016")) {
+        let debut = std::time::Instant::now();
+        let r = accessoires(&jeu, vehicule, "fr_fr").unwrap();
+        let peints = r.accessoires.iter().filter(|a| a.peint).count();
+        let poses = r.accessoires.iter().filter(|a| a.source == "dossier").count();
+        let cles = r.accessoires.iter().filter(|a| a.propose && !a.nom_traduit).count();
+        println!("{vehicule} : {} accessoires en {:?}, {peints} peints, {poses} du dossier, {cles} noms non traduits, illisibles {:?}", r.accessoires.len(), debut.elapsed(), r.illisibles);
+        for a in r.accessoires.iter().step_by(97) {
+            println!("  {} | {} | {} | {:?} € | niv. {:?} | {:?} | peint {} | {}", a.emplacement, a.id, a.nom, a.prix, a.niveau, a.origine, a.peint, a.source);
+        }
+        assert!(r.accessoires.len() > 100);
+        assert!(r.illisibles.is_empty());
+    }
 }
