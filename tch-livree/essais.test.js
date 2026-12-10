@@ -163,6 +163,31 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
   assert.deepStrictEqual([v.groupes[3].pos[0], v.groupes[4].pos[0]].map(x => Math.round(x * 10) / 10), [-0.8, 0.8]);
 });
 
+test('vue 3D de l\'appli : accessoires liés entre eux (pièce aéro seulement avec le pare-chocs aéro, pièce imposée)', () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
+  const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
+  vm.runInNewContext(['vue3d.js', 'config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n') + '\nthis.eq = livreeEquipement;', ctx);
+  const pts = ['f_bumper', 'f_intake_cab', 'f_intake_chs'].map(n => [n, 0, 0, 0, 1, 0, 0, 0]);
+  const acc = (id, pour = [], plus = {}) => ({ id, type: id.split('.')[0], nom: id, m: 1, pour, usine: true, cle: '', force: [], defauts: [], ...plus });
+  const cat = {
+    modeles: [{ f: 'c', l: pts }, { f: 'a', l: [] }],
+    chassis: [{ id: 'A', m: 0, pour: [], acc: [] }],
+    hauts: [{ id: 'N', m: 0, pour: [], acc: ['f_bumper.normal'] }, { id: 'AE', m: 0, pour: [], acc: [] }],
+    interieurs: [],
+    accessoires: [acc('f_bumper.aero', ['AE']), acc('f_bumper.normal', ['N']),
+      acc('f_intake_cab.aero', ['aero.marque.modele.f_bumper']),
+      acc('f_intake_cab.origine', ['normal.marque.modele.f_bumper'], { cle: '@@f_intake_cab_stock@@', force: ['f_intake_chs.origine'] }),
+      acc('f_intake_cab.exclusif', ['normal.marque.modele.f_bumper']),
+      acc('f_intake_chs.aero'), acc('f_intake_chs.origine')],
+    series: [{ nom: 's', chassis: 'A', haut: 'AE', interieur: null, acc: ['f_bumper.aero', 'f_intake_cab.aero', 'f_intake_chs.aero'], roues: [] }],
+  };
+  const ids = haut => [...ctx.eq(cat, { chassis: 'A', haut, acc: new Map() }).acc].map(a => a.id).sort();
+  assert.deepStrictEqual(ids('AE'), ['f_bumper.aero', 'f_intake_cab.aero', 'f_intake_chs.aero']);
+  // Cabine normale : la série aéro ne va pas ; pièce d'origine de la grille, qui impose sa grille de châssis
+  assert.deepStrictEqual(ids('N'), ['f_bumper.normal', 'f_intake_cab.origine', 'f_intake_chs.origine']);
+});
+
 test('GDeflate : flux à une tuile, bloc stocké réparti sur les voies ; en-tête refusé', () => {
   const { gdeflate } = require('./gdeflate.js');
   // Voie 0 : BFINAL 1, BTYPE 00, LEN 2 (16 bits), puis le premier octet ; voie 1 : le second octet (un octet par voie)

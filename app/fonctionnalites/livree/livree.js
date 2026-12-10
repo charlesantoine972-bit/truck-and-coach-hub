@@ -212,12 +212,16 @@ function livreeAccChanger(){
   livree.choix.acc.set(type, id);
   // La liste qui a le focus n'est pas reconstruite : seul le texte de l'emplacement change (lecteurs d'écran)
   const a = id && livTrouver(livree.catalogue.accessoires, id), o = livEl('livreeEmplacement').selectedOptions[0];
-  if (o) o.textContent = o.textContent.replace(/ : .*$/, ` : ${a ? a.nom : 'Aucun'}`);
+  // Ce qui est réellement posé (le jeu peut imposer une autre pièce, ex. la grille du châssis assortie à celle de la cabine)
+  const pose = livreeEquipement(livree.catalogue, livree.choix).acc.find(x => x.type === type) || null;
+  const reel = pose ? pose.nom : 'Aucun', impose = (pose && pose.id) !== id;
+  if (o) o.textContent = o.textContent.replace(/ : .*$/, ` : ${reel}`);
   // Un accessoire peut porter les points d'autres emplacements (barre de toit et gyrophare) : si la liste des emplacements
   // change, elle est reconstruite
   const avant = [...livEl('livreeEmplacement').options].map(x => x.value).join('|');
   if ([...livreeAccessoiresPour(livree.catalogue, livree.choix).keys()].join('|') !== avant) livreeAccAfficher();
-  livreeEtat(`${livreeEmplacement(type)} : ${a ? a.nom : 'Aucun'}.`);
+  livreeEtat(`${livreeEmplacement(type)} : ${reel}.` + (impose ? ` (${a ? a.nom : 'Aucun'} ne va pas avec les autres pièces : ${reel} est posé à la place.)` : ''));
+  if (impose) livEl('livreeAccessoire').value = pose ? pose.id : '';
   livreeListeTemplates();
   livreeVoir();
 }

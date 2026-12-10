@@ -89,6 +89,29 @@ function livreeEquipement(cat, choix){
     poses = suivant;
     if (fini) break;
   }
+  // Dépendances entre accessoires, comme le jeu : un accessoire dont aucun accessoire requis n'est monté est remplacé par une pièce
+  // d'usine compatible du même emplacement (la « Pièce d'origine » d'abord), sinon retiré ; un accessoire monté impose ses pièces
+  // liées (overrides du jeu : la grille d'origine de la cabine impose celle du châssis) et pose ses pièces par défaut là où
+  // l'emplacement est vide ; répété tant que ça change
+  const rang = b => (/_stock@@$/.test(b.cle || '') ? 0 : /stock/.test(b.id) ? 1 : 2);
+  for (let tour = 0; tour < 8; tour++) {
+    const montes = new Set([...poses.values()].map(a => a.id)), avant = [...poses].map(([t, a]) => t + a.id).join();
+    for (const [type, a] of [...poses]) {
+      if (livreeDependOk(cat, a, montes)) continue;
+      const autres = cat.accessoires.filter(b => b.type === type && b !== a && b.usine !== false && convient(b) && livreeDependOk(cat, b, montes));
+      autres.sort((x, y) => rang(x) - rang(y));
+      if (autres[0]) poses.set(type, autres[0]); else poses.delete(type);
+    }
+    for (const a of [...poses.values()]) {
+      // (seulement des pièces qui vont avec la cabine, le châssis et ce qui est monté ; jamais sur un « Aucun » du joueur)
+      for (const id of a.force || []) { const f = livTrouver(cat.accessoires, id); if (f && convient(f) && livreeDependOk(cat, f, montes)) poses.set(f.type, f); }
+      for (const id of a.defauts || []) {
+        const f = livTrouver(cat.accessoires, id);
+        if (f && !poses.has(f.type) && !(choix.acc && choix.acc.get(f.type) === null) && convient(f) && livreeDependOk(cat, f, montes)) poses.set(f.type, f);
+      }
+    }
+    if ([...poses].map(([t, a]) => t + a.id).join() === avant) break;
+  }
   const acc = [...poses.values()].filter(a => livreePoints(cat, chassis, haut, interieur, ...[...poses.values()].filter(b => b !== a)).a(a.type));
   return { interieur, acc, roues: s.roues };
 }
@@ -100,6 +123,14 @@ function livreeCorrespond(nom, type){
 }
 /* Noms des points d'attache des pièces données (châssis, cabine ou caisse, intérieur, accessoires posés) ; `a(type)` dit
    si l'un d'eux convient à un emplacement */
+/* Accessoires dont un accessoire dépend : son suitable_for nomme d'autres accessoires (« stock_aero.volvo.fh_2024.f_bumper »,
+   soit l'accessoire « f_bumper.stock_aero ») ; il n'est posé que si l'un d'eux est monté (ex. prise d'air aéro seulement avec le
+   pare-chocs aéro, badge aéro seulement avec la prise d'air aéro) */
+function livreeDependances(cat, a){
+  if (!cat.typesAcc) cat.typesAcc = new Set(cat.accessoires.map(x => x.type));
+  return a.pour.map(u => u.split('.')).filter(s => s.length > 1 && cat.typesAcc.has(s[s.length - 1])).map(s => `${s[s.length - 1]}.${s[0]}`);
+}
+const livreeDependOk = (cat, a, montes) => { const d = livreeDependances(cat, a); return !d.length || d.some(x => montes.has(x)); };
 function livreePoints(cat, ...pieces){
   const noms = new Set();
   for (const p of pieces) if (p && p.m >= 0 && cat.modeles[p.m]) cat.modeles[p.m].l.forEach(l => noms.add(l[0]));
@@ -109,12 +140,13 @@ function livreePoints(cat, ...pieces){
    sur la cabine, le châssis ou l'intérieur (sinon ils ne seraient pas montrés). Map emplacement → [accessoires], triée. */
 function livreeAccessoiresPour(cat, choix){
   const ch = livTrouver(cat.chassis, choix.chassis), h = livTrouver(cat.hauts, choix.haut), eq = livreeEquipement(cat, { ...choix, acc: new Map() });
-  const points = livreePoints(cat, ch, h, eq.interieur, ...livreeEquipement(cat, choix).acc);
+  const posesActuels = livreeEquipement(cat, choix).acc, montes = new Set(posesActuels.map(a => a.id));
+  const points = livreePoints(cat, ch, h, eq.interieur, ...posesActuels);
   const unites = new Set([...cat.chassis, ...cat.hauts].map(x => x.id));
   const r = new Map();
   for (const a of cat.accessoires) {
-    // sans rien de visible (points d'attache seuls) : pas proposé
-    if (!cat.modeles[a.m] || !cat.modeles[a.m].f) continue;
+    // sans rien de visible (points d'attache seuls), ou prévu pour un autre accessoire qui n'est pas monté : pas proposé
+    if (!cat.modeles[a.m] || !cat.modeles[a.m].f || !livreeDependOk(cat, a, montes)) continue;
     if (!points.a(a.type) || (a.pour.some(u => unites.has(u)) && !a.pour.includes(choix.chassis) && !a.pour.includes(choix.haut))) continue;
     if (!r.has(a.type)) r.set(a.type, []);
     r.get(a.type).push(a);

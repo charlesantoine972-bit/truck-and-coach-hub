@@ -174,7 +174,8 @@ function livreeCreerVue(canvas){
         gl.uniform1i(U.decoupe, !!(f & LIV3D_DECOUPE));
         if (tb) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tb); gl.activeTexture(gl.TEXTURE0); }
         const rgb = f >>> 8, propre = rgb ? [(rgb >>> 16) / 255, ((rgb >>> 8) & 255) / 255, (rgb & 255) / 255, 1] : null;
-        gl.uniform4fv(U.couleur, f & LIV3D_VERRE ? [...verre, 0.55] : peint ? [0.8, 0.81, 0.83, 1] : tb ? [...v.teinte, 1] : propre || [...piece, 1]);
+        // Verre : teinte sombre et peu couvrante (à 0,55 le pare-brise paraissait embué, remarque de Charles du 10 décembre)
+        gl.uniform4fv(U.couleur, f & LIV3D_VERRE ? [...verre, 0.3] : peint ? [0.8, 0.81, 0.83, 1] : tb ? [...v.teinte, 1] : propre || [...piece, 1]);
         gl.bindVertexArray(v.vao);
         gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_SHORT, 0);
       }

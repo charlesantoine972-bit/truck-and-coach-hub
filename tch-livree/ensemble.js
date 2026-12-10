@@ -157,7 +157,11 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
       const court = `${type}.${b.nom.split('.')[0]}`;
       if (!accessoires.has(court)) {
         const m = modele(modeleDe(b), texte(b.champs.variant));
-        accessoires.set(court, m < 0 ? null : { id: court, type, nom: tr(b.champs.name || court), m, pour: liste(b.champs.suitable_for), template: templates.get(court) || null });
+        // usine : pièce d'origine du constructeur (part_type « factory »), pour remplacer une pièce de série qui ne va pas
+        // cle : nom non traduit (« @@f_intake_cab_stock@@ » = pièce d'origine) ; force / defauts (champs overrides / defaults du
+        // jeu) : accessoires que celui-ci impose ou pose par défaut (ex. la grille d'origine de la cabine impose celle du châssis)
+        accessoires.set(court, m < 0 ? null : { id: court, type, nom: tr(b.champs.name || court), m, pour: liste(b.champs.suitable_for), template: templates.get(court) || null,
+          usine: texte(b.champs.part_type) === 'factory', cle: texte(b.champs.name), _force: liste(b.champs.overrides), _defauts: liste(b.champs.defaults) });
       }
       return accessoires.get(court) ? court : null;
     };
@@ -176,6 +180,12 @@ function creerCatalogue(jeu, modeles, enregistrer3d) {
       }
     }
     const unique = l => [...new Set(l.filter(Boolean))];
+    // Liens entre accessoires, une fois tous connus (un lien peut viser un accessoire lu plus loin)
+    for (const a of [...accessoires.values()]) {
+      if (!a) continue;
+      a.force = unique(a._force.map(accessoire)); a.defauts = unique(a._defauts.map(accessoire));
+      delete a._force; delete a._defauts;
+    }
     const roue = r => {
       const t = r.p.match(/(?:^|\/)([a-z])_(tire|disc|hub|nuts|rim|cover|wheel)\/[^/]+$/), m = t ? modele(modeleDe(fiche(r.p))) : -1;
       return m < 0 ? null : { essieu: t[1], sorte: t[2], offset: r.offset, m };
