@@ -304,7 +304,9 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
     const sources = [gr, ...parSorte.filter(([s]) => s !== sorte).flatMap(([, g]) => [...g.values()])];
     let ls = [];
     for (const s of sources) {
-      ls = modeles.locateurs(s.modele, s.variante).filter(l => l.nom === a.type);
+      // nom exact d'abord, noms déclinés (« r_grill_a », « doorsteps ») seulement à défaut ; même règle que config3d.js
+      const l = modeles.locateurs(s.modele, s.variante), exacts = l.filter(x => x.nom === a.type);
+      ls = exacts.length ? exacts : l.filter(x => x.nom.startsWith(a.type) && /^(_[a-z]{1,2}|_?\d+|s)$/.test(x.nom.slice(a.type.length)));
       if (ls.length) break;
     }
     const peints = modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT);

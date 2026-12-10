@@ -35,7 +35,7 @@ const LIV3D_EMPLACEMENTS = { badge: 'Badge de puissance', f_badge: 'Badge avant'
   set_lglass: 'Objet de pare-brise (gauche)', set_glass: 'Objet de pare-brise', set_dashbrd: 'Objet du tableau de bord', intlight_bck: 'Éclairage intérieur arrière',
   l_pillow: 'Coussin', mir_guard: 'Protège-rétroviseurs', s_guard: 'Protection latérale', s_panel: 'Panneau latéral', s_strip: 'Bande latérale',
   toyac: 'Désodorisant', toybed: 'Objet sur la couchette', toybig: 'Grande peluche', toyseat: 'Objet sur le siège', toystand: 'Objet sur le tableau de bord',
-  toyhang_1: 'Objet suspendu', windowtrim: 'Garniture de vitre', r_grill_a: 'Grille de toit', cam_cabin_a: 'Caméra', p_decal: 'Autocollant', mirror_bar: 'Barre de rétroviseur' };
+  toyhang_1: 'Objet suspendu', windowtrim: 'Garniture de vitre', r_grill: 'Barre de toit', r_grill_a: 'Barre de toit', c_grill: 'Grille centrale', toydash: 'Objet du tableau de bord', toytable: 'Objet sur la tablette', cam_cabin_a: 'Caméra', p_decal: 'Autocollant', mirror_bar: 'Barre de rétroviseur' };
 const livreeEmplacement = (type) => LIV3D_EMPLACEMENTS[type] || type.replace(/_/g, ' ');
 /* Cabines (ou caisses) qui vont sur un châssis : celles prévues pour lui ; sans restriction dans le jeu, celles que les
    concessionnaires montent sur ce châssis (ex. car de 13,7 m sur son châssis 6x2*4), ou toutes si aucun ne les monte */
@@ -72,33 +72,50 @@ function livreeEquipement(cat, choix){
   const interieur = livTrouver(cat.interieurs, (s.haut === choix.haut && s.interieur) || (haut && haut.interieur) || s.interieur);
   // Choix du joueur, emplacement par emplacement : ignoré (mais gardé) s'il ne va plus avec la cabine ou le châssis,
   // ou si cet emplacement n'a plus de point d'attache (il ne serait pas montré et ne pourrait plus être retiré)
-  const points = livreePoints(cat, chassis, haut, interieur);
-  for (const [type, id] of choix.acc || []) {
-    if (!points.has(type)) continue;
-    if (id === null) { parType.delete(type); continue; }
-    const a = livTrouver(cat.accessoires, id);
-    if (a && convient(a)) parType.set(type, a);
+  // (les accessoires posés comptent : un gyrophare s'accroche à une barre de toit)
+  // Les points dépendent des accessoires posés (retirer la barre de toit retire le point du gyrophare) : calcul répété
+  // jusqu'à ce qu'il ne change plus ; à la fin, un accessoire sans point n'est pas gardé (il ne serait ni montré ni retirable)
+  const serie = new Map(parType);
+  let poses = new Map(serie);
+  for (let tour = 0; tour < 4; tour++) {
+    const points = livreePoints(cat, chassis, haut, interieur, ...poses.values()), suivant = new Map(serie);
+    for (const [type, id] of choix.acc || []) {
+      if (!points.a(type)) continue;
+      if (id === null) { suivant.delete(type); continue; }
+      const a = livTrouver(cat.accessoires, id);
+      if (a && convient(a)) suivant.set(type, a);
+    }
+    const fini = suivant.size === poses.size && [...suivant].every(([t, a]) => poses.get(t) === a);
+    poses = suivant;
+    if (fini) break;
   }
-  return { interieur, acc: [...parType.values()], roues: s.roues };
+  const acc = [...poses.values()].filter(a => livreePoints(cat, chassis, haut, interieur, ...[...poses.values()].filter(b => b !== a)).a(a.type));
+  return { interieur, acc, roues: s.roues };
 }
 
-/* Noms des points d'attache du châssis, de la cabine (ou caisse) et de l'intérieur */
+/* Un point d'attache porte le nom de l'emplacement, parfois décliné : « r_grill_a », « r_grill_sh » (Scania, toit haut), « doorsteps », « toyhang_1 », « toyseat1 »
+   (mais « f_light_chs » n'est pas un « f_light ») */
+function livreeCorrespond(nom, type){
+  return nom === type || (nom.startsWith(type) && /^(_[a-z]{1,2}|_?\d+|s)$/.test(nom.slice(type.length)));
+}
+/* Noms des points d'attache des pièces données (châssis, cabine ou caisse, intérieur, accessoires posés) ; `a(type)` dit
+   si l'un d'eux convient à un emplacement */
 function livreePoints(cat, ...pieces){
-  const points = new Set();
-  for (const p of pieces) if (p && p.m >= 0 && cat.modeles[p.m]) cat.modeles[p.m].l.forEach(l => points.add(l[0]));
-  return points;
+  const noms = new Set();
+  for (const p of pieces) if (p && p.m >= 0 && cat.modeles[p.m]) cat.modeles[p.m].l.forEach(l => noms.add(l[0]));
+  return { a: type => [...noms].some(n => livreeCorrespond(n, type)) };
 }
 /* Accessoires proposés, par emplacement : compatibles avec la cabine et le châssis, et avec un point d'attache de ce nom
    sur la cabine, le châssis ou l'intérieur (sinon ils ne seraient pas montrés). Map emplacement → [accessoires], triée. */
 function livreeAccessoiresPour(cat, choix){
   const ch = livTrouver(cat.chassis, choix.chassis), h = livTrouver(cat.hauts, choix.haut), eq = livreeEquipement(cat, { ...choix, acc: new Map() });
-  const points = livreePoints(cat, ch, h, eq.interieur);
+  const points = livreePoints(cat, ch, h, eq.interieur, ...livreeEquipement(cat, choix).acc);
   const unites = new Set([...cat.chassis, ...cat.hauts].map(x => x.id));
   const r = new Map();
   for (const a of cat.accessoires) {
     // sans rien de visible (points d'attache seuls) : pas proposé
     if (!cat.modeles[a.m] || !cat.modeles[a.m].f) continue;
-    if (!points.has(a.type) || (a.pour.some(u => unites.has(u)) && !a.pour.includes(choix.chassis) && !a.pour.includes(choix.haut))) continue;
+    if (!points.a(a.type) || (a.pour.some(u => unites.has(u)) && !a.pour.includes(choix.chassis) && !a.pour.includes(choix.haut))) continue;
     if (!r.has(a.type)) r.set(a.type, []);
     r.get(a.type).push(a);
   }
@@ -164,10 +181,25 @@ async function livreeAssembler(cat, choix, charger, porteur){
   // Accessoires : sur le point d'attache de leur type (cabine, châssis, intérieur) ; le modèle est fait pour le premier
   // point, retourné sur un point du côté opposé ; sans point d'attache, pas montré
   const sources = [[haut, T.haut], [chassis, T.chassis], [T.interieur && eq.interieur, T.interieur]].filter(([p]) => p);
-  for (const a of eq.acc) {
-    let ls = [];
-    for (const [p, t] of sources) { ls = locs(p.m).filter(l => l.nom === a.type).map(l => liv3dComposer(t, l)); if (ls.length) break; }
-    for (const l of ls) await ajouter(a.m, l, porte('acc', a.id) || partages.has(a.id), l.pos[0] * ls[0].pos[0] < 0, !porte('acc', a.id));
+  // Un accessoire peut s'accrocher à un autre déjà posé (gyrophare sur barre de toit, logo sur barre de prise d'air) :
+  // on pose ce qui a un point, puis on recommence avec les points des accessoires posés, tant que ça avance
+  let reste = [...eq.acc];
+  for (let tour = 0; reste.length && tour < 4; tour++) {
+    const suivants = [];
+    for (const a of reste) {
+      let ls = [];
+      // Le nom exact d'abord ; les noms déclinés seulement à défaut (sinon un gyrophare irait aussi sur « beacon_a »)
+      for (const [p, t] of sources) {
+        const l = locs(p.m), exacts = l.filter(x => x.nom === a.type);
+        ls = (exacts.length ? exacts : l.filter(x => livreeCorrespond(x.nom, a.type))).map(x => liv3dComposer(t, x));
+        if (ls.length) break;
+      }
+      if (!ls.length) { suivants.push(a); continue; }
+      for (const l of ls) await ajouter(a.m, l, porte('acc', a.id) || partages.has(a.id), l.pos[0] * ls[0].pos[0] < 0, !porte('acc', a.id));
+      sources.push([a, ls[0]]);
+    }
+    if (suivants.length === reste.length) break;
+    reste = suivants;
   }
   // Roues : sur chaque point « wheel_<essieu>_<n> » du châssis, pneu, jante, moyeu et écrous de ce type d'essieu dont le
   // décalage est le plus grand sans dépasser n ; la face extérieure des modèles de roue regarde vers -x

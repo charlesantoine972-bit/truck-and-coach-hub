@@ -201,6 +201,10 @@ function livreeAccChanger(){
   // La liste qui a le focus n'est pas reconstruite : seul le texte de l'emplacement change (lecteurs d'écran)
   const a = id && livTrouver(livree.catalogue.accessoires, id), o = livEl('livreeEmplacement').selectedOptions[0];
   if (o) o.textContent = o.textContent.replace(/ : .*$/, ` : ${a ? a.nom : 'Aucun'}`);
+  // Un accessoire peut porter les points d'autres emplacements (barre de toit et gyrophare) : si la liste des emplacements
+  // change, elle est reconstruite
+  const avant = [...livEl('livreeEmplacement').options].map(x => x.value).join('|');
+  if ([...livreeAccessoiresPour(livree.catalogue, livree.choix).keys()].join('|') !== avant) livreeAccAfficher();
   livreeEtat(`${livreeEmplacement(type)} : ${a ? a.nom : 'Aucun'}.`);
   livreeListeTemplates();
   livreeVoir();

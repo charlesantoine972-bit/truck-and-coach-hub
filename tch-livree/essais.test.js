@@ -121,8 +121,10 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
   const app = path.join(__dirname, '..', 'app', 'fonctionnalites', 'livree');
   const ctx = { Math, Float32Array, Uint16Array, Uint8Array, DataView, TextDecoder, JSON, Set, Map, Array, String, Error };
   vm.runInNewContext(['vue3d.js', 'config3d.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n')
-    + '\nthis.api = { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour };', ctx);
-  const { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour } = ctx.api;
+    + '\nthis.api = { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour, livreeCorrespond };', ctx);
+  const { livreeHautsPour, livreeConfigDepart, livreeEquipement, livreeAssembler, livreeAccessoiresPour, livreeCorrespond } = ctx.api;
+  // Points d'attache au nom décliné (r_grill_a, r_grill_sh, doorsteps, toyseat1), mais pas un autre emplacement (f_light_chs)
+  assert.deepStrictEqual([['r_grill_a', 'r_grill'], ['r_grill_sh', 'r_grill'], ['doorsteps', 'doorstep'], ['toyseat1', 'toyseat'], ['f_light_chs', 'f_light'], ['mirror_bar', 'mirror']].map(([n, t]) => livreeCorrespond(n, t)), [true, true, true, true, false, false]);
   const cat = {
     sorteHaut: 'cabin',
     modeles: [{ f: 'c.tch3d', l: [['wheel_f_0', -1, 0.5, 0, 1, 0, 0, 0], ['wheel_f_1', 1, 0.5, 0, 1, 0, 0, 0], ['sideskirt', 0, 0.5, 0, 1, 0, 0, 0]] },
@@ -143,6 +145,13 @@ test('vue 3D de l\'appli : cabines selon le châssis, véhicule assemblé (livr�
   assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sideskirt', 'sideskirt.chrome']]) }).acc].map(a => a.id), ['sideskirt.peint']);
   // Choix sur un emplacement sans point d'attache (pas de « sunshld » ici) : ignoré
   assert.deepStrictEqual([...livreeEquipement(cat, { ...d, acc: new Map([['sunshld', 'sunshld.toit']]) }).acc].map(a => a.id), ['sideskirt.peint']);
+  // Accessoire sur accessoire : le gyrophare a son point sur la barre de toit ; retirer la barre le retire aussi
+  const cat2 = { ...cat, modeles: [...cat.modeles, { f: 'b.tch3d', l: [['beacon', 0, 1, 0, 1, 0, 0, 0]] }],
+    accessoires: [...cat.accessoires, { id: 'r_grill.barre', type: 'r_grill', nom: 'Barre', m: 4, pour: [] }, { id: 'beacon.g', type: 'beacon', nom: 'Gyro', m: 3, pour: [] }] };
+  cat2.modeles[0] = { ...cat.modeles[0], l: [...cat.modeles[0].l, ['r_grill_a', 0, 2, 0, 1, 0, 0, 0]] };
+  const avec = new Map([['r_grill', 'r_grill.barre'], ['beacon', 'beacon.g']]);
+  assert.deepStrictEqual([...livreeEquipement(cat2, { ...d, acc: avec }).acc].map(a => a.id).sort(), ['beacon.g', 'r_grill.barre', 'sideskirt.peint']);
+  assert.deepStrictEqual([...livreeEquipement(cat2, { ...d, acc: new Map([...avec, ['r_grill', null]]) }).acc].map(a => a.id), ['sideskirt.peint']);
   assert.deepStrictEqual([...livreeAccessoiresPour(cat, d).entries()].map(([t, l]) => [t, [...l].map(a => a.id)]), [['sideskirt', ['sideskirt.peint']]]);
   const groupe = () => ({ drapeaux: 1, pos: Float32Array.from([0.2, 0, 0, 0.3, 0, 0, 0.2, 1, 0]), nor: new Float32Array(9), uv: new Float32Array(6), idx: Uint16Array.from([0, 1, 2]) });
   const v = await livreeAssembler(cat, d, async () => ({ groupes: [groupe()] }), { sorte: 'haut', id: 'H1' });
