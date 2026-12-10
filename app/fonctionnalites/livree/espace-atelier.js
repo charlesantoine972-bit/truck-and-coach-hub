@@ -221,7 +221,7 @@ function atelierBrancherMenu(bouton, menu, items, voisins){
     }
   });
 }
-document.addEventListener('pointerdown', e => { if (atelierMenuOuvert && !atelierMenuOuvert.menu.contains(e.target) && !atelierMenuOuvert.bouton.contains(e.target)) atelierFermerMenu(false); });
+document.addEventListener('pointerdown', e => { if (atelierMenuOuvert && !atelierMenuOuvert.menu.contains(e.target) && !atelierMenuOuvert.bouton.contains(e.target) && !(atelierMenuOuvert.menu.id === 'atelierEspacesMenu' && e.target.closest('.at-espace'))) atelierFermerMenu(false); });   // l'autre moitié du bouton scindé referme la liste des espaces (son clic)
 
 /* ---------- Changer d'espace (bouton scindé : les deux parties ouvrent la liste des espaces ; Alt + ← = retour) ---------- */
 const atelierPrecedentSur = () => (typeof atelierPrecedent !== 'undefined' && atelierPrecedent && atelierPrecedent !== 'livree') ? atelierPrecedent : 'hub';

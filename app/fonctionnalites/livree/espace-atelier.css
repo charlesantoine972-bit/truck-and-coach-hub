@@ -42,7 +42,7 @@ main > section#v-livree{max-width:none;margin:0}
 .at-retour,.at-espaces{display:flex;align-items:center;gap:6px;border:0;background:var(--panel);color:var(--text);font-size:var(--fs-second);font-weight:var(--fw-demi);cursor:pointer}
 .at-retour{padding:0 10px;border-radius:var(--radius-md) 0 0 var(--radius-md)}
 .at-espaces{width:28px;justify-content:center;border-left:var(--border) solid var(--line-fort);border-radius:0 var(--radius-md) var(--radius-md) 0}
-.at-retour:hover,.at-espaces:hover,.at-espaces[aria-expanded="true"]{background:var(--hover)}
+.at-retour:hover,.at-espaces:hover,.at-retour[aria-expanded="true"],.at-espaces[aria-expanded="true"]{background:var(--hover)}
 .at-menus{display:flex;align-items:center;gap:2px}
 .at-menus > div{position:relative}
 .at-menus > div > button{height:28px;padding:0 9px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
