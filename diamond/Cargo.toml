@@ -22,6 +22,7 @@ members = [
   "fonctionnalites/parametres-locaux",
   "fonctionnalites/livree",
   "fonctionnalites/atelier-dessin",
+  "fonctionnalites/catalogue",
 ]
 
 [workspace.package]
