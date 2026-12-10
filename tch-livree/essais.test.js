@@ -75,6 +75,23 @@ test('pmg : parties, pièces et UV du jeu demandé', () => {
   assert.deepStrictEqual(trianglesUv(g, g.pieces[0], 5), []);
 });
 
+test('pmg : points d\'attache lus ; accessoire posé, tourné et retourné', () => {
+  const { poser } = require('./modele.js');
+  const base = fauxPmg(), b = Buffer.concat([base, Buffer.alloc(44)]), o = base.length;
+  b.writeInt32LE(1, 20); b.writeInt32LE(o, 80);
+  b.writeBigUInt64LE(enJeton('s_mirror'), o);
+  [1, 2, 3].forEach((x, k) => b.writeFloatLE(x, o + 8 + 4 * k));
+  [0, 0, 1, 0].forEach((x, k) => b.writeFloatLE(x, o + 24 + 4 * k)); // demi-tour autour de y (w, x, y, z)
+  const [l] = lirePmg(b).locateurs;
+  assert.deepStrictEqual([l.nom, l.pos, l.q], ['s_mirror', [1, 2, 3], [0, 0, 1, 0]]);
+  const m = { pos: Float32Array.from([0.5, 0, 0.25]), nor: Float32Array.from([1, 0, 0]), uv: new Float32Array(2), idx: new Uint16Array(0) };
+  const arrondi = a => [...a].map(x => Math.round(x * 1000) / 1000 + 0);
+  assert.deepStrictEqual(arrondi(poser(m, l).pos), [0.5, 2, 2.75]);
+  assert.deepStrictEqual(arrondi(poser(m, l).nor), [-1, 0, 0]);
+  assert.deepStrictEqual(arrondi(poser(m, l, true).pos), [1.5, 2, 2.75]);
+  assert.deepStrictEqual(arrondi(m.pos), [0.5, 0, 0.25]); // le maillage d'origine (en cache) n'est pas modifié
+});
+
 test('pmg : autre version refusée', () => {
   const b = fauxPmg(); b[0] = 0x13;
   assert.throws(() => lirePmg(b), /0x13/);

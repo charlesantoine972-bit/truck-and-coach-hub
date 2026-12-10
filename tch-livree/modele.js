@@ -60,7 +60,33 @@ function lirePmg(b) {
     pieces.push({ index: i(o), sommets: i(o + 4), masque: b.readUInt32LE(o + 8), nbUv: i(o + 12), materiau: i(o + 16), pas: i(o + 60),
       position: i(o + 64), normale: i(o + 68), uv: i(o + 72), triangles: i(o + 96) });
   }
-  return { b, parties, pieces };
+  // Points d'attache (locators) : nom, position, échelle, rotation (quaternion w, x, y, z) ; c'est là que le jeu pose les accessoires.
+  const nLoc = i(20), oLoc = i(80), locateurs = [];
+  if (nLoc > 0 && nLoc <= 4096 && oLoc >= 0 && oLoc + 44 * nLoc <= b.length) {
+    for (let k = 0; k < nLoc; k++) {
+      const o = oLoc + 44 * k, f = n => b.readFloatLE(o + n);
+      const l = { nom: jeton(b, o), pos: [f(8), f(12), f(16)], q: [f(24), f(28), f(32), f(36)] };
+      if ([...l.pos, ...l.q].every(Number.isFinite)) locateurs.push(l);
+    }
+  }
+  return { b, parties, pieces, locateurs };
+}
+
+/** Maillage (voir `maillage`) posé sur un point d'attache : rotation, puis déplacement ; `miroir` retourne l'axe x
+ *  avant (accessoire de gauche posé avec le modèle de droite, ex. rétroviseurs). Renvoie un nouveau maillage. */
+function poser(m, l, miroir = false) {
+  const [w, x, y, z] = l.q, n = Math.hypot(w, x, y, z) || 1, [qw, qx, qy, qz] = [w / n, x / n, y / n, z / n];
+  const tourner = (a, b, c) => {
+    // v + 2w (q × v) + 2 q × (q × v)
+    const tx = 2 * (qy * c - qz * b), ty = 2 * (qz * a - qx * c), tz = 2 * (qx * b - qy * a);
+    return [a + qw * tx + (qy * tz - qz * ty), b + qw * ty + (qz * tx - qx * tz), c + qw * tz + (qx * ty - qy * tx)];
+  };
+  const pos = new Float32Array(m.pos.length), nor = new Float32Array(m.nor.length), s = miroir ? -1 : 1;
+  for (let j = 0; j < m.pos.length; j += 3) {
+    const p = tourner(s * m.pos[j], m.pos[j + 1], m.pos[j + 2]), q = tourner(s * m.nor[j], m.nor[j + 1], m.nor[j + 2]);
+    for (let c = 0; c < 3; c++) { pos[j + c] = p[c] + l.pos[c]; nor[j + c] = q[c]; }
+  }
+  return { ...m, pos, nor };
 }
 
 /** Triangles UV (jeu `jeu`) d'une pièce : [[u,v],[u,v],[u,v]][]. */
@@ -109,4 +135,4 @@ function maillage(g, piece, jeu) {
   return { pos, nor, uv: tex, idx: Uint16Array.from(idx) };
 }
 
-module.exports = { jeton, lirePmd, lirePmg, trianglesUv, maillage };
+module.exports = { jeton, lirePmd, lirePmg, trianglesUv, maillage, poser };

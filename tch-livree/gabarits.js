@@ -23,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const { openArchive } = require('../tch-map/lecteur/archive.js');
-const { lirePmd, lirePmg, trianglesUv, maillage } = require('./modele.js');
+const { lirePmd, lirePmg, trianglesUv, maillage, poser } = require('./modele.js');
 const { lireSii } = require('./sii.js');
 const { png } = require('./png.js');
 const { toile, remplir, tracer } = require('./dessin.js');
@@ -109,10 +109,12 @@ function creerLecteurModeles(jeu, avec3d = false) {
     const cle = `${pmd}|${texte(variante)}`;
     if (modeles.has(cle)) return modeles.get(cle);
     const tris = [], groupes = [];
+    let locateurs = [];
     try {
       const bd = jeu.lire(pmd), bg = jeu.lire(pmd.replace(/\.pmd$/, '.pmg'));
       if (bd && bg) {
         const d = lirePmd(bd, path.posix.dirname(pmd)), g = lirePmg(bg);
+        locateurs = g.locateurs;
         // Une pièce compte si elle est peinte dans au moins une finition (look) : le look porté
         // dépend du camion choisi par le joueur (ex. déflecteurs d'angle peints seulement en finition « gt »).
         const v = d.variantes.find(x => x.nom === texte(variante)) || d.variantes[0];
@@ -134,12 +136,13 @@ function creerLecteurModeles(jeu, avec3d = false) {
         });
       }
     } catch (e) { console.warn(`  modèle illisible ${pmd} : ${e.message}`); }
-    const r = { tris, groupes };
+    const r = { tris, groupes, locateurs };
     modeles.set(cle, r);
     return r;
   };
   const modelesUv = (pmd, variante) => lire(pmd, variante).tris;
   modelesUv.groupes = (pmd, variante) => lire(pmd, variante).groupes;
+  modelesUv.locateurs = (pmd, variante) => lire(pmd, variante).locateurs;
   return modelesUv;
 }
 
@@ -202,7 +205,8 @@ function groupesDe(jeu, tr, base, sorte) {
     if (!/\.pmd$/.test(modele)) continue;
     const variante = texte(b.champs.variant);
     const cle = `${modele}|${variante}`;
-    if (!groupes.has(cle)) groupes.set(cle, { modele, variante, nom: tr(b.champs.name || b.nom), fiches: new Set() });
+    // fenetres : vitres des portes, dans un modèle à part (animé quand on les ouvre), dans le repère de la cabine
+    if (!groupes.has(cle)) groupes.set(cle, { modele, variante, nom: tr(b.champs.name || b.nom), fiches: new Set(), fenetres: texte(b.champs.windows_model) });
     groupes.get(cle).fiches.add(b.nom);
   }
   return groupes;
@@ -265,6 +269,18 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
     if (avec3d && f3d !== fichier && enregistrer3d(racine, f3d, groupes())) m.modele3d = relatif(f3d);
     signal(m);
   };
+  // En 3D, un accessoire partagé est posé sur les points d'attache qui portent le nom de son type (« s_mirror ») :
+  // ceux de la pièce d'abord, sinon ceux des pièces principales d'une autre sorte (châssis d'un camion, caisse d'une remorque),
+  // qui sont dans le même repère ; jamais ceux d'une autre cabine. Le modèle est fait pour le premier point ; sur un point
+  // du côté opposé (x de signe contraire), il est retourné. Sans point d'attache, l'accessoire n'est pas montré
+  // (plutôt que posé au mauvais endroit).
+  const poses = (a, gr, sorte) => {
+    const sources = [gr, ...parSorte.filter(([s]) => s !== sorte).flatMap(([, g]) => [...g.values()])];
+    let ls = [];
+    for (const s of sources) { ls = modeles.locateurs(s.modele, s.variante).filter(l => l.nom === a.type); if (ls.length) break; }
+    const peints = modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT);
+    return ls.flatMap(l => peints.map(x => ({ ...poser(x, l, l.pos[0] * ls[0].pos[0] < 0), drapeaux: x.drapeaux | ACCESSOIRE })));
+  };
   for (const [sorte, groupes] of parSorte) {
     const suffixe = `.${sorte}`;
     for (const gr of groupes.values()) {
@@ -282,9 +298,10 @@ function vehicule(jeu, tr, modeles, cat, id, racine, sortie, taille, nomsPris, s
       faits.add(fichier);
       const format = [...gr.fiches].map(x => formatPiece.get(x)).find(Boolean);
       enregistrer(racine, fichier, taille, [[partages, TRAIT_ACCESSOIRE], [tris, TRAIT]], format);
-      // En 3D : toute la pièce principale, et les seules parties peintes des accessoires partagés (à montrer sur demande).
+      // En 3D : toute la pièce principale, les vitres des portes, et les seules parties peintes des accessoires partagés (à montrer sur demande).
       ecrit('cabine', `${gr.nom} (${nomModele(gr.modele)}${variante})`, fichier, () => [...modeles.groupes(gr.modele, gr.variante),
-        ...accPartages.flatMap(a => modeles.groupes(a.modele, a.variante).filter(x => x.drapeaux & PEINT).map(x => ({ ...x, drapeaux: x.drapeaux | ACCESSOIRE })))]);
+        ...(/\.pmd$/.test(gr.fenetres) ? modeles.groupes(gr.fenetres, '').filter(x => x.drapeaux & VERRE) : []),
+        ...accPartages.flatMap(a => poses(a, gr, sorte))]);
       n++;
     }
   }
