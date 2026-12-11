@@ -101,7 +101,7 @@ function applyNavMini(mini, save){
   const sw = document.getElementById('navMiniSwitch'); if (sw) sw.checked = !!mini;
   // Menu réduit : le nom de chaque page s’affiche au survol
   document.querySelectorAll('.side .navbtn').forEach(b => {
-    const name = (b.querySelector('span') || b).textContent.trim();
+    const name = b.dataset.bulle || (b.querySelector('span') || b).textContent.trim();   // data-bulle : nom plus parlant en menu réduit (Entreprise et VTC)
     // Bulle maison (voir navBulle) plutôt que title : elle s'affiche aussi au clavier, reste visible au survol, Échap la ferme
     b.removeAttribute('title');
     if (mini) b.setAttribute('aria-label', name); else b.removeAttribute('aria-label');

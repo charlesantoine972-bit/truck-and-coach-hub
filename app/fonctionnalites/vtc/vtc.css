@@ -2,6 +2,7 @@
    Seulement des tokens (app/commun/tokens.css) ; l'accent orange reste réservé aux actions. */
 .vtc-pile{display:flex;flex-direction:column;gap:var(--gap-bloc);max-width:960px}
 .vtc-pile > .panel{display:flex;flex-direction:column;gap:var(--sp-12)}
+.vtc-pile > .panel[hidden]{display:none}   /* cadre de résultat du convoi caché avant la première vérification */
 .vtc-pile h2{margin:0}
 .vtc-pile p{margin:0;line-height:1.6}
 .vtc-actions{display:flex;flex-wrap:wrap;gap:var(--sp-8);align-items:center}
