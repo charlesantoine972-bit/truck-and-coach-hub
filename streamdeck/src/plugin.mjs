@@ -47,7 +47,12 @@ class CommandeDuJeu extends SingletonAction {
     await this.dessiner();
   }
 
-  onWillDisappear(ev) { this.reglages.delete(ev.action.id); this.dessins.delete(ev.action.id); }
+  onWillDisappear(ev) {
+    // Touche qui disparaît (page ou profil changé) pendant un maintien : on relâche dans le jeu.
+    aide.envoyer(this.c.id, false, secoursDe(ev.payload.settings));
+    this.reglages.delete(ev.action.id);
+    this.dessins.delete(ev.action.id);
+  }
 
   async onDidReceiveSettings(ev) {
     this.reglages.set(ev.action.id, ev.payload.settings || {});

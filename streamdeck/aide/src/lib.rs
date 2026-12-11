@@ -151,10 +151,14 @@ enum Tache { Bref(Touche), Bas(Touche), Haut(Touche), #[cfg(test)] Signal(std::s
 fn file(s: Arc<dyn Systeme>) -> (std::sync::mpsc::Sender<Tache>, std::thread::JoinHandle<()>) {
     let (tx, rx) = std::sync::mpsc::channel::<Tache>();
     let fil = std::thread::spawn(move || {
+        // Le jeu est revérifié juste avant chaque appui : une file en retard (appuis rapides puis Alt+Tab)
+        // n'envoie jamais de touche à une autre fenêtre. Les relâchements partent toujours (sans effet s'il n'y
+        // a pas eu d'appui), pour ne jamais laisser une touche enfoncée.
+        let devant = |s: &dyn Systeme| matches!(s.devant(), Devant::Jeu(_));
         for t in rx {
             match t {
-                Tache::Bref(k) => { enfoncer(&*s, &k); std::thread::sleep(APPUI); relacher(&*s, &k); }
-                Tache::Bas(k) => { enfoncer(&*s, &k); }
+                Tache::Bref(k) => if devant(&*s) { enfoncer(&*s, &k); std::thread::sleep(APPUI); relacher(&*s, &k); },
+                Tache::Bas(k) => if devant(&*s) { enfoncer(&*s, &k); },
                 Tache::Haut(k) => relacher(&*s, &k),
                 #[cfg(test)]
                 Tache::Signal(f) => { let _ = f.send(()); }

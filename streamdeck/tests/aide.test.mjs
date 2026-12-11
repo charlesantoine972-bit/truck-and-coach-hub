@@ -12,7 +12,7 @@ function faux(repondre) {
   const lancer = () => {
     const p = new EventEmitter();
     p.stdin = new PassThrough(); p.stdout = new PassThrough();
-    p.kill = () => p.emit('exit');
+    setImmediate(() => p.emit('spawn'));
     p.stdin.setEncoding('utf8');
     p.stdin.on('data', (t) => { for (const l of t.split('\n').filter(Boolean)) { const r = repondre(JSON.parse(l)); if (r) p.stdout.write(JSON.stringify(r) + '\n'); } });
     lances.push(p);
@@ -42,6 +42,32 @@ test('appui transmis avec la touche de secours ; relance après un arrêt', asyn
 });
 
 const exe = `${DOSSIER}/bin/tch-touches.exe`;
+test('programme introuvable : jamais « prêt », relancé plus tard', async () => {
+  let essais = 0;
+  const lancer = () => { essais++; const p = new EventEmitter(); p.stdin = new PassThrough(); p.stdout = new PassThrough(); setImmediate(() => p.emit('error', new Error('ENOENT'))); return p; };
+  const a = new Aide({ chemin: 'absent.exe', lancer, relance: 10, periode: 1000 });
+  let pret = false;
+  a.on('pret', () => { pret = true; });
+  a.demarrer();
+  await new Promise((r) => setTimeout(r, 80));
+  a.arreter();
+  assert.equal(pret, false);
+  assert.ok(essais >= 2);
+});
+
+test('longue ligne sans fin jetée, les réponses suivantes passent', async () => {
+  let proc;
+  const lancer = () => { const p = new EventEmitter(); p.stdin = new PassThrough(); p.stdout = new PassThrough(); proc = p; setImmediate(() => p.emit('spawn')); return p; };
+  const a = new Aide({ chemin: 'x', lancer, periode: 60000 });
+  a.demarrer();
+  await new Promise((r) => a.once('pret', r));
+  proc.stdout.write('x'.repeat(70 * 1024));
+  const e = new Promise((r) => a.once('etat', r));
+  proc.stdout.write('\n{"op":"etat","devant":"jeu"}\n');
+  assert.equal((await e).devant, 'jeu');
+  a.arreter();
+});
+
 test('vrai programme d’aide : état, et refus quand le jeu n’est pas devant', { skip: !existsSync(exe) && 'npm run aide d’abord' }, async () => {
   const a = new Aide({ chemin: exe, periode: 60000 });
   const etat = new Promise((r) => a.once('etat', r));

@@ -1,6 +1,7 @@
 // Le programme d'aide (bin/tch-touches.exe) : lancé par le plugin, il reçoit une ligne JSON par message sur
 // son entrée et répond sur sa sortie. Pas de port, pas de fichier : aucun autre programme ne peut lui parler.
-// S'il s'arrête, il est relancé (au plus une fois toutes les 5 s).
+// S'il s'arrête, il est relancé (au plus une fois toutes les 5 s). Pour l'arrêter, on ferme son entrée :
+// il relâche alors les touches maintenues avant de sortir (jamais tué net).
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 
@@ -14,18 +15,21 @@ export class Aide extends EventEmitter {
     this.processus = null;
     this.pret = false;
     this.arrete = false;
-    this.minuteurs = [];
+    this.sondage = null;
+    this.prochain = null;
   }
 
   demarrer() {
     this.arrete = false;
     this.lancement();
-    this.minuteurs.push(setInterval(() => this.ecrire({ op: 'etat' }), this.periode));
+    clearInterval(this.sondage);
+    this.sondage = setInterval(() => this.ecrire({ op: 'etat' }), this.periode);
   }
 
   arreter() {
     this.arrete = true;
-    this.minuteurs.forEach(clearInterval);
+    clearInterval(this.sondage);
+    clearTimeout(this.prochain);
     if (this.processus) this.processus.stdin.end();
   }
 
@@ -38,7 +42,6 @@ export class Aide extends EventEmitter {
     p.stdout.setEncoding('utf8');
     p.stdout.on('data', (morceau) => {
       tampon += morceau;
-      if (tampon.length > LIGNE_MAX) { p.kill(); return; }
       let i;
       while ((i = tampon.indexOf('\n')) >= 0) {
         const ligne = tampon.slice(0, i);
@@ -48,13 +51,19 @@ export class Aide extends EventEmitter {
         if (m.op === 'etat') this.emit('etat', m);
         else if (m.op === 'commande') this.emit('commande', m);
       }
+      // Une ligne sans fin aussi longue n'est pas une réponse : on la jette (le programme continue).
+      if (tampon.length > LIGNE_MAX) tampon = '';
     });
     p.stdin.on('error', () => {});
     p.on('error', () => this.fin(p));
     p.on('exit', () => this.fin(p));
-    this.pret = true;
-    this.emit('pret');
-    this.ecrire({ op: 'etat' });
+    // Prêt seulement quand Windows a vraiment lancé le programme (un .exe absent ou bloqué n'émet pas « spawn »).
+    p.once('spawn', () => {
+      if (this.processus !== p) return;
+      this.pret = true;
+      this.emit('pret');
+      this.ecrire({ op: 'etat' });
+    });
   }
 
   fin(p) {
@@ -65,7 +74,8 @@ export class Aide extends EventEmitter {
   }
 
   plusTard() {
-    if (!this.arrete) this.minuteurs.push(setTimeout(() => this.lancement(), this.relance));
+    clearTimeout(this.prochain);
+    if (!this.arrete) this.prochain = setTimeout(() => this.lancement(), this.relance);
   }
 
   ecrire(m) {

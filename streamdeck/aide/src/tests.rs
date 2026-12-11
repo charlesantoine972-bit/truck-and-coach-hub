@@ -24,13 +24,12 @@ const CONTROLES: &str = "SiiNunit\n{\ninput_config : .config {\n\
  config_lines[2]: \"mix flasher4way `modifier(ctrl_only, keyboard.f?0)`\"\n\
  config_lines[3]: \"mix engineelect `semantical.engineelect?0`\"\n}\n}\n";
 
-fn attendre_appui() { std::thread::sleep(APPUI + Duration::from_millis(80)); }
 
 #[test]
 fn appui_bref_avec_modificateur_dans_l_ordre() {
     let (f, e, docs) = installer("bref", CONTROLES);
     assert_eq!(e.executer(1, "warnings", true, None), Ok(()));
-    attendre_appui();
+    e.attendre_file();
     assert_eq!(*verrou(&f.journal), vec![(0x1D, true), (0x21, true), (0x21, false), (0x1D, false)]);
     // Le relâchement d'une commande brève ne renvoie rien.
     assert_eq!(e.executer(1, "warnings", false, None), Ok(()));
@@ -91,7 +90,7 @@ fn nombre_d_envois_limite() {
     let acceptes = (0..ENVOIS_PAR_SECONDE + 5).filter(|_| e.executer(1, "feux", true, None).is_ok()).count();
     assert_eq!(acceptes, ENVOIS_PAR_SECONDE);
     assert_eq!(e.executer(1, "feux", true, None), Err(Refus::TropVite));
-    attendre_appui();
+    e.attendre_file();
     let _ = std::fs::remove_dir_all(docs);
 }
 
@@ -160,12 +159,12 @@ fn secours_si_le_profil_n_a_pas_de_touche() {
     let (f, e, docs) = installer("secours", CONTROLES);
     let s = controles::touche_secours(&serde_json::json!({ "touche": "k", "shift": true }));
     assert_eq!(e.executer(1, "contact", true, s), Ok(()));
-    attendre_appui();
+    e.attendre_file();
     assert_eq!(*verrou(&f.journal), vec![(0x2A, true), (0x25, true), (0x25, false), (0x2A, false)]);
     // La touche du profil passe avant le secours.
     verrou(&f.journal).clear();
     e.executer(1, "feux", true, s).unwrap();
-    attendre_appui();
+    e.attendre_file();
     assert_eq!(verrou(&f.journal)[0], (0x26, true));
     assert_eq!(controles::touche_secours(&serde_json::json!({ "touche": "pause" })), None);
     assert_eq!(controles::touche_secours(&Value::Null), None);
@@ -178,7 +177,7 @@ fn secours_meme_sans_profil_lisible() {
     let s = controles::touche_secours(&serde_json::json!({ "touche": "l" }));
     assert_eq!(e.executer(1, "feux", true, None), Err(Refus::Format));
     assert_eq!(e.executer(1, "feux", true, s), Ok(()));
-    attendre_appui();
+    e.attendre_file();
     assert_eq!(verrou(&f.journal).len(), 2);
     let _ = std::fs::remove_dir_all(docs);
 }
@@ -193,7 +192,7 @@ fn messages_du_plugin() {
     assert_eq!(traiter(&e, r#"{"op":"etat"}"#)["commandes"]["feux"], true);
     assert_eq!(traiter(&e, "pas du json")["op"], "erreur");
     assert_eq!(traiter(&e, r#"{"op":"autre"}"#)["op"], "erreur");
-    attendre_appui();
+    e.attendre_file();
     let _ = std::fs::remove_dir_all(docs);
 }
 
@@ -227,4 +226,19 @@ fn secours_dangereux_refuses() {
         assert_eq!(controles::touche_secours(&v), None, "{v}");
     }
     assert!(controles::touche_secours(&serde_json::json!({ "touche": "f4" })).is_some());
+}
+
+#[test]
+fn jeu_reverifie_au_moment_de_l_envoi() {
+    let (f, e, docs) = installer("file-derriere", CONTROLES);
+    // Plusieurs appuis acceptés pendant que le jeu est devant, puis le joueur change de fenêtre.
+    e.executer(1, "feux", true, None).unwrap();
+    e.executer(1, "feux", true, None).unwrap();
+    e.executer(1, "feux", true, None).unwrap();
+    *verrou(&f.devant) = Devant::Autre;
+    e.attendre_file();
+    let j = verrou(&f.journal).clone();
+    assert!(j.len() < 6, "les appuis encore en file ne partent pas hors du jeu : {j:?}");
+    assert_eq!(j.iter().filter(|(_, b)| *b).count(), j.iter().filter(|(_, b)| !*b).count());
+    let _ = std::fs::remove_dir_all(docs);
 }
