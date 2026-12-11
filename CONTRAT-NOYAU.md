@@ -81,6 +81,7 @@ Moteur de VectorCraft (`vectorcraft-engine` sans son interface egui, licence MIT
 | `livree.dessinImage(cle, l, h)` | appel | `dessin_image` | Tout le dessin d'une pièce, sans changer la pièce ouverte (son brouillon si ce n'est pas elle), pour l'aperçu 3D et le mod. | clé, largeur et hauteur du template | `ArrayBuffer` RGBA non prémultiplié (`l × h × 4` octets) | rejet (texte) : pas de dessin sur cette pièce, taille refusée |
 | `livree.dessinRendu(zone)` | appel | `dessin_rendu` | Pixels d'une zone du dessin (sans le template), pour la toile WebGL, l'aperçu 3D et le mod. | `[x, y, l, h]` dans le template | `ArrayBuffer` RGBA non prémultiplié (`l × h × 4` octets) | rejet (texte) : zone hors du template |
 | `livree.dessinEnregistrer()` | appel | `dessin_enregistrer` | Enregistre le brouillon s'il a changé. | aucune | `{ok, data: vrai si écrit}` | `{ok: false, error}` : écriture impossible |
+| `livree.dessinImporterSvg(texte)` | appel | `dessin_importer_svg` | Importe le texte d'un fichier SVG choisi par la personne en formes modifiables, au centre de la pièce ouverte, sélectionnées (Ctrl + Z les retire). Aucun chemin ; le moteur ne lit aucun fichier lié par le SVG ; presse-papiers interne gardé. | texte du SVG (16 Mo au plus) | réponse commune | SVG trop gros, abîmé ou sans forme |
 
 ## Nouvelle carte TCH Map (programme séparé, GPL-3)
 

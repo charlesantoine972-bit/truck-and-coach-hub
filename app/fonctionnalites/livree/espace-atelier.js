@@ -97,7 +97,7 @@ const ATELIER_MENUS = [
     { nom: 'Nouveau projet de livrée…', rac: 'Ctrl+N', nr: true }, { nom: 'Ouvrir un projet…', rac: 'Ctrl+O', nr: true }, { nom: 'Projets récents', nr: true }, { nom: 'Enregistrer le projet', rac: 'Ctrl+S', nr: true }, '-',
     { nom: 'Importer ma livrée…', rac: 'Ctrl+I', pret: atPret.importer, pas: 'un travail est en cours.', action: () => atEl('livreeImporter').click() },
     { nom: 'Retirer ma livrée', pret: atPret.retirer, pas: 'aucune livrée n’est posée sur cette pièce.', action: () => atEl('livreeRetirer').click() },
-    { nom: 'Importer un logo ou une image (SVG, PDF, PSD…)…', nr: true }, '-',
+    { nom: 'Importer un logo ou un dessin (SVG)…', pret: () => typeof dessinPret === 'function' && dessinPret(), pas: 'passe en mode Dessin (touche 1) avec une pièce affichée.', action: () => dessinImporterSvg() }, '-',
     { nom: 'Exporter le template (PNG)…', pret: atPret.piece, action: () => livreeExporter(false) },
     { nom: 'Exporter tout le véhicule (PNG)…', pret: atPret.vehicule, action: () => livreeExporter(true) }, '-',
     { nom: 'Créer le mod .scs…', rac: 'Ctrl+E', action: () => atelierOuvrirMod() }, '-',
@@ -369,7 +369,7 @@ function atelierRendreOptions(o){
     if (x === '|') { h += '<span class="at-sep" aria-hidden="true"></span>'; return; }
     const [sorte, nom, val, nomLong] = x;
     if (sorte === 'champ') h += `<label class="at-champ"><span>${atEsc(nom)}</span><input type="text"${nomLong ? ` aria-label="${atEsc(nomLong)}"` : ''} value="${atEsc(val)}" spellcheck="false" autocomplete="off" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"></label>`;
-    else if (sorte === 'pastille') h += `<span class="at-champ"><span id="atOpt${atEsc(nom)}">${atEsc(nom)}</span><button type="button" class="at-pastille" data-couleur="${val}" aria-labelledby="atOpt${atEsc(nom)}" aria-describedby="atOpt${atEsc(nom)}Val" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"></button><span class="sr-only" id="atOpt${atEsc(nom)}Val">${val}</span></span>`;
+    else if (sorte === 'pastille') h += `<span class="at-champ"><span id="atOpt${atEsc(nom)}">${atEsc(nom)}</span><button type="button" class="at-pastille" data-couleur="${val}" aria-labelledby="atOpt${atEsc(nom)}" aria-describedby="atOpt${atEsc(nom)}Val" data-roue="${nom === 'Fond' ? 'fond' : 'contour'}" aria-haspopup="dialog" aria-controls="atelierRoue" aria-expanded="${typeof roueOuverte === 'function' && roueOuverte() && roue.quoi === (nom === 'Fond' ? 'fond' : 'contour')}"></button><span class="sr-only" id="atOpt${atEsc(nom)}Val">${val}</span></span>`;
     else if (sorte === 'case') h += `<label class="livree-case"><input type="checkbox" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"> ${atEsc(nom)}</label>`;
     else if (sorte === 'bascule') h += `<button type="button" class="at-b" aria-pressed="false" data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${atEsc(nom)}</button>`;
     else if (sorte === 'choix') h += `<label class="at-champ"><span>${atEsc(nom)}</span><select data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${val.map(v => `<option>${atEsc(v)}</option>`).join('')}</select></label>`;
@@ -399,7 +399,7 @@ function atelierPanneau(k){
 function atelierDispositionInitiale(){
   Object.assign(atelier, { panneaux: ['couleur', 'calques', 'pieces'], bandeau: true, regles: true, seconde: 300 });
   atelierGarder(); atelierAppliquerPanneaux(); atelierBandeau(true, true); atelierRegles(true); atelierSeconde(300);
-  atelierMessage('Disposition de l’atelier rétablie.');
+  announce('Disposition de l’atelier rétablie.');
 }
 
 /* ---------- Bandeau contextuel ---------- */
@@ -529,6 +529,8 @@ function atelierOuvrirAide(){
       <li>Exporter le template en PNG (panneau Pièces, menu Fichier, « … » du bandeau).</li>
       <li>Importer ta livrée (PNG, JPEG, WebP) et la voir sur le véhicule et sur la toile, sous le template.</li>
       <li>Dessiner en vectoriel en mode Dessin (moteur de VectorCraft) : Sélection, Sélection directe, Plume, Formes (rectangle), Texte (polices de ce PC) ; annuler, rétablir, couper, copier, coller, grouper, refléter, aligner sur la pièce, unir, soustraire, intersection (menus Édition, Objet, Sélection).</li>
+      <li>Choisir la couleur du fond et du contour sur une roue chromatique, en hexadécimal ou en R, V, B (pastilles du panneau Couleur et des options de l’outil).</li>
+      <li>Importer un logo ou un dessin SVG en formes modifiables (menu Fichier).</li>
       <li>Zoomer et déplacer la toile à plat (outils Main et Zoom, menu Affichage, Ctrl + molette).</li>
       <li>Ton dessin est gardé : il est enregistré pièce par pièce et retrouvé à la réouverture.</li>
       <li>« Créer le mod .scs » avec les livrées importées et les pièces dessinées (le dessin passe aussi sur l’aperçu 3D).</li>

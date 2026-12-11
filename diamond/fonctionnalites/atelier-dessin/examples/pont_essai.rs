@@ -27,7 +27,7 @@ fn main() {
             if lecteur.read_line(&mut h).is_err() || h.trim().is_empty() { break; }
             if let Some(v) = h.to_ascii_lowercase().strip_prefix("content-length:") { longueur = v.trim().parse().unwrap_or(0); }
         }
-        let mut corps = vec![0; longueur.min(1 << 20)];
+        let mut corps = vec![0; longueur.min(32 << 20)];
         if lecteur.read_exact(&mut corps).is_err() { continue; }
         let e: Value = serde_json::from_slice(&corps).unwrap_or(Value::Null);
         let n = |v: &Value| v.as_f64().unwrap_or(f64::NAN);
@@ -44,6 +44,7 @@ fn main() {
             "couleur" => (None, atelier.avec(|d| d.couleur(&s(&e["quoi"]), &s(&e["hex"])))),
             "cadre" => (None, atelier.avec(|d| d.cadre(&s(&e["champ"]), n(&e["valeur"])))),
             "enregistrer" => (None, atelier.enregistrer().map(Value::Bool)),
+            "importer-svg" => (None, atelier.avec(|d| d.importer_svg(&s(&e["texte"])))),
             "image" => match atelier.image(&s(&e["cle"]), u(&e["largeur"]), u(&e["hauteur"])) {
                 Ok(p) => (Some(p), Ok(Value::Null)),
                 Err(x) => (None, Err(x)),

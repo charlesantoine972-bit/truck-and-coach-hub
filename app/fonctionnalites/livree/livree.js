@@ -24,10 +24,13 @@ const CATS_LIVREE = [['truck', 'Camions'], ['bus', 'Cars'], ['trailer_owned', 'R
 const escLiv = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const livEl = (id) => document.getElementById(id);
 
-function livreeEtat(texte, erreur){
+/* Message d'état : visible pour une erreur ou ce qui demande une action (`action`) ; une simple confirmation n'est lue que par
+   les lecteurs d'écran (demande de Charles, 11 décembre : « t'as beaucoup de texte qui viennent polluer l'écran ») */
+function livreeEtat(texte, erreur, action){
   const e = livEl('livreeEtat');
   e.textContent = texte;
   e.classList.toggle('erreur', !!erreur);
+  e.classList.toggle('sr-only', !erreur && !action);
 }
 /* Boutons et listes actifs selon l'étape : rien pendant un travail ; export seulement avec un template choisi */
 function livreeBoutons(){
@@ -120,7 +123,7 @@ async function renderLivree(){
   if (!window.tel || !window.tel.livree) {
     livreeBoutons();
     if (!livree.resultat) livreeApercuVide('Les templates sont tirés de ton jeu installé.');
-    livreeEtat('Disponible dans l’application installée.');
+    livreeEtat('Disponible dans l’application installée.', false, true);
     return;
   }
   if (!livree.resultat) livreeOublierResultat();
@@ -487,7 +490,7 @@ async function livreeCreerMod(){
   livEl('livreeVehicule').onchange = () => {
     livreeBoutons();
     const r = livree.resultat, sel = livEl('livreeVehicule');
-    if (r && sel.value && sel.value !== r.id && !livree.occupe) livreeEtat(`Templates affichés : ${r.nom}. Choisis « Préparer les templates » pour ${sel.selectedOptions[0].textContent}.`);
+    if (r && sel.value && sel.value !== r.id && !livree.occupe) livreeEtat(`Templates affichés : ${r.nom}. Choisis « Préparer les templates » pour ${sel.selectedOptions[0].textContent}.`, false, true);
   };
   livEl('livreeGenerer').onclick = livreeGenerer;
   livEl('livreeTemplate').onchange = livreeVoir;

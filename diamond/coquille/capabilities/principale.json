@@ -96,6 +96,7 @@
     "allow-dessin-rendu",
     "allow-dessin-image",
     "allow-dessin-enregistrer",
+    "allow-dessin-importer-svg",
     "allow-locaux-preferences",
     "allow-locaux-preferences-ecrire",
     "allow-locaux-notifier",

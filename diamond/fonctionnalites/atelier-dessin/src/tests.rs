@@ -290,3 +290,78 @@ fn deplacer_une_forme_ne_renvoie_que_sa_zone() {
     let z: Vec<u64> = r["zone"].as_array().expect("zone").iter().map(|v| v.as_u64().unwrap()).collect();
     assert!(z[0] + z[2] < 200 && z[1] + z[3] < 200, "l'autre forme n'est pas redessinée : {z:?}");
 }
+
+/// Essai de Charles dans l'appli installée (11 décembre) : sur un template de 4096 px, le fond blanc, le contour de
+/// 1 px et le texte en corps 12 du moteur ne se voyaient pas ; les réglages de départ suivent la taille du template.
+#[test]
+fn reglages_de_depart_visibles_sur_un_grand_template() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("depart"), "k", 4096, 2048).unwrap();
+    assert_eq!(d.etat()["fond"], FOND_DE_DEPART.to_lowercase(), "fond du panneau Couleur");
+    assert_eq!(d.session.paint.stroke_width, 8.0, "contour de 8 px sur 4096");
+    d.outil("formes").unwrap();
+    glisser(&mut d, (100.0, 100.0), (600.0, 400.0));
+    let p = d.rendu([300, 250, 1, 1]).unwrap();
+    assert_eq!(&p[..4], &[0x1e, 0x3a, 0x5f, 255], "rectangle du fond de départ");
+    let p = d.rendu([103, 250, 1, 1]).unwrap();
+    assert_eq!(&p[..4], &[0, 0, 0, 255], "contour noir de 8 px");
+    let (mut d, _) = Dessin::ouvrir(&dossier("depart-texte"), "k", 4096, 2048).unwrap();
+    d.outil("texte").unwrap();
+    cliquer(&mut d, (1000.0, 1000.0));
+    d.texte("VTC", 1.0).unwrap();
+    d.touche("Escape", mods(false, false, false), 1.0).unwrap();
+    d.commande("tout").unwrap();
+    let h = d.etat()["cadre"][3].as_f64().unwrap();
+    assert!(h > 60.0, "texte d'environ 128 px de corps : {h} px de haut");
+}
+
+/// Import SVG (demande de Charles, 11 décembre) : formes modifiables au centre de la pièce, sélectionnées, annulables ;
+/// presse-papiers gardé ; fichier abîmé refusé.
+#[test]
+fn importer_un_svg() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("svg"), "k", 400, 200).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (10.0, 10.0), (30.0, 30.0));
+    d.commande("copier").unwrap();
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="#ff0000"/><circle cx="20" cy="20" r="10" fill="#00ff00"/></svg>"##;
+    let r = d.importer_svg(svg).unwrap();
+    assert!(r["etat"]["objets"].as_u64().unwrap() >= 2, "{}", r["etat"]);
+    assert!(r["etat"]["selection"].as_u64().unwrap() >= 1, "formes importées sélectionnées");
+    let c = r["etat"]["cadre"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect::<Vec<_>>();
+    assert!((c[0] + c[2] / 2.0 - 200.0).abs() < 1.0 && (c[1] + c[3] / 2.0 - 100.0).abs() < 1.0, "au centre de la pièce : {c:?}");
+    assert!(r["zone"].is_array(), "les formes sont peintes");
+    let p = d.rendu([150, 76, 1, 1]).unwrap();
+    assert_eq!(&p[..4], &[255, 0, 0, 255], "rectangle rouge du SVG");
+    // Ctrl + Z retire l'import ; le presse-papiers est toujours l'objet copié avant
+    let avant = d.commande("annuler").unwrap()["etat"]["objets"].as_u64().unwrap();
+    assert_eq!(avant, 1);
+    let r = d.commande("coller").unwrap();
+    assert_eq!(r["etat"]["objets"], 2, "le rectangle copié se colle encore");
+    assert!(d.importer_svg("<svg").is_err(), "SVG abîmé");
+    assert!(d.importer_svg("<svg xmlns=\"http://www.w3.org/2000/svg\"/>").is_err(), "SVG sans forme");
+}
+
+/// Un SVG qui lie un fichier du PC ne le fait pas lire au moteur.
+#[test]
+fn importer_un_svg_ne_lit_aucun_fichier() {
+    let dir = dossier("svg-lien");
+    std::fs::create_dir_all(&dir).unwrap();
+    let png = dir.join("secret.png");
+    std::fs::write(&png, b"pas une image").unwrap();
+    let (mut d, _) = Dessin::ouvrir(&dir, "k", 400, 200).unwrap();
+    let chemin = png.to_string_lossy().replace('\\', "/");
+    let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="50"><rect width="10" height="10"/><image href="file:///{chemin}" width="50" height="50"/><image xlink:href="{chemin}" width="50" height="50"/></svg>"##);
+    let r = d.importer_svg(&svg).unwrap();
+    let texte = serde_json::to_string(&*d.session.doc().unwrap().doc).unwrap();
+    assert!(texte.contains("secret.png"), "le lien est gardé comme emplacement ({r})");
+    // Un fichier lu laisse sa taille, sa date et son empreinte dans le lien ; un emplacement vide n'a que le chemin
+    fn liens(v: &Value, n: &mut usize) {
+        match v {
+            Value::Object(m) => { if let Some(l) = m.get("link") { *n += 1; assert_eq!(l.as_object().map(|o| o.len()), Some(1), "lien sans lecture : {l}"); } m.values().for_each(|x| liens(x, n)); }
+            Value::Array(a) => a.iter().for_each(|x| liens(x, n)),
+            _ => {}
+        }
+    }
+    let mut n = 0;
+    liens(&serde_json::from_str(&texte).unwrap(), &mut n);
+    assert_eq!(n, 2, "les deux images liées sont des emplacements");
+}
