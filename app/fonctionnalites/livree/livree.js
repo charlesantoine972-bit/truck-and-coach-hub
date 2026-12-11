@@ -166,7 +166,7 @@ async function livreeGenerer(){
   livreeBoutons();
   livreeProgression({ fait: 0, prevus: 0 });
   livEl('livreeProgres').hidden = false;
-  livreeEtat(`Préparation des templates de ${nom}… Un camion complet prend 1 à 2 minutes. Tu peux quitter la page : la préparation continue.`);
+  livreeEtat(`Préparation des templates de ${nom}… Un camion complet prend 1 à 2 minutes. Tu peux quitter la page : la préparation continue.`, false, true);
   const r = await window.tel.livree.generer(livree.jeu, id).catch(e => ({ ok: false, error: e.message }));
   livree.occupe = false;
   livEl('livreeProgres').hidden = true;
@@ -178,7 +178,7 @@ async function livreeGenerer(){
   livreeBoutons();
   livEl('livreeTemplate').focus();
   const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + ' Véhicule, accessoires et export : panneau Pièces, à droite (export aussi dans le menu Fichier).';
-  livreeEtat(fin);
+  livreeEtat(fin, false, r.data.erreurs.length > 0);
   if (typeof atelierHisto === 'function') atelierHisto(`Templates préparés : ${r.data.nom}`);
   livreeVoir();
 }

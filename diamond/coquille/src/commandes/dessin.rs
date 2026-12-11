@@ -105,7 +105,6 @@ pub async fn dessin_enregistrer(a: State<'_, Atelier>) -> Result<Value, ()> {
 /// `livree.dessinImporterSvg(texte)` → `{ok, data: {zone, reperes, etat}}` : le texte d'un fichier SVG choisi par la
 /// personne (lu par l'interface, jamais un chemin), importé en formes modifiables au centre de la pièce ouverte.
 #[tauri::command]
-pub async fn dessin_importer_svg(a: State<'_, Atelier>, texte: Value) -> Result<Value, ()> {
-    let t = texte.as_str().unwrap_or_default().to_owned();
-    Ok(ok_data(travail(&a, move |a| a.avec(|d| d.importer_svg(&t))).await))
+pub async fn dessin_importer_svg(a: State<'_, Atelier>, texte: String) -> Result<Value, ()> {
+    Ok(ok_data(travail(&a, move |a| a.avec(|d| d.importer_svg(&texte))).await))
 }
