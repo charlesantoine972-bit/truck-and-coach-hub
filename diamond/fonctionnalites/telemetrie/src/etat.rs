@@ -33,11 +33,13 @@ pub enum Evenement {
     Mission(Value),
     /// Nouveau (G5) : donnees.json était illisible ; à signaler à l'utilisateur.
     Historique(Value),
+    /// Nouveau (lot 4.6) : moment repéré par la boîte noire (`genre`, `at`, `kmh`, `limite`, `x`, `z`, détail).
+    Moment(Value),
 }
 
 impl Evenement {
     pub fn nom(&self) -> &'static str {
-        match self { Evenement::Car(_) => "coachVehicle", Evenement::PasCar(_) => "notCoachVehicle", Evenement::Jeu(_) => "event", Evenement::Mission(_) => "job", Evenement::Historique(_) => "history" }
+        match self { Evenement::Car(_) => "coachVehicle", Evenement::PasCar(_) => "notCoachVehicle", Evenement::Jeu(_) => "event", Evenement::Mission(_) => "job", Evenement::Historique(_) => "history", Evenement::Moment(_) => "moment" }
     }
 }
 
@@ -81,6 +83,8 @@ pub struct Etat {
     /// Heure murale en ms (`Date.now()`) et date locale du jour (`today()`), remplaçables dans les tests.
     pub(crate) horloge: fn() -> u64,
     pub(crate) date_locale: fn(u64) -> String,
+    /// Boîte noire et moments (lot 4.6).
+    pub(crate) boite: crate::boite_noire::BoiteNoire,
 }
 
 impl Default for Etat {
@@ -102,7 +106,7 @@ impl Etat {
             minute_horloge: None, horloge_a: None, id_vehicule: None, odo_montee: None, cle_terminee: None, fin_en_attente: None,
             configs: Map::new(), car_job: None, erreur_socket: None, reglages: json!({}), evenements: VecDeque::new(),
             dossier, historique: historique.clone(), ecriture_permise, derniere_sauvegarde: None, erreur_sauvegarde: None,
-            arrete: false, horloge: heure_systeme, date_locale: historique::date_locale,
+            arrete: false, horloge: heure_systeme, date_locale: historique::date_locale, boite: Default::default(),
         };
         if matches!(historique["etat"].as_str(), Some("restaure" | "defaut" | "bloque")) { e.emettre(Evenement::Historique(historique.clone())); }
         // Historique restauré (ou repris à zéro) : enregistré tout de suite. Sinon donnees.json resterait absent
@@ -115,6 +119,7 @@ impl Etat {
     pub fn definir_reglages(&mut self, reglages: &Value) { self.reglages = reglages.clone(); }
 
     pub(crate) fn ms(&self) -> u64 { (self.horloge)() }
+    pub(crate) fn dossier(&self) -> Option<&PathBuf> { self.dossier.as_ref() }
     pub(crate) fn aujourdhui(&self) -> String { (self.date_locale)(self.ms()) }
 
     pub(crate) fn emettre(&mut self, ev: Evenement) {
@@ -231,6 +236,7 @@ impl Etat {
         }
 
         self.force_g(&s);
+        self.boite_noire(&s, t);
         self.tracer(&s);
         self.carburant(&s, kmh, now);
     }
@@ -270,6 +276,7 @@ impl Etat {
             self.derniere_sauvegarde = Some(t);
             self.sauver();
         }
+        self.boite_tic(t);
     }
 
     /// `save()` : seulement si quelque chose a changé ; jamais si donnees.json n'a pas pu être mis de côté (G5).
@@ -289,5 +296,6 @@ impl Etat {
         self.arrete = true;
         self.finir("interrompue", None, true, t);
         self.sauver();
+        self.boite_fermer();
     }
 }

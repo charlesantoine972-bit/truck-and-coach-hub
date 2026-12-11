@@ -19,6 +19,9 @@ mêmes missions suivies, mêmes km chargé / à vide, même historique, mêmes r
 | `historique()` | Résultat de la lecture de `donnees.json` (voir plus bas). |
 | `frais()`, `connecte()`, `dernier_paquet()` | Données de moins de 700 ms (HUD), de moins de 3 s, âge du dernier message. |
 | `arreter()` | À appeler en quittant : mission en cours notée « interrompue », sauvegarde finale. |
+| `boite_noire()`, `boite_noire_lire(id)`, `boite_noire_supprimer(id)` | Boîte noire (lot 4.6) : enregistrements gardés (liste sans relevés, puis un enregistrement complet). |
+| `marquer_moment()` | « Marquer ce moment » : garde les 60 dernières secondes (et les 5 suivantes). |
+| `erreur_boite_noire()` | Dernière erreur d'écriture de la boîte noire, s'il y en a une. |
 
 Les réglages ont la forme de `getSettings()` ; la crate ne lit pas `reglages.json`.
 
@@ -30,6 +33,19 @@ Les réglages ont la forme de `getSettings()` ; la crate ne lit pas `reglages.js
 - **Jamais écrasé s'il est abîmé (G5)** : il est renommé `donnees.corrompu-<date>.json`, puis on repart de la copie
   de secours `donnees.bak.json` (refaite au plus une fois par jour). `historique()` et l'évènement `history` le signalent
   (`etat` : `ok`, `absent`, `restaure`, `defaut`, ou `bloque` si le fichier n'a pas pu être lu ni mis de côté : rien n'est alors écrit).
+
+## Boîte noire et moments (`boite_noire.rs`, lot 4.6)
+
+- Mémoire tournante des 65 dernières secondes, remplie par les messages « state » déjà reçus (aucune seconde écoute du port) :
+  vitesse, limitation, accélérations lissées (g), régime, rapport, régulateur, position, dégâts de la cargaison, usure la plus haute.
+- Moments repérés : **choc** (une pièce ou la cargaison prend 0,2 % d'un coup, même véhicule), **amende**, **freinage** brusque
+  (0,45 g au-dessus de 20 km/h), **volant** (0,45 g latéral au-dessus de 30 km/h), **vitesse** (20 km/h de trop pendant 3 s),
+  **livraison**, **marque** (bouton). Le plugin n'envoie ni pédale ni volant : freinage et volant sont lus à l'accélération.
+  Seuils à régler en vrai jeu. Même genre ignoré 10 s ; chaque moment est aussi un évènement `moment`.
+- Enregistrement écrit 5 s après le premier moment (les suivants s'y ajoutent), relevés en colonnes, temps en ms depuis
+  le moment : `<données>/Boîte noire/<ms>-<genre>.json` (écriture sûre), 100 au plus, les plus anciens effacés.
+- **Limite** : après plus de 3 s sans relevé (pause, chargement, jeu réduit), la mémoire repart de zéro, et un moment qui arrive
+  alors est ignoré : marque du joueur, ou livraison et amende annoncées après un écran du jeu. À vérifier en vrai jeu.
 
 ## Organisation
 
