@@ -4,17 +4,19 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
-## Diamond 1.2.0 — en préparation · Carte fidèle au jeu, appli plus sûre
+## Diamond 1.2.1 — 11 décembre 2026 · Atelier livrée, carte fidèle au jeu, appli plus sûre
 
-Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont le plugin du jeu en Rust, Atelier livrée, catalogue du jeu), jamais avant (décision de Charles du 9 décembre). Prévu aussi : direction artistique unifiée pour le reste des pages, launcher aux couleurs de l'appli, message « Activé — Annuler » des Modes de jeu, contrôle de toutes les pages. Les notes ci-dessous sont déjà prêtes et seront complétées ; la date sera mise à la sortie. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+Première version publiée de la série 1.2 (la 1.2.0 n'a circulé qu'en essai). Elle sort sur décision de Charles du 11 décembre, avec ce qui est prêt ; le catalogue du jeu, la nouvelle présentation de l'Atelier et la suite arriveront dans les mises à jour suivantes. Suivi détaillé : `TABLEAU-DE-BORD.md`.
 
 **Nouveautés**
 
 - Atelier livrée, un espace à part (menu des espaces) : choisis ton véhicule, prépare ses templates tirés de ton jeu, vois-le en 3D avec ses vraies textures, sa cabine, son châssis et ses accessoires, importe ta livrée (PNG, JPEG, WebP) et vois-la sur le véhicule.
+- Atelier livrée : bloc « Véhicule et accessoires » en tête des Pièces, avec les noms d'emplacements du jeu (calandres, pare-buffles, rampes de toit…) ; change un accessoire et vois-le aussitôt en 3D.
 - Atelier livrée : dessin vectoriel sur la pièce (moteur de VectorCraft) avec la sélection, la sélection directe, la plume, le rectangle, le texte, la main et le zoom ; annuler, couper, copier, coller, grouper, refléter, aligner, unir, soustraire, intersection, masque d'écrêtage, vectoriser le texte. Ton dessin est gardé pièce par pièce.
 - Atelier livrée : roue chromatique pour la couleur du fond et du contour, et import d'un logo ou d'un dessin SVG en formes modifiables.
 - Atelier livrée : « Créer le mod .scs » met ta livrée dans le jeu.
-- Plugin du jeu propre à Diamond, écrit en Rust.
+- Atelier livrée : les outils pas encore reliés restent visibles, avec un message qui le dit.
+- Plugin du jeu propre à Diamond, écrit en Rust, installé depuis Paramètres du jeu → Jeu & plugin.
 - Groupe VTC dans le menu de l’espace du jeu : fiche chauffeur, rapport Discord de la VTC et « Prêt pour le convoi ».
 
 **Améliorations**
@@ -24,6 +26,7 @@ Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont l
 - Accessibilité : le focus du clavier n'est plus caché sous la barre d'état, le contraste élevé de Windows reste lisible, les annonces sont plus courtes, une bulle d'aide s'ouvre au clavier, la carte est nommée et son zoom est en français, et les alertes du HUD ont un signe en plus de la couleur.
 - Page Mods : l'état est écrit en mots à côté de la pastille, et les couleurs suivent le thème et les modes de vision des couleurs.
 - La fenêtre « Nouveautés » tient compte du numéro complet de la version.
+- Atelier livrée : les messages de confirmation ne remplissent plus l'écran ; ils restent lus par le lecteur d'écran, et les erreurs restent visibles.
 
 **Changements**
 
@@ -31,6 +34,7 @@ Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont l
 - Le Market est masqué quand « Pages en préparation » est éteint.
 - Les liens vers l'extérieur s'ouvrent par une liste fixe de l'appli.
 - Les notes de la version Electron ne sont plus dans l'appli.
+- La tuile « Atelier livrée » quitte Modes de jeu : l'Atelier s'ouvre depuis le menu des espaces.
 
 **Corrections**
 
@@ -39,6 +43,7 @@ Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont l
 - Tes données sont mieux protégées : un fichier de réglages ou d'historique abîmé est mis de côté au lieu d'être écrasé, les écritures sont forcées sur le disque, et la copie d'origine de `config.cfg` n'est plus jamais écrasée.
 - La télémétrie ne se tait plus après une erreur interne.
 - Des boutons « Retour » et des liens qui menaient au mauvais endroit sont réparés.
+- Depuis l'Atelier livrée, changer d'espace mène directement à l'espace choisi.
 
 ## Diamond 1.1.4 — 7 décembre 2026 · Diamond a sa propre maison
 
