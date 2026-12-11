@@ -6,6 +6,7 @@ mod boucles;
 #[cfg(test)]
 mod coherence;
 mod commandes;
+mod copilote;
 mod hud;
 mod locaux;
 mod noyau;

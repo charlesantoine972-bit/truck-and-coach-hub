@@ -2,6 +2,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::io::ErrorKind;
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::time::Duration;
 use tungstenite::{Message, WebSocket};
@@ -11,16 +12,21 @@ const ATTENTE: Duration = Duration::from_secs(3);
 const MESSAGES_MAX: usize = 50;
 /// Code du protocole : la sortie demandée n'est pas lancée.
 const SORTIE_ARRETEE: i64 = 501;
+/// Code du protocole : le tampon de relecture n'est pas activé dans les réglages d'OBS.
+const INDISPONIBLE: i64 = 604;
 
 const ABSENT: &str = "OBS ne répond pas. Vérifie qu’il est ouvert et que son serveur WebSocket est activé (Outils → Paramètres du serveur WebSocket).";
 const MOT_DE_PASSE: &str = "OBS refuse la connexion : vérifie le mot de passe du serveur WebSocket.";
 const TAMPON_ABSENT: &str = "Le tampon de relecture n’est pas activé dans OBS (Paramètres → Sortie → Activer le tampon de relecture).";
 pub const TAMPON_ARRETE: &str = "Le tampon de relecture est arrêté dans OBS.";
 
-/// Réponse d'OBS à une requête refusée.
-struct Refus { code: i64 }
-enum Erreur { Liaison(String), Refus(Refus) }
+/// Liaison perdue (message pour le joueur), ou requête refusée par OBS (code du protocole).
+enum Erreur { Liaison(String), Refus(i64) }
 impl From<tungstenite::Error> for Erreur { fn from(_: tungstenite::Error) -> Self { Erreur::Liaison(ABSENT.into()) } }
+
+/// Pourquoi la lecture s'arrête : OBS a fermé la liaison, ou ne dit plus rien.
+#[derive(PartialEq)]
+enum Fin { Fermee, Muette }
 
 pub struct Client { ws: WebSocket<TcpStream>, suivante: u32 }
 
@@ -37,7 +43,7 @@ impl Client {
         flux.set_read_timeout(Some(ATTENTE)).and_then(|_| flux.set_write_timeout(Some(ATTENTE))).map_err(|_| absent())?;
         let (ws, _) = tungstenite::client(format!("ws://{adresse}:{port}/"), flux).map_err(|_| absent())?;
         let mut c = Client { ws, suivante: 0 };
-        let accueil = c.lire(0)?;
+        let accueil = c.lire(0).map_err(|_| absent())?;
         let mut identite = json!({ "rpcVersion": 1, "eventSubscriptions": 0 });
         let defi = &accueil["authentication"];
         if let (Some(sel), Some(d)) = (defi["salt"].as_str(), defi["challenge"].as_str()) {
@@ -46,7 +52,7 @@ impl Client {
         }
         c.envoyer(1, identite).map_err(|_| absent())?;
         // Mauvais mot de passe : OBS ferme la connexion au lieu de répondre.
-        c.lire(2).map_err(|_| if defi.is_object() { MOT_DE_PASSE.to_string() } else { absent() })?;
+        c.lire(2).map_err(|f| if f == Fin::Fermee && defi.is_object() { MOT_DE_PASSE.to_string() } else { absent() })?;
         Ok(c)
     }
 
@@ -55,13 +61,17 @@ impl Client {
     }
 
     /// Prochain message de type `op` ; les autres (évènements) sont passés.
-    fn lire(&mut self, op: u8) -> Result<Value, String> {
+    fn lire(&mut self, op: u8) -> Result<Value, Fin> {
         for _ in 0..MESSAGES_MAX {
-            let Message::Text(t) = self.ws.read().map_err(|_| ABSENT.to_string())? else { continue };
+            let m = self.ws.read().map_err(|e| match e {
+                tungstenite::Error::Io(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => Fin::Muette,
+                _ => Fin::Fermee,
+            })?;
+            let Message::Text(t) = m else { continue };
             let Ok(mut m) = serde_json::from_str::<Value>(&t) else { continue };
             if m["op"] == op { return Ok(m["d"].take()); }
         }
-        Err(ABSENT.into())
+        Err(Fin::Muette)
     }
 
     fn demander(&mut self, requete: &str) -> Result<Value, Erreur> {
@@ -69,10 +79,10 @@ impl Client {
         let id = self.suivante.to_string();
         self.envoyer(6, json!({ "requestType": requete, "requestId": id }))?;
         for _ in 0..MESSAGES_MAX {
-            let mut r = self.lire(7).map_err(Erreur::Liaison)?;
+            let mut r = self.lire(7).map_err(|_| Erreur::Liaison(ABSENT.into()))?;
             if r["requestId"] != id.as_str() { continue; }
             if r["requestStatus"]["result"] == true { return Ok(r["responseData"].take()); }
-            return Err(Erreur::Refus(Refus { code: r["requestStatus"]["code"].as_i64().unwrap_or(0) }));
+            return Err(Erreur::Refus(r["requestStatus"]["code"].as_i64().unwrap_or(0)));
         }
         Err(Erreur::Liaison(ABSENT.into()))
     }
@@ -86,7 +96,8 @@ impl Client {
         match self.demander("GetReplayBufferStatus") {
             Ok(r) => Ok(r["outputActive"] == true),
             Err(Erreur::Liaison(e)) => Err(e),
-            Err(Erreur::Refus(_)) => Err(TAMPON_ABSENT.into()),
+            Err(Erreur::Refus(INDISPONIBLE)) => Err(TAMPON_ABSENT.into()),
+            Err(Erreur::Refus(code)) => Err(format!("OBS n’est pas prêt (code {code}). Réessaie dans un instant.")),
         }
     }
 
@@ -95,7 +106,7 @@ impl Client {
         match self.demander("StartReplayBuffer") {
             Ok(_) => Ok(()),
             Err(Erreur::Liaison(e)) => Err(e),
-            Err(Erreur::Refus(r)) => Err(format!("OBS n’a pas pu démarrer le tampon de relecture (code {}).", r.code)),
+            Err(Erreur::Refus(code)) => Err(format!("OBS n’a pas pu démarrer le tampon de relecture (code {code}).")),
         }
     }
 
@@ -103,8 +114,9 @@ impl Client {
         match self.demander("SaveReplayBuffer") {
             Ok(_) => Ok(()),
             Err(Erreur::Liaison(e)) => Err(e),
-            Err(Erreur::Refus(r)) if r.code == SORTIE_ARRETEE => Err(TAMPON_ARRETE.into()),
-            Err(Erreur::Refus(r)) => Err(format!("OBS n’a pas pu enregistrer la vidéo (code {}).", r.code)),
+            Err(Erreur::Refus(SORTIE_ARRETEE)) => Err(TAMPON_ARRETE.into()),
+            Err(Erreur::Refus(INDISPONIBLE)) => Err(TAMPON_ABSENT.into()),
+            Err(Erreur::Refus(code)) => Err(format!("OBS n’a pas pu enregistrer la vidéo (code {code}).")),
         }
     }
 }

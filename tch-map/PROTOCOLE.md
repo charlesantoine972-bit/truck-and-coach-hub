@@ -28,4 +28,4 @@ Chaque message remplace le précédent du même type, et il est rejoué à chaqu
 Toute adresse sans le bon jeton, toute méthode autre que GET et tout chemin qui sort des dossiers autorisés reçoivent une erreur.
 
 ## Extraction (`extraction/extraire.cjs`)
-Programme séparé lui aussi : `extraire.cjs <dossier du jeu> <dossier de sortie>`. Il lit les `.scs` en lecture seule et écrit `tuiles.bin`, `tuiles.json`, `villes.json`, `info.json`. Progression sur la sortie standard : lignes `@TCH {"etape": "lecture" | "conversion" | "tuiles" | "fini" | "erreur", …}`. Sources : `outils/extraction/`.
+Programme séparé lui aussi : `extraire.cjs <dossier du jeu> <dossier de sortie>`. Il lit les `.scs` en lecture seule et écrit `tuiles.bin`, `tuiles.json`, `villes.json`, `aires.json`, `info.json`. `aires.json` = `{ "aires": [[x, z, parking, station], …] }` : coordonnées monde en mètres, puis 1 ou 0. Progression sur la sortie standard : lignes `@TCH {"etape": "lecture" | "conversion" | "tuiles" | "fini" | "erreur", …}`. Sources : `outils/extraction/`.

@@ -1,7 +1,7 @@
 // Bandeau camion : même présentation que le bandeau car (src : hud-coach.js), contenu inspiré
 // des tableaux de bord SimHub et de l'overlay Trucky.
 // Ligne 1 : mission, trajet, heure du jeu, rapport, vitesse, limitation, régulateur, mode réel / course.
-// Ligne 2 : boîtes activables (Route, Livraison, Marchandise, Carburant, Pause, Véhicule).
+// Ligne 2 : boîtes activables (Route, Livraison, Marchandise, Carburant, Pause, Véhicule, Modes, Prochaine aire).
 // Toutes les valeurs viennent du jeu en direct (d.mission = configuration « job » du SDK, d.live = canaux).
 // Une information que le jeu ne fournit pas est masquée : rien n'est inventé.
 const TRUCK_HUD_BOXES = [
@@ -11,9 +11,23 @@ const TRUCK_HUD_BOXES = [
   ['carburant', 'Carburant', 'Niveau du réservoir et autonomie'],
   ['pause', 'Pause', 'Temps avant la pause obligatoire'],
   ['vehicule', 'Véhicule', 'Dégâts du camion (l’élément le plus abîmé)'],
-  ['mode', 'Mode', 'Réel ou course, d’après le seuil de vitesse']
+  ['mode', 'Mode', 'Réel ou course, d’après le seuil de vitesse'],
+  ['modes', 'Modes', 'Modes de jeu actifs : réaliste (permis), éco-conduite, confort'],
+  ['aire', 'Prochaine aire', 'Aire de repos devant toi, puis où t’arrêter avant la pause obligatoire ou la réserve (distance estimée)']
 ];
-const TRUCK_HUD_DEFAULT_BOXES = Object.fromEntries(TRUCK_HUD_BOXES.map(([k]) => [k, true]));
+// « Modes » et « Prochaine aire » sont éteintes au départ : le bandeau de ceux qui ne les choisissent pas ne change pas.
+const TRUCK_HUD_DEFAULT_BOXES = Object.fromEntries(TRUCK_HUD_BOXES.map(([k]) => [k, k !== 'modes' && k !== 'aire']));
+/* Résumé écrit par la fenêtre principale (fonctionnalites/modes/modes.js) : même stockage, lu au plus une fois par seconde. */
+const truckModes = { a: 0, jeu: '', valeur: null };
+function truckModesLire(jeu) {
+  const t = Date.now();
+  if (t - truckModes.a > 1000 || truckModes.jeu !== jeu) {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem('tch.modes.hud.' + jeu)); } catch { /* stockage absent ou abîmé : rien à montrer */ }
+    Object.assign(truckModes, { a: t, jeu, valeur: v && typeof v.texte === 'string' ? v : null });
+  }
+  return truckModes.valeur;
+}
 // Exemple affiché dans l'aperçu tant que le jeu n'est pas connecté.
 const TRUCK_PREVIEW = {
   mission: { type: 'truck', from: 'Paris', fromCompany: 'Tradeaux', to: 'Prague', toCompany: 'Posped', cargo: 'Pommes', mass: 20000,
@@ -57,6 +71,8 @@ function hudTruck(root, d) {
         <span data-t="b-cargo"><b data-t="cargo">—</b><em data-t="cargoDmg"></em></span>
         <span data-t="b-carburant" class="coach-fuel">Carburant <b data-t="fuel">—</b><span class="coach-fuel-track"><i data-t="fuelBar"></i></span></span>
         <span data-t="b-pause"><i class="coach-ico">${TRUCK_ICONS.timer}</i>Pause <b data-t="break">—</b></span>
+        <span data-t="b-aire"><span data-t="aireQuoi">Aire</span> <b data-t="aire">—</b></span>
+        <span data-t="b-modes">Modes <b data-t="modes">—</b></span>
       </div>`;
     root.append(panel);
   }
@@ -134,6 +150,17 @@ function hudTruck(root, d) {
   q('b-vehicule').classList.toggle('warn', worst != null && worst >= 0.1);
   q('b-vehicule').classList.toggle('late', worst != null && worst >= 0.3);
   box('vehicule', worst != null);
+  // Copilote (coquille/src/copilote.rs) : d.aire = { genre, km, dans } ; « carte » : aires pas encore lues dans le jeu
+  const aire = preview ? { genre: 'pause', km: 42, dans: 55 } : d.aire || null;
+  const quoi = aire && { pause: 'Pause : aire à', plein: 'Plein : station à', aire: 'Aire à', carte: 'Prochaine aire :' }[aire.genre];
+  set('aireQuoi', quoi || 'Aire');
+  set('aire', !aire ? '—' : aire.genre === 'carte' ? 'carte à préparer' : ok(aire.km) ? '≈ ' + n(U.dist(aire.km)) + ' ' + U.d : '—');
+  q('b-aire').classList.toggle('warn', !!aire && (aire.genre === 'pause' || aire.genre === 'plein'));
+  box('aire', !!quoi);
+  const modes = boxes.modes ? truckModesLire(live.game === 'ats' || (!live.game && d.game === 'ats') ? 'ats' : 'ets2') || (preview ? { texte: 'Réaliste · permis 12/12 · éco A', alerte: false } : null) : null;
+  set('modes', modes ? modes.texte : '—');
+  q('b-modes').classList.toggle('late', !!(modes && modes.alerte));
+  box('modes', !!modes);
   // Pas de ligne vide : si aucune boîte n'est visible, la ligne 2 disparaît
   const visible = [...q('bottom').children].filter(el => !el.hidden);
   visible.forEach((el, i) => el.classList.toggle('first', i === 0));

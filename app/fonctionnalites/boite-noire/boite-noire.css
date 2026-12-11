@@ -24,7 +24,10 @@
 .bn-cle{display:inline-flex;align-items:center;gap:var(--sp-8);color:var(--soft);font-weight:var(--fw-normal);font-size:var(--fs-second)}
 .bn-cle::before{content:"";width:16px;border-top:2px solid var(--empty)}
 .bn-cle.bn-cle-limite::before{border-top:2px dashed var(--muted)}
-.bn-svg{display:block;width:100%;height:auto;overflow:visible}
+/* largeur minimale : au zoom ou en fenêtre étroite, le texte des courbes garde sa taille et la figure défile (WCAG 1.4.4) */
+.bn-defile{overflow-x:auto}
+.bn-svg{display:block;width:100%;min-width:640px;height:auto}
+.bn-trace .bn-svg{min-width:480px}
 .bn-svg text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .bn-svg .bn-texte-moment{fill:var(--text)}
 .bn-grille{stroke:var(--line);stroke-width:1}
@@ -42,7 +45,7 @@
 .bn-champs > .field{flex:0 1 200px}
 .bn-choix{max-width:420px}
 .bn-actions{display:flex;flex-wrap:wrap;gap:var(--sp-8)}
-#bnObsDerniere:empty, #bnObsEtatActif:empty{display:none}
+#bnObsDerniere:empty{display:none}
 @media (forced-colors: active){
   .bn-courbe, .bn-repere{stroke:CanvasText} .bn-limite, .bn-curseur, .bn-grille{stroke:GrayText}
   .bn-point{fill:Highlight;stroke:Canvas} .bn-cle::before{border-color:CanvasText}

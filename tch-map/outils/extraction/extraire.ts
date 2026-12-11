@@ -8,6 +8,7 @@ import { readMapData } from '@truckermudgeon/io';
 import { convertToMapGeoJson, geoJsonMapDataKeys } from '@maps/clis/generator/geo-json/map';
 import { ecrireCarte, gardesVisibles } from './tuiles';
 import { fondDuJeu } from './fond-jeu';
+import { ecrireAires } from './aires';
 import { fromEts2CoordsToWgs84, fromAtsCoordsToWgs84 } from '@truckermudgeon/map/projections';
 import { estOuvrier, lancerOuvrier, creerOuvriers, nombreOuvriers, decoderSecteur } from './ouvriers';
 
@@ -39,6 +40,7 @@ try {
   {
     // Conversion directement en mémoire (sans passer par des fichiers JSON)
     const donnees = r.mapData as Record<string, unknown[]>;
+    const aires = ecrireAires(donnees.pois as any, outDir);   // aires et stations (avant que les données soient libérées)
     r = null;
     const source = {
       has: (n: string) => n.startsWith(map + '-') && (n.slice(map.length + 1, -5) in donnees),
@@ -76,7 +78,7 @@ try {
       } catch {}
     }
     etape('tuiles');
-    const res = { ...ecrireCarte(gj, outDir, gardesVisibles(map, scs), fond), reperes };
+    const res = { ...ecrireCarte(gj, outDir, gardesVisibles(map, scs), fond), reperes, ...aires };
     fs.writeFileSync(path.join(outDir, 'info.json'), JSON.stringify({ jeu: map === 'usa' ? 'ats' : 'ets2', version, date: new Date().toISOString(), empreinte, ...res }));
     etape('fini', res);
   }

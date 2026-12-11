@@ -5938,11 +5938,11 @@ var require_baseGet = __commonJS({
   "../../../../ext/maps/node_modules/lodash/_baseGet.js"(exports2, module2) {
     var castPath = require_castPath();
     var toKey = require_toKey();
-    function baseGet(object2, path9) {
-      path9 = castPath(path9, object2);
-      var index = 0, length = path9.length;
+    function baseGet(object2, path10) {
+      path10 = castPath(path10, object2);
+      var index = 0, length = path10.length;
       while (object2 != null && index < length) {
-        object2 = object2[toKey(path9[index++])];
+        object2 = object2[toKey(path10[index++])];
       }
       return index && index == length ? object2 : void 0;
     }
@@ -5954,8 +5954,8 @@ var require_baseGet = __commonJS({
 var require_get = __commonJS({
   "../../../../ext/maps/node_modules/lodash/get.js"(exports2, module2) {
     var baseGet = require_baseGet();
-    function get(object2, path9, defaultValue) {
-      var result = object2 == null ? void 0 : baseGet(object2, path9);
+    function get(object2, path10, defaultValue) {
+      var result = object2 == null ? void 0 : baseGet(object2, path10);
       return result === void 0 ? defaultValue : result;
     }
     module2.exports = get;
@@ -5981,11 +5981,11 @@ var require_hasPath = __commonJS({
     var isIndex = require_isIndex();
     var isLength = require_isLength();
     var toKey = require_toKey();
-    function hasPath(object2, path9, hasFunc) {
-      path9 = castPath(path9, object2);
-      var index = -1, length = path9.length, result = false;
+    function hasPath(object2, path10, hasFunc) {
+      path10 = castPath(path10, object2);
+      var index = -1, length = path10.length, result = false;
       while (++index < length) {
-        var key = toKey(path9[index]);
+        var key = toKey(path10[index]);
         if (!(result = object2 != null && hasFunc(object2, key))) {
           break;
         }
@@ -6006,8 +6006,8 @@ var require_hasIn = __commonJS({
   "../../../../ext/maps/node_modules/lodash/hasIn.js"(exports2, module2) {
     var baseHasIn = require_baseHasIn();
     var hasPath = require_hasPath();
-    function hasIn(object2, path9) {
-      return object2 != null && hasPath(object2, path9, baseHasIn);
+    function hasIn(object2, path10) {
+      return object2 != null && hasPath(object2, path10, baseHasIn);
     }
     module2.exports = hasIn;
   }
@@ -6025,13 +6025,13 @@ var require_baseMatchesProperty = __commonJS({
     var toKey = require_toKey();
     var COMPARE_PARTIAL_FLAG = 1;
     var COMPARE_UNORDERED_FLAG = 2;
-    function baseMatchesProperty(path9, srcValue) {
-      if (isKey(path9) && isStrictComparable(srcValue)) {
-        return matchesStrictComparable(toKey(path9), srcValue);
+    function baseMatchesProperty(path10, srcValue) {
+      if (isKey(path10) && isStrictComparable(srcValue)) {
+        return matchesStrictComparable(toKey(path10), srcValue);
       }
       return function(object2) {
-        var objValue = get(object2, path9);
-        return objValue === void 0 && objValue === srcValue ? hasIn(object2, path9) : baseIsEqual(srcValue, objValue, COMPARE_PARTIAL_FLAG | COMPARE_UNORDERED_FLAG);
+        var objValue = get(object2, path10);
+        return objValue === void 0 && objValue === srcValue ? hasIn(object2, path10) : baseIsEqual(srcValue, objValue, COMPARE_PARTIAL_FLAG | COMPARE_UNORDERED_FLAG);
       };
     }
     module2.exports = baseMatchesProperty;
@@ -6064,9 +6064,9 @@ var require_baseProperty = __commonJS({
 var require_basePropertyDeep = __commonJS({
   "../../../../ext/maps/node_modules/lodash/_basePropertyDeep.js"(exports2, module2) {
     var baseGet = require_baseGet();
-    function basePropertyDeep(path9) {
+    function basePropertyDeep(path10) {
       return function(object2) {
-        return baseGet(object2, path9);
+        return baseGet(object2, path10);
       };
     }
     module2.exports = basePropertyDeep;
@@ -6080,8 +6080,8 @@ var require_property = __commonJS({
     var basePropertyDeep = require_basePropertyDeep();
     var isKey = require_isKey();
     var toKey = require_toKey();
-    function property(path9) {
-      return isKey(path9) ? baseProperty(toKey(path9)) : basePropertyDeep(path9);
+    function property(path10) {
+      return isKey(path10) ? baseProperty(toKey(path10)) : basePropertyDeep(path10);
     }
     module2.exports = property;
   }
@@ -6301,8 +6301,8 @@ var require_has = __commonJS({
   "../../../../ext/maps/node_modules/lodash/has.js"(exports2, module2) {
     var baseHas = require_baseHas();
     var hasPath = require_hasPath();
-    function has(object2, path9) {
-      return object2 != null && hasPath(object2, path9, baseHas);
+    function has(object2, path10) {
+      return object2 != null && hasPath(object2, path10, baseHas);
     }
     module2.exports = has;
   }
@@ -7198,14 +7198,14 @@ var require_baseSet = __commonJS({
     var isIndex = require_isIndex();
     var isObject2 = require_isObject();
     var toKey = require_toKey();
-    function baseSet(object2, path9, value, customizer) {
+    function baseSet(object2, path10, value, customizer) {
       if (!isObject2(object2)) {
         return object2;
       }
-      path9 = castPath(path9, object2);
-      var index = -1, length = path9.length, lastIndex = length - 1, nested = object2;
+      path10 = castPath(path10, object2);
+      var index = -1, length = path10.length, lastIndex = length - 1, nested = object2;
       while (nested != null && ++index < length) {
-        var key = toKey(path9[index]), newValue = value;
+        var key = toKey(path10[index]), newValue = value;
         if (key === "__proto__" || key === "constructor" || key === "prototype") {
           return object2;
         }
@@ -7213,7 +7213,7 @@ var require_baseSet = __commonJS({
           var objValue = nested[key];
           newValue = customizer ? customizer(objValue, key, nested) : void 0;
           if (newValue === void 0) {
-            newValue = isObject2(objValue) ? objValue : isIndex(path9[index + 1]) ? [] : {};
+            newValue = isObject2(objValue) ? objValue : isIndex(path10[index + 1]) ? [] : {};
           }
         }
         assignValue(nested, key, newValue);
@@ -7234,9 +7234,9 @@ var require_basePickBy = __commonJS({
     function basePickBy(object2, paths, predicate) {
       var index = -1, length = paths.length, result = {};
       while (++index < length) {
-        var path9 = paths[index], value = baseGet(object2, path9);
-        if (predicate(value, path9)) {
-          baseSet(result, castPath(path9, object2), value);
+        var path10 = paths[index], value = baseGet(object2, path10);
+        if (predicate(value, path10)) {
+          baseSet(result, castPath(path10, object2), value);
         }
       }
       return result;
@@ -7260,8 +7260,8 @@ var require_pickBy = __commonJS({
         return [prop];
       });
       predicate = baseIteratee(predicate);
-      return basePickBy(object2, props, function(value, path9) {
-        return predicate(value, path9[0]);
+      return basePickBy(object2, props, function(value, path10) {
+        return predicate(value, path10[0]);
       });
     }
     module2.exports = pickBy;
@@ -11009,12 +11009,12 @@ var require_tokens = __commonJS({
       });
     }
     exports2.assignCategoriesMapProp = assignCategoriesMapProp;
-    function singleAssignCategoriesToksMap(path9, nextNode) {
-      (0, forEach_1.default)(path9, function(pathNode) {
+    function singleAssignCategoriesToksMap(path10, nextNode) {
+      (0, forEach_1.default)(path10, function(pathNode) {
         nextNode.categoryMatchesMap[pathNode.tokenTypeIdx] = true;
       });
       (0, forEach_1.default)(nextNode.CATEGORIES, function(nextCategory) {
-        var newPath = path9.concat(nextNode);
+        var newPath = path10.concat(nextNode);
         if (!(0, includes_1.default)(newPath, nextCategory)) {
           singleAssignCategoriesToksMap(newPath, nextCategory);
         }
@@ -12121,10 +12121,10 @@ var require_interpreter = __commonJS({
       /** @class */
       (function(_super) {
         __extends(AbstractNextPossibleTokensWalker2, _super);
-        function AbstractNextPossibleTokensWalker2(topProd, path9) {
+        function AbstractNextPossibleTokensWalker2(topProd, path10) {
           var _this = _super.call(this) || this;
           _this.topProd = topProd;
-          _this.path = path9;
+          _this.path = path10;
           _this.possibleTokTypes = [];
           _this.nextProductionName = "";
           _this.nextProductionOccurrence = 0;
@@ -12178,9 +12178,9 @@ var require_interpreter = __commonJS({
       /** @class */
       (function(_super) {
         __extends(NextAfterTokenWalker2, _super);
-        function NextAfterTokenWalker2(topProd, path9) {
-          var _this = _super.call(this, topProd, path9) || this;
-          _this.path = path9;
+        function NextAfterTokenWalker2(topProd, path10) {
+          var _this = _super.call(this, topProd, path10) || this;
+          _this.path = path10;
           _this.nextTerminalName = "";
           _this.nextTerminalOccurrence = 0;
           _this.nextTerminalName = _this.path.lastTok.name;
@@ -12898,10 +12898,10 @@ var require_lookahead = __commonJS({
       }
       return result;
     }
-    function pathToHashKeys(path9) {
+    function pathToHashKeys(path10) {
       var keys = [""];
-      for (var i2 = 0; i2 < path9.length; i2++) {
-        var tokType = path9[i2];
+      for (var i2 = 0; i2 < path10.length; i2++) {
+        var tokType = path10[i2];
         var longerKeys = [];
         for (var j = 0; j < keys.length; j++) {
           var currShorterKey = keys[j];
@@ -13242,9 +13242,9 @@ var require_checks = __commonJS({
       return errors;
     }
     exports2.validateRuleIsOverridden = validateRuleIsOverridden;
-    function validateNoLeftRecursion(topRule, currRule, errMsgProvider, path9) {
-      if (path9 === void 0) {
-        path9 = [];
+    function validateNoLeftRecursion(topRule, currRule, errMsgProvider, path10) {
+      if (path10 === void 0) {
+        path10 = [];
       }
       var errors = [];
       var nextNonTerminals = getFirstNoneTerminal(currRule.definition);
@@ -13257,15 +13257,15 @@ var require_checks = __commonJS({
           errors.push({
             message: errMsgProvider.buildLeftRecursionError({
               topLevelRule: topRule,
-              leftRecursionPath: path9
+              leftRecursionPath: path10
             }),
             type: parser_1.ParserDefinitionErrorType.LEFT_RECURSION,
             ruleName
           });
         }
-        var validNextSteps = (0, difference_1.default)(nextNonTerminals, path9.concat([topRule]));
+        var validNextSteps = (0, difference_1.default)(nextNonTerminals, path10.concat([topRule]));
         var errorsFromNextSteps = (0, flatMap_1.default)(validNextSteps, function(currRefRule) {
-          var newPath = (0, clone_1.default)(path9);
+          var newPath = (0, clone_1.default)(path10);
           newPath.push(currRefRule);
           return validateNoLeftRecursion(topRule, currRefRule, errMsgProvider, newPath);
         });
@@ -20040,8 +20040,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path9) {
-      let input = path9;
+    function removeDotSegments(path10) {
+      let input = path10;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -20115,11 +20115,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path9) {
-      if (path9 === "" || path9[0] === "/") {
-        return removeDotSegments(path9);
+    function removeDotSegmentsRelative(path10) {
+      if (path10 === "" || path10[0] === "/") {
+        return removeDotSegments(path10);
       }
-      const segments = path9.split("/");
+      const segments = path10.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -20482,8 +20482,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path9 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path9 && path9 !== "/" ? path9 : void 0;
+        const path10 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path10 && path10 !== "/" ? path10 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -24577,14 +24577,14 @@ var require_dynamicDefaults = __commonJS({
         compile(schema, _parentSchema, it) {
           if (!it.opts.useDefaults || it.compositeRule)
             return () => true;
-          const fs8 = {};
+          const fs9 = {};
           for (const key in schema)
-            fs8[key] = getDefault(schema[key]);
+            fs9[key] = getDefault(schema[key]);
           const empty = it.opts.useDefaults === "empty";
           return (data) => {
             for (const prop in schema) {
               if (data[prop] === void 0 || empty && (data[prop] === null || data[prop] === "")) {
-                data[prop] = fs8[prop]();
+                data[prop] = fs9[prop]();
               }
             }
             return true;
@@ -25572,25 +25572,25 @@ var require_utils2 = __commonJS({
       }
       mkdirSync(folder);
     };
-    Utils.prototype.writeFileTo = function(path9, content, overwrite, attr) {
+    Utils.prototype.writeFileTo = function(path10, content, overwrite, attr) {
       const self2 = this;
-      if (self2.fs.existsSync(path9)) {
+      if (self2.fs.existsSync(path10)) {
         if (!overwrite) return false;
-        var stat = self2.fs.statSync(path9);
+        var stat = self2.fs.statSync(path10);
         if (stat.isDirectory()) {
           return false;
         }
       }
-      var folder = pth.dirname(path9);
+      var folder = pth.dirname(path10);
       if (!self2.fs.existsSync(folder)) {
         self2.makeDir(folder);
       }
       var fd;
       try {
-        fd = self2.fs.openSync(path9, "w", 438);
+        fd = self2.fs.openSync(path10, "w", 438);
       } catch (e2) {
-        self2.fs.chmodSync(path9, 438);
-        fd = self2.fs.openSync(path9, "w", 438);
+        self2.fs.chmodSync(path10, 438);
+        fd = self2.fs.openSync(path10, "w", 438);
       }
       if (fd) {
         try {
@@ -25599,22 +25599,22 @@ var require_utils2 = __commonJS({
           self2.fs.closeSync(fd);
         }
       }
-      self2.fs.chmodSync(path9, attr || 438);
+      self2.fs.chmodSync(path10, attr || 438);
       return true;
     };
-    Utils.prototype.writeFileToAsync = function(path9, content, overwrite, attr, callback) {
+    Utils.prototype.writeFileToAsync = function(path10, content, overwrite, attr, callback) {
       if (typeof attr === "function") {
         callback = attr;
         attr = void 0;
       }
       const self2 = this;
-      self2.fs.exists(path9, function(exist) {
+      self2.fs.exists(path10, function(exist) {
         if (exist && !overwrite) return callback(false);
-        self2.fs.stat(path9, function(err, stat) {
+        self2.fs.stat(path10, function(err, stat) {
           if (exist && stat && stat.isDirectory()) {
             return callback(false);
           }
-          var folder = pth.dirname(path9);
+          var folder = pth.dirname(path10);
           self2.fs.exists(folder, function(exists) {
             if (!exists) {
               try {
@@ -25627,16 +25627,16 @@ var require_utils2 = __commonJS({
               self2.fs.write(fd, content, 0, content.length, 0, function(writeErr) {
                 self2.fs.close(fd, function() {
                   if (writeErr) return callback(false);
-                  self2.fs.chmod(path9, attr || 438, function() {
+                  self2.fs.chmod(path10, attr || 438, function() {
                     callback(true);
                   });
                 });
               });
             };
-            self2.fs.open(path9, "w", 438, function(err2, fd) {
+            self2.fs.open(path10, "w", 438, function(err2, fd) {
               if (err2) {
-                self2.fs.chmod(path9, 438, function() {
-                  self2.fs.open(path9, "w", 438, function(retryErr, fd2) {
+                self2.fs.chmod(path10, 438, function() {
+                  self2.fs.open(path10, "w", 438, function(retryErr, fd2) {
                     if (retryErr || !fd2) return callback(false);
                     writeToFd(fd2);
                   });
@@ -25672,10 +25672,10 @@ var require_utils2 = __commonJS({
         if (stat.isSymbolicLink()) throw Errors.FILE_IN_THE_WAY(`"${cur}"`);
       }
     };
-    Utils.prototype.findFiles = function(path9) {
+    Utils.prototype.findFiles = function(path10) {
       const self2 = this;
       const canLstat = typeof self2.fs.lstatSync === "function";
-      const rootReal = self2.fs.realpathSync(path9);
+      const rootReal = self2.fs.realpathSync(path10);
       function escapesRoot(p) {
         if (!canLstat) return false;
         if (!self2.fs.lstatSync(p).isSymbolicLink()) return false;
@@ -25694,23 +25694,23 @@ var require_utils2 = __commonJS({
         }
         let files = [];
         self2.fs.readdirSync(dir).forEach(function(file) {
-          const path10 = pth.join(dir, file);
-          if (escapesRoot(path10)) return;
-          const stat = self2.fs.statSync(path10);
-          if (!pattern || pattern.test(path10)) {
-            files.push(pth.normalize(path10) + (stat.isDirectory() ? self2.sep : ""));
+          const path11 = pth.join(dir, file);
+          if (escapesRoot(path11)) return;
+          const stat = self2.fs.statSync(path11);
+          if (!pattern || pattern.test(path11)) {
+            files.push(pth.normalize(path11) + (stat.isDirectory() ? self2.sep : ""));
           }
           if (stat.isDirectory() && recursive) {
-            const realDir = self2.fs.realpathSync(path10);
+            const realDir = self2.fs.realpathSync(path11);
             if (!visited.has(realDir)) {
               visited.add(realDir);
-              files = files.concat(findSync(path10, pattern, recursive, visited));
+              files = files.concat(findSync(path11, pattern, recursive, visited));
             }
           }
         });
         return files;
       }
-      return findSync(path9, void 0, true, /* @__PURE__ */ new Set([rootReal]));
+      return findSync(path10, void 0, true, /* @__PURE__ */ new Set([rootReal]));
     };
     Utils.prototype.findFilesAsync = function(dir, cb) {
       const self2 = this;
@@ -25807,14 +25807,14 @@ var require_utils2 = __commonJS({
           return "UNSUPPORTED (" + method + ")";
       }
     };
-    Utils.canonical = function(path9) {
-      if (!path9) return "";
-      const safeSuffix = pth.posix.normalize("/" + path9.split("\\").join("/"));
+    Utils.canonical = function(path10) {
+      if (!path10) return "";
+      const safeSuffix = pth.posix.normalize("/" + path10.split("\\").join("/"));
       return pth.join(".", safeSuffix);
     };
-    Utils.zipnamefix = function(path9) {
-      if (!path9) return "";
-      const safeSuffix = pth.posix.normalize("/" + path9.split("\\").join("/"));
+    Utils.zipnamefix = function(path10) {
+      if (!path10) return "";
+      const safeSuffix = pth.posix.normalize("/" + path10.split("\\").join("/"));
       return pth.posix.join(".", safeSuffix);
     };
     Utils.findLast = function(arr, callback) {
@@ -25831,9 +25831,9 @@ var require_utils2 = __commonJS({
       prefix = pth.resolve(pth.normalize(prefix));
       var parts = name.split("/");
       for (var i2 = 0, l2 = parts.length; i2 < l2; i2++) {
-        var path9 = pth.normalize(pth.join(prefix, parts.slice(i2, l2).join(pth.sep)));
-        if (path9 === prefix || path9.startsWith(prefix + pth.sep)) {
-          return path9;
+        var path10 = pth.normalize(pth.join(prefix, parts.slice(i2, l2).join(pth.sep)));
+        if (path10 === prefix || path10.startsWith(prefix + pth.sep)) {
+          return path10;
         }
       }
       return pth.normalize(pth.join(prefix, pth.basename(name)));
@@ -25883,8 +25883,8 @@ var require_utils2 = __commonJS({
 var require_fattr = __commonJS({
   "../../../../ext/maps/node_modules/adm-zip/util/fattr.js"(exports2, module2) {
     var pth = require("path");
-    module2.exports = function(path9, { fs: fs8 }) {
-      var _path = path9 || "", _obj = newAttr(), _stat = null;
+    module2.exports = function(path10, { fs: fs9 }) {
+      var _path = path10 || "", _obj = newAttr(), _stat = null;
       function newAttr() {
         return {
           directory: false,
@@ -25895,8 +25895,8 @@ var require_fattr = __commonJS({
           atime: 0
         };
       }
-      if (_path && fs8.existsSync(_path)) {
-        _stat = fs8.statSync(_path);
+      if (_path && fs9.existsSync(_path)) {
+        _stat = fs9.statSync(_path);
         _obj.directory = _stat.isDirectory();
         _obj.mtime = _stat.mtime;
         _obj.atime = _stat.atime;
@@ -38839,17 +38839,17 @@ var require_polygon_clipping_cjs = __commonJS({
 });
 
 // extraire.ts
-var import_fs7 = __toESM(require("fs"));
+var import_fs8 = __toESM(require("fs"));
 var import_os2 = __toESM(require("os"));
-var import_path8 = __toESM(require("path"));
+var import_path9 = __toESM(require("path"));
 
 // dir-archive.ts
 var import_fs = __toESM(require("fs"));
 var import_path = __toESM(require("path"));
 var import_cityhash = __toESM(require_cityhash());
 var DirArchive = class {
-  constructor(path9, scsSource) {
-    this.path = path9;
+  constructor(path10, scsSource) {
+    this.path = path10;
     this.scsSource = scsSource;
   }
   isValid() {
@@ -45311,8 +45311,8 @@ function parseDefFiles(entries, application) {
   const companies = /* @__PURE__ */ new Map();
   const cargoes = /* @__PURE__ */ new Map();
   const ferries = /* @__PURE__ */ new Map();
-  const processAndAdd = (path9, dlcGuard, schema, p, m2) => {
-    const t2 = convertSiiToJson(path9, entries, schema);
+  const processAndAdd = (path10, dlcGuard, schema, p, m2) => {
+    const t2 = convertSiiToJson(path10, entries, schema);
     const u3 = p(t2, entries);
     if (u3) {
       m2.set(u3.token, { ...u3, dlcGuard });
@@ -45332,17 +45332,17 @@ function parseDefFiles(entries, application) {
       dlcGuard = 0;
     }
     const includePaths = parseIncludeOnlySii(`def/${f3}`, entries);
-    for (const path9 of includePaths) {
+    for (const path10 of includePaths) {
       if (f3.startsWith("city.")) {
-        processAndAdd(path9, dlcGuard, CitySiiSchema, processCityJson, cities);
+        processAndAdd(path10, dlcGuard, CitySiiSchema, processCityJson, cities);
       } else if (f3.startsWith("country.")) {
         const partialCountry = processCountryJson(
-          convertSiiToJson(path9, entries, CountrySiiSchema)
+          convertSiiToJson(path10, entries, CountrySiiSchema)
         );
         if (partialCountry) {
           const truckSpeedLimits = processSpeedLimitJson(
             convertSiiToJson(
-              path9.replace(".sui", "/speed_limits.sii"),
+              path10.replace(".sui", "/speed_limits.sii"),
               entries,
               SpeedLimitSiiSchema
             )
@@ -45354,7 +45354,7 @@ function parseDefFiles(entries, application) {
         }
       } else if (f3.startsWith("company.")) {
         processAndAdd(
-          path9,
+          path10,
           dlcGuard,
           CompanySiiSchema,
           processCompanyJson,
@@ -45362,7 +45362,7 @@ function parseDefFiles(entries, application) {
         );
       } else if (f3.startsWith("cargo.")) {
         processAndAdd(
-          path9,
+          path10,
           dlcGuard,
           CargoDataSiiSchema,
           processCargoJson,
@@ -45370,7 +45370,7 @@ function parseDefFiles(entries, application) {
         );
       } else if (f3.startsWith("ferry.")) {
         processAndAdd(
-          path9,
+          path10,
           dlcGuard,
           FerrySiiSchema,
           processFerryJson,
@@ -45752,28 +45752,28 @@ function processPrefabJson(obj, entries) {
     ([key, o3]) => [key.split(".")[1], o3.prefabDesc.substring(1)]
   );
   const prefabs = /* @__PURE__ */ new Map();
-  for (const [token2, path9] of prefabTuples) {
-    const ppdFile = entries.files.get(path9);
+  for (const [token2, path10] of prefabTuples) {
+    const ppdFile = entries.files.get(path10);
     if (!ppdFile) {
       logger.warn(`could not find prefab file for ${token2}`);
       continue;
     }
     const ppd = parsePrefabPpd(ppdFile.read());
     if (false) {
-      const pmgPath = path9.replace(
+      const pmgPath = path10.replace(
         /(_spawn|_roof_trigger_rt|_rt|_trigger)?\.ppd$/,
         ".pmg"
       );
       const pmgFile = entries.files.get(pmgPath);
       if (!pmgFile) {
         logger.warn(
-          `could not find pmg file ${pmgPath} for ${token2} (${path9})`
+          `could not find pmg file ${pmgPath} for ${token2} (${path10})`
         );
       } else {
       }
     }
     prefabs.set(token2, {
-      path: path9,
+      path: path10,
       ...ppd
     });
   }
@@ -45816,25 +45816,25 @@ function processModelJson(obj, entries) {
     ([key, o3]) => [key.split(".")[1], o3.modelDesc?.substring(1)]
   );
   const buildings = /* @__PURE__ */ new Map();
-  for (const [token2, path9] of modelTuples) {
-    if (path9 == null) {
+  for (const [token2, path10] of modelTuples) {
+    if (path10 == null) {
       continue;
     }
-    if (!path9.endsWith(".pmd")) {
+    if (!path10.endsWith(".pmd")) {
       continue;
     }
-    const isProbablyBuildingModel = /^model2?\/building\//.exec(path9) ?? /^model2?\/panorama\/.*building/.exec(path9);
+    const isProbablyBuildingModel = /^model2?\/building\//.exec(path10) ?? /^model2?\/panorama\/.*building/.exec(path10);
     if (true) {
       continue;
     }
-    const pmgPath = path9.replace(/\.pmd$/, ".pmg");
+    const pmgPath = path10.replace(/\.pmd$/, ".pmg");
     const pmgFile = entries.files.get(pmgPath);
     if (!pmgFile) {
       logger.warn(`could not find pmg file ${pmgPath} for ${token2}`);
       continue;
     }
     const pmg = parseModelPmg(pmgFile.read());
-    buildings.set(token2, { path: path9, ...pmg });
+    buildings.set(token2, { path: path10, ...pmg });
   }
   return { buildings, vegetation };
 }
@@ -46207,10 +46207,10 @@ var MetadataEntryHeader = new Struct({
   type: uint8
 });
 var ScsArchive = class {
-  constructor(path9, scsSource) {
-    this.path = path9;
+  constructor(path10, scsSource) {
+    this.path = path10;
     this.scsSource = scsSource;
-    this.fd = import_fs2.default.openSync(path9, "r");
+    this.fd = import_fs2.default.openSync(path10, "r");
     const buffer = Buffer.alloc(FileHeader.size());
     import_fs2.default.readSync(this.fd, buffer, { length: buffer.length });
     this.header = FileHeader.fromBuffer(buffer);
@@ -48631,13 +48631,13 @@ var RBush = class {
     if (!item) return this;
     let node = this.data;
     const bbox = this.toBBox(item);
-    const path9 = [];
+    const path10 = [];
     const indexes = [];
     let i2, parent, goingUp;
-    while (node || path9.length) {
+    while (node || path10.length) {
       if (!node) {
-        node = path9.pop();
-        parent = path9[path9.length - 1];
+        node = path10.pop();
+        parent = path10[path10.length - 1];
         i2 = indexes.pop();
         goingUp = true;
       }
@@ -48645,13 +48645,13 @@ var RBush = class {
         const index = findItem(item, node.children, equalsFn);
         if (index !== -1) {
           node.children.splice(index, 1);
-          path9.push(node);
-          this._condense(path9);
+          path10.push(node);
+          this._condense(path10);
           return this;
         }
       }
       if (!goingUp && !node.leaf && contains(node, bbox)) {
-        path9.push(node);
+        path10.push(node);
         indexes.push(i2);
         i2 = 0;
         parent = node;
@@ -48719,10 +48719,10 @@ var RBush = class {
     calcBBox(node, this.toBBox);
     return node;
   }
-  _chooseSubtree(bbox, node, level, path9) {
+  _chooseSubtree(bbox, node, level, path10) {
     while (true) {
-      path9.push(node);
-      if (node.leaf || path9.length - 1 === level) break;
+      path10.push(node);
+      if (node.leaf || path10.length - 1 === level) break;
       let minArea = Infinity;
       let minEnlargement = Infinity;
       let targetNode;
@@ -48829,19 +48829,19 @@ var RBush = class {
     }
     return margin;
   }
-  _adjustParentBBoxes(bbox, path9, level) {
+  _adjustParentBBoxes(bbox, path10, level) {
     for (let i2 = level; i2 >= 0; i2--) {
-      extend(path9[i2], bbox);
+      extend(path10[i2], bbox);
     }
   }
-  _condense(path9) {
-    for (let i2 = path9.length - 1, siblings; i2 >= 0; i2--) {
-      if (path9[i2].children.length === 0) {
+  _condense(path10) {
+    for (let i2 = path10.length - 1, siblings; i2 >= 0; i2--) {
+      if (path10[i2].children.length === 0) {
         if (i2 > 0) {
-          siblings = path9[i2 - 1].children;
-          siblings.splice(siblings.indexOf(path9[i2]), 1);
+          siblings = path10[i2 - 1].children;
+          siblings.splice(siblings.indexOf(path10[i2]), 1);
         } else this.clear();
-      } else calcBBox(path9[i2], this.toBBox);
+      } else calcBBox(path10[i2], this.toBBox);
     }
   }
 };
@@ -49318,13 +49318,13 @@ function convertToMapGeoJson(tsMapData, options) {
   logger3.log("creating roads and quadtree of prefab-adjacent roads...");
   const roadFeatures = [];
   for (const r4 of roads.values()) {
-    const fs8 = roadToFeature(
+    const fs9 = roadToFeature(
       r4,
       assertExists(roadLooks.get(r4.roadLookToken)),
       nodes,
       dividerFeatures
     );
-    for (const f3 of fs8) {
+    for (const f3 of fs9) {
       roadFeatures.push(f3);
       if (prefabNodeUids.has(r4.startNodeUid)) {
         const node = assertExists(nodes.get(r4.startNodeUid));
@@ -50615,7 +50615,7 @@ function terreDuJeu(features, opts = {}) {
 // tuiles.ts
 var ZMIN = 2;
 var ZMAX = 10;
-var FORMAT = 5;
+var FORMAT = 6;
 function gardesVisibles(map, fichiersScs) {
   const src2 = map === "usa" ? AtsScsSourceToDlcGuard : Ets2ScsSourceToDlcGuard;
   const gardes = map === "usa" ? AtsDlcGuards : Ets2DlcGuards;
@@ -50888,6 +50888,35 @@ function fondDuJeu(villes, usa) {
     for (const mp of morceaux) terres.push({ type: "Feature", properties: { t: "l" }, geometry: { type: "Polygon", coordinates: mp.map((r4) => r4.map(deformer)) } });
   }
   return { terres, reperes: reperes.length };
+}
+
+// aires.ts
+var import_fs7 = __toESM(require("fs"));
+var import_path8 = __toESM(require("path"));
+var PROCHE = 150;
+function ecrireAires(pois, outDir2) {
+  const groupes = [];
+  const cases = /* @__PURE__ */ new Map();
+  for (const p of pois) {
+    const parking = p.icon === "parking_ico", station = p.icon === "gas_ico";
+    if (p.type !== "facility" || p.secret || !(parking || station)) continue;
+    const cx = Math.floor(p.x / PROCHE), cz = Math.floor(p.y / PROCHE);
+    let g3;
+    for (let i2 = -1; i2 <= 1 && !g3; i2++) for (let j = -1; j <= 1 && !g3; j++) {
+      g3 = cases.get(`${cx + i2}|${cz + j}`)?.find((a2) => Math.hypot(a2.x - p.x, a2.z - p.y) <= PROCHE);
+    }
+    if (!g3) {
+      g3 = { x: p.x, z: p.y, n: 0, parking: 0, station: 0 };
+      groupes.push(g3);
+      const cle = `${cx}|${cz}`;
+      cases.set(cle, [...cases.get(cle) ?? [], g3]);
+    }
+    g3.n++;
+    if (parking) g3.parking = 1;
+    if (station) g3.station = 1;
+  }
+  import_fs7.default.writeFileSync(import_path8.default.join(outDir2, "aires.json"), JSON.stringify({ aires: groupes.map((g3) => [Math.round(g3.x), Math.round(g3.z), g3.parking, g3.station]) }));
+  return { aires: groupes.filter((g3) => g3.parking).length, stations: groupes.filter((g3) => g3.station).length };
 }
 
 // ouvriers.ts
@@ -51900,11 +51929,11 @@ async function principal() {
         etape("lecture", { fait, total });
       }
     };
-    import_fs7.default.mkdirSync(outDir, { recursive: true });
-    const scs = import_fs7.default.readdirSync(gameDir).filter((f3) => f3.endsWith(".scs")).map((f3) => import_path8.default.join(gameDir, f3));
+    import_fs8.default.mkdirSync(outDir, { recursive: true });
+    const scs = import_fs8.default.readdirSync(gameDir).filter((f3) => f3.endsWith(".scs")).map((f3) => import_path9.default.join(gameDir, f3));
     const empreinte = scs.map((f3) => {
-      const st = import_fs7.default.statSync(f3);
-      return [import_path8.default.basename(f3), st.size, Math.round(st.mtimeMs)];
+      const st = import_fs8.default.statSync(f3);
+      return [import_path9.default.basename(f3), st.size, Math.round(st.mtimeMs)];
     });
     etape("lecture", { fait: 0, total: 0, ouvriers: nombreOuvriers() });
     let r4 = await parseMapFiles(scs, { includeDlc: true, mode: "all" });
@@ -51912,6 +51941,7 @@ async function principal() {
     etape("conversion", { version });
     {
       const donnees = r4.mapData;
+      const aires = ecrireAires(donnees.pois, outDir);
       r4 = null;
       const source = {
         has: (n2) => n2.startsWith(map + "-") && n2.slice(map.length + 1, -5) in donnees,
@@ -51948,17 +51978,17 @@ async function principal() {
       } catch (e2) {
         process.stderr.write("[TCH Map] fond non recal\xE9 : " + (e2 && e2.message) + "\n");
       }
-      if (process.env.TCH_DEBUG) import_fs7.default.writeFileSync(import_path8.default.join(outDir, "fond-debug.geojson"), JSON.stringify({ type: "FeatureCollection", features: fond }));
+      if (process.env.TCH_DEBUG) import_fs8.default.writeFileSync(import_path9.default.join(outDir, "fond-debug.geojson"), JSON.stringify({ type: "FeatureCollection", features: fond }));
       if (!fond.length) {
         try {
-          const f3 = process.env.TCH_FOND || import_path8.default.join(import_path8.default.dirname(process.argv[1]), "..", "viewer", "fond", map === "usa" ? "terres.geojson" : "terres-ets2.geojson");
-          fond = JSON.parse(import_fs7.default.readFileSync(f3, "utf8")).features;
+          const f3 = process.env.TCH_FOND || import_path9.default.join(import_path9.default.dirname(process.argv[1]), "..", "viewer", "fond", map === "usa" ? "terres.geojson" : "terres-ets2.geojson");
+          fond = JSON.parse(import_fs8.default.readFileSync(f3, "utf8")).features;
         } catch {
         }
       }
       etape("tuiles");
-      const res = { ...ecrireCarte(gj, outDir, gardesVisibles(map, scs), fond), reperes };
-      import_fs7.default.writeFileSync(import_path8.default.join(outDir, "info.json"), JSON.stringify({ jeu: map === "usa" ? "ats" : "ets2", version, date: (/* @__PURE__ */ new Date()).toISOString(), empreinte, ...res }));
+      const res = { ...ecrireCarte(gj, outDir, gardesVisibles(map, scs), fond), reperes, ...aires };
+      import_fs8.default.writeFileSync(import_path9.default.join(outDir, "info.json"), JSON.stringify({ jeu: map === "usa" ? "ats" : "ets2", version, date: (/* @__PURE__ */ new Date()).toISOString(), empreinte, ...res }));
       etape("fini", res);
     }
     terminer(0);

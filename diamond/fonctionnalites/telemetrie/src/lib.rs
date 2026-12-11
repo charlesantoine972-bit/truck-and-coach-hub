@@ -14,7 +14,7 @@ mod vues;
 #[cfg(test)]
 mod tests_etat;
 
-pub use boite_noire::{marque_par_le_joueur as moment_marque, DOSSIER as DOSSIER_BOITE_NOIRE};
+pub use boite_noire::{horodatage_id as heure_enregistrement, marque_par_le_joueur as moment_marque, DOSSIER as DOSSIER_BOITE_NOIRE};
 pub use etat::{Etat, Evenement};
 pub use mission::{mission_car_job, mission_jeu};
 pub use reprise::{dossiers_classiques, reprendre_historique};
@@ -185,7 +185,9 @@ impl Telemetrie {
     /// Boîte noire (lot 4.6) : enregistrements gardés, du plus récent au plus ancien, sans les relevés.
     /// Les fichiers sont lus hors du verrou : la réception des messages du jeu n'attend pas.
     pub fn boite_noire(&self) -> Value {
-        match self.avec(|e| e.dossier_boite()) { Some(d) => boite_noire::liste(&d, &mut self.interne.resumes.lock().unwrap_or_else(|p| p.into_inner())), None => self.avec(|e| e.boite_liste_memoire()) }
+        let Some(d) = self.avec(|e| e.dossier_boite()) else { return self.avec(|e| e.boite_liste_memoire()) };
+        let mut resumes = self.interne.resumes.lock().unwrap_or_else(|p| p.into_inner());
+        boite_noire::liste(&d, &mut resumes)
     }
 
     /// Boîte noire : enregistrement complet (relevés en colonnes), `None` s'il n'existe pas.

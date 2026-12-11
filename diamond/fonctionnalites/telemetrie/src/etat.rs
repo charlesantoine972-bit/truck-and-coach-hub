@@ -300,5 +300,6 @@ impl Etat {
         self.finir("interrompue", None, true, t);
         self.sauver();
         self.boite_fermer();
+        self.boite_ecrire(false); // dernier essai pour les enregistrements en attente
     }
 }

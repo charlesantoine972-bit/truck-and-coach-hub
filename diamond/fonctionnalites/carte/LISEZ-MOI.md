@@ -36,6 +36,11 @@ carte_jeu.quand_fini(move |game, rev| s.envoyer(&json!({ "type": "donnees", "gam
 | `tchMap.annuler()` | `carte_jeu.annuler()` | aussi à la fermeture, avec `serveur.arreter()` |
 | lancement automatique (20 s après le démarrage) | `if carteAuto { for g in [actif, autre] { if a_preparer(g, dir) { lancer(g, dir, en_jeu, true, p); break } } }` | |
 
+## Copilote des pauses et des pleins (`copilote.rs`)
+
+Calcul pur : l'aire ou la station à proposer, d'après `aires.json` (données écrites par la préparation), la position, le cap, la
+destination, la pause obligatoire et l'autonomie. Distances estimées : le jeu ne donne pas l'itinéraire. Seuils à régler en vrai jeu.
+
 ## Différences avec le JS
 
 - WebView2 (Windows) sert les protocoles de Tauri sous `http://tchmap.localhost/…` : `tuile_depuis_adresse` accepte les deux formes. L'interface devra demander `http://tchmap.localhost/<jeu>/<z>/<x>/<y>.png` sous Windows.

@@ -1,8 +1,9 @@
 //! Pilotage d'OBS (Bloc 4) : réglages du joueur et actions sur le tampon de relecture. Voir LISEZ-MOI.md.
-pub mod client;
+mod client;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use client::Client;
+pub use client::TAMPON_ARRETE;
 use serde_json::{json, Value};
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
@@ -75,6 +76,8 @@ pub fn regler(dossier: &Path, patch: &Value) -> Result<Value, String> { regler_a
 
 fn regler_avec(dossier: &Path, patch: &Value, ch: &dyn Chiffreur) -> Result<Value, String> {
     let _v = verrou();
+    // Fichier bloqué un instant (antivirus) : ne pas réécrire les valeurs de départ par-dessus le mot de passe.
+    if let Err(e) = std::fs::read(chemin(dossier)) { if e.kind() != std::io::ErrorKind::NotFound { return Err(format!("Réglages d’OBS illisibles pour l’instant : {e}")); } }
     let mut r = Reglages::lire(dossier);
     for (k, v) in patch.as_object().ok_or("Réglages d’OBS invalides.")? {
         match k.as_str() {

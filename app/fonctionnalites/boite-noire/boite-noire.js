@@ -3,7 +3,7 @@
    Données : window.tel.boite.* (CONTRAT-NOYAU.md) ; bnOuvrir est appelée par go() (commun/navigation.js). */
 const BN_NOMS = { choc: 'Choc', amende: 'Amende', freinage: 'Freinage brusque', volant: 'Coup de volant', vitesse: 'Excès de vitesse', livraison: 'Livraison', marque: 'Moment marqué' };
 const BN_PIECES = { engine: 'moteur', transmission: 'boîte de vitesses', cabin: 'cabine', chassis: 'châssis', wheels: 'roues', trailerChassis: 'châssis de la remorque', trailerWheels: 'roues de la remorque', trailerBody: 'caisse de la remorque', cargo: 'marchandise' };
-const bn = { liste: null, ouvert: null, filtre: 'tous', demande: 0 };
+const bn = { liste: null, ouvert: null, filtre: 'tous', demande: 0, lecture: 0 };
 const bnEl = id => document.getElementById(id);
 const bnDispo = () => !!(window.tel && window.tel.boite && window.tel.boite.liste);
 const bnNombre = (v, n = 0) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }).format(v);
@@ -13,9 +13,9 @@ const bnTrajet = e => e.mission && e.mission.from && e.mission.to ? `${e.mission
 function bnEtat(id, texte, erreur){ const e = bnEl(id); if (!e) return; e.textContent = texte || ''; e.classList.toggle('bn-erreur', !!erreur); }
 
 /* Instant par rapport au moment : « 12 s avant », « au moment », « 3 s après » */
-function bnInstant(ms){
-  const s = Math.round(Math.abs(ms) / 1000);
-  return s === 0 ? 'au moment' : `${s} s ${ms < 0 ? 'avant' : 'après'}`;
+function bnInstant(ms, n = 0){
+  const s = bnNombre(Math.abs(ms) / 1000, n);
+  return +s.replace(',', '.') === 0 ? 'au moment' : `${s} s ${ms < 0 ? 'avant' : 'après'}`;
 }
 /* Phrase d'un moment : ce que la boîte noire a vu */
 function bnPhrase(m, jeu){
@@ -41,7 +41,9 @@ async function bnOuvrir(view){
   if (view === 'boite-obs') { bnObsOuvrir(); return; }
   bn.ouvert = null; bnVue();
   const t = typeof rcToutes === 'function' && plPrefs && plPrefs.raccourcisJeu ? rcTexte(rcToutes().moment) : '';
-  bnEl('bnAide').textContent = t ? `En conduisant : ${t}.` : 'Pour le faire en conduisant, active les raccourcis en jeu dans Paramètres → Raccourcis clavier.';
+  bnEl('bnAide').textContent = t ? `En conduisant : ${t}.` : 'Pour le faire en conduisant, active les raccourcis en jeu.';
+  bnEl('bnRaccourcis').classList.toggle('hidden', !!t);
+  bnEtat('bnEtatMarque', '');
   bnEl('bnMarquer').disabled = !bnDispo();
   await bnCharger();
 }
@@ -59,11 +61,13 @@ function bnRendreListe(erreur){
   const l = bn.liste.filter(e => bnGarde(e, bn.filtre)), n = bn.liste.length;
   bnEl('bnFiltreBloc').classList.toggle('hidden', !n);
   bnEtat('bnEtat', erreur ? `Le dernier moment n’a pas pu être enregistré. ${erreur}` : !n ? '' : l.length === n ? `${n} moment${n > 1 ? 's' : ''} gardé${n > 1 ? 's' : ''}.` : `${l.length} sur ${n}.`, !!erreur);
+  const garde = document.activeElement && document.activeElement.closest('#bnListe .bn-lien');   // la liste peut se refaire toute seule : le focus reste sur son moment
   bnEl('bnListe').innerHTML = !n ? etatVide('Roule : les chocs, amendes, freinages brusques, coups de volant, excès de vitesse et livraisons arrivent ici tout seuls.', { titre: 'Aucun moment pour l’instant', compact: true })
     : !l.length ? '<p class="muted">Aucun moment de ce genre.</p>'
     : `<div class="fr-tab-wrap"><table class="fr-table bn-table"><caption class="sr-only">Moments gardés, du plus récent au plus ancien</caption>
       <thead><tr><th scope="col">Moment</th><th scope="col">Date</th><th scope="col">Trajet</th><th scope="col">Véhicule</th></tr></thead>
       <tbody>${l.map(e => `<tr><th scope="row"><button type="button" class="bn-lien" data-id="${esc(e.id)}">${esc(bnTitre(e))}<span class="sr-only">, ${esc(bnQuand(e.at))}</span></button>${e.marque ? '<span class="bn-marque">Marqué par toi</span>' : ''}</th><td>${esc(bnQuand(e.at))}</td><td>${esc(bnTrajet(e))}</td><td>${esc(e.camion || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  if (garde) { const b = [...document.querySelectorAll('#bnListe .bn-lien')].find(x => x.dataset.id === garde.dataset.id); if (b) b.focus(); }
 }
 async function bnMarquer(){
   const ok = await window.tel.boite.marquer().catch(() => false);
@@ -73,9 +77,11 @@ async function bnMarquer(){
 /* ---------- Détail d'un enregistrement ---------- */
 function bnVue(){ bnEl('bnVueListe').classList.toggle('hidden', !!bn.ouvert); bnEl('bnVueDetail').classList.toggle('hidden', !bn.ouvert); }
 async function bnDetail(id){
+  const demande = ++bn.lecture;
   const r = await window.tel.boite.lire(id).catch(e => ({ ok: false, error: e.message }));
+  if (demande !== bn.lecture || state.view !== 'boite-moments') return;   // autre moment choisi, ou page quittée
   if (!r.ok) { bnEtat('bnEtat', r.error || 'Lecture impossible.', true); return; }
-  bn.ouvert = r.data; bnVue(); bnRendreDetail(r.data);
+  bnRendreDetail(r.data); bn.ouvert = r.data; bnVue();
   document.querySelector('main').scrollTop = 0;
   bnEl('bnDetailTitre').focus();
 }
@@ -103,7 +109,7 @@ function bnReperes(positions){
 const BN_L = 640, BN_H = 170, BN_G = 44, BN_D = 8, BN_HAUT = 22, BN_BAS = 24;
 /* Graduations rondes : 3 à 5 traits */
 function bnGraduations(min, max){
-  const brut = (max - min) / 4 || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= brut);
+  const brut = (max - min) / 4 || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut);
   const l = []; for (let v = Math.ceil(min / pas) * pas; v <= max + pas / 1e6; v += pas) l.push(Math.round(v * 1e6) / 1e6);
   return l;
 }
@@ -113,14 +119,15 @@ function bnGraphe(g, e){
   g.x = x; g.y = y;
   const temps = []; for (let s = Math.ceil(t0 / 10000) * 10000; s <= t1; s += 10000) temps.push(s);
   return `<figure class="bn-figure"><figcaption>${g.titre}${g.limite ? `<span class="bn-cle">Vitesse</span><span class="bn-cle bn-cle-limite">Limitation</span>` : ''}</figcaption>
-    <svg class="bn-svg" viewBox="0 0 ${BN_L} ${BN_H}" role="img" aria-label="${esc(g.resume)}" data-graphe="${g.id}">
+    <div class="bn-defile"><svg class="bn-svg" viewBox="0 0 ${BN_L} ${BN_H}" role="img" aria-label="${esc(g.resume)}" data-graphe="${g.id}">
     ${bnGraduations(g.min, g.max).map(v => `<line class="bn-grille" x1="${BN_G}" x2="${BN_L - BN_D}" y1="${y(v)}" y2="${y(v)}"/><text x="${BN_G - 8}" y="${y(v) + 4}" text-anchor="end">${bnNombre(v, g.decimales)}</text>`).join('')}
     ${temps.map(s => `<text x="${x(s)}" y="${BN_H - 6}" text-anchor="middle">${s === 0 ? '0 s' : `${bnNombre(s / 1000)} s`}</text>`).join('')}
     ${e.moments.map(m => x(Math.min(m.at - e.at, t1))).map(d => `<line class="bn-repere" x1="${d}" x2="${d}" y1="${BN_HAUT - 4}" y2="${bas}"/>`).join('')}
     ${bnReperes(e.moments.map(m => [x(Math.min(m.at - e.at, t1)), 0])).map(g => `<text class="bn-texte-moment" x="${g.x}" y="12" text-anchor="middle">${g.texte}</text>`).join('')}
     ${g.limite ? `<path class="bn-limite" d="${bnChemin(t, g.limite, x, y)}"/>` : ''}<path class="bn-courbe" d="${bnChemin(t, g.valeurs, x, y)}"/>
-    <line class="bn-curseur" y1="${BN_HAUT}" y2="${bas}"/><circle class="bn-point" r="5"/></svg></figure>`;
+    <line class="bn-curseur" y1="${BN_HAUT}" y2="${bas}"/><circle class="bn-point" r="5"/></svg></div></figure>`;
 }
+const bnCap = (dx, dz) => Math.hypot(dx, dz) < 20 ? 'sur place' : 'vers ' + ['l’est', 'le sud-est', 'le sud', 'le sud-ouest', 'l’ouest', 'le nord-ouest', 'le nord', 'le nord-est'][(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) + 8) % 8];
 /* Tracé vu de dessus, nord en haut (x vers l'est, z vers le sud), même échelle dans les deux sens */
 function bnTrace(e){
   const { x: xs, z: zs, t } = e.releves, L = 480, H = 300, M = 28;
@@ -133,11 +140,11 @@ function bnTrace(e){
   const proche = ms => t.reduce((m, v, i) => Math.abs(v - ms) < Math.abs(t[m] - ms) ? i : m, 0);
   const moments = e.moments.map(m => proche(m.at - e.at));
   return `<figure class="bn-figure bn-trace"><figcaption>Tracé</figcaption>
-    <svg class="bn-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Tracé de la route vu de dessus, nord en haut." data-graphe="trace">
+    <div class="bn-defile"><svg class="bn-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Tracé de la route vu de dessus, nord en haut : du départ, le véhicule va ${bnCap(xs[xs.length - 1] - xs[0], zs[zs.length - 1] - zs[0])}." data-graphe="trace">
     <path class="bn-courbe" d="${d}"/><text x="${px(xs[0])}" y="${pz(zs[0]) + 18}" text-anchor="middle">Début</text>
     ${moments.map(i => `<circle class="bn-point-moment" r="6" cx="${px(xs[i])}" cy="${pz(zs[i])}"/>`).join('')}
     ${bnReperes(moments.map(i => [px(xs[i]), pz(zs[i])])).map(g => `<text class="bn-texte-moment" x="${g.x}" y="${g.y - 12}" text-anchor="middle">${g.texte}</text>`).join('')}
-    <circle class="bn-point" r="5"/></svg><p class="muted">Vu de dessus, nord en haut. ${e.moments.length > 1 ? 'Les ronds vides sont les moments' : 'Le rond vide est le moment'}, le point plein suit l’instant choisi.</p></figure>`;
+    <circle class="bn-point" r="5"/></svg></div><p class="muted">Vu de dessus, nord en haut. ${e.moments.length > 1 ? 'Les ronds vides sont les moments' : 'Le rond vide est le moment'}, le point plein suit l’instant choisi.</p></figure>`;
 }
 function bnGraphes(e){
   const r = e.releves, v = r.kmh.map(k => UNITS.fromKmh(k)), lim = r.limite.map(l => l == null ? null : UNITS.fromKmh(l));
@@ -157,8 +164,9 @@ function bnRendreDetail(e){
     <section class="panel" aria-labelledby="bnResumeTitre"><h3 id="bnResumeTitre">Ce qui s’est passé</h3>
       <ol class="bn-moments${e.moments.length > 1 ? '' : ' bn-seul'}">${e.moments.map(m => `<li>${esc(bnPhrase(m, e.jeu))}${m.at !== e.at ? ` <span class="muted">(${bnInstant(m.at - e.at)})</span>` : ''}</li>`).join('')}</ol>${e.moments.length > 1 ? '<p class="muted">Les mêmes numéros sont sur les courbes et le tracé.</p>' : ''}
       <p class="muted">${esc([e.camion, bnTrajet(e), e.mission && e.mission.cargo].filter(Boolean).join(' · '))}</p>
-      ${e.marque ? '<p>Tu as marqué ce moment : il n’est jamais effacé tout seul.</p>' : ''}</section>
+      <p>${e.marque ? 'Tu as marqué ce moment : il n’est jamais effacé tout seul.' : 'L’appli a gardé ce moment toute seule : il sera effacé quand 100 moments plus récents seront arrivés.'}</p></section>
     <section class="panel" aria-labelledby="bnCourbesTitre"><h3 id="bnCourbesTitre">Courbes et tracé</h3>
+      <p class="muted">Le « g » mesure la force que tu ressens : plus il est grand, plus le freinage ou le virage est fort.</p>
       <div class="bn-lecture"><label for="bnInstantR">Instant, en secondes autour du moment</label>
         <input type="range" id="bnInstantR" min="0" max="${n - 1}" step="1" value="${zero}">
         <dl class="bn-valeurs"><div><dt>Instant</dt><dd data-v="t"></dd></div><div><dt>Vitesse</dt><dd data-v="kmh"></dd></div><div><dt>Limitation</dt><dd data-v="limite"></dd></div><div><dt>Accélération</dt><dd data-v="lon"></dd></div><div><dt>Force de côté</dt><dd data-v="lat"></dd></div></dl></div>
@@ -166,9 +174,9 @@ function bnRendreDetail(e){
       <details><summary>Voir les chiffres</summary>${bnChiffres(e)}</details></section>
     <div><button type="button" class="btn" id="bnEffacer">Effacer ce moment</button></div>`;
   const choisir = i => {
-    const t = r.t[i], texte = { t: bnInstant(t), kmh: bnVitesse(r.kmh[i]), limite: r.limite[i] == null ? 'Aucune' : bnVitesse(r.limite[i]), lon: `${bnNombre(r.lon[i], 2)} g`, lat: `${bnNombre(Math.abs(r.lat[i]), 2)} g` };
+    const t = r.t[i], texte = { t: bnInstant(t, 1), kmh: bnVitesse(r.kmh[i]), limite: r.limite[i] == null ? 'Aucune' : bnVitesse(r.limite[i]), lon: `${bnNombre(r.lon[i], 2)} g`, lat: `${bnNombre(Math.abs(r.lat[i]), 2)} g` };
     Object.entries(texte).forEach(([k, v]) => { bnEl('bnDetailCorps').querySelector(`[data-v="${k}"]`).textContent = v; });
-    bnEl('bnInstantR').setAttribute('aria-valuetext', `${texte.t} : ${texte.kmh}, limitation ${texte.limite}, accélération ${texte.lon}`);
+    bnEl('bnInstantR').setAttribute('aria-valuetext', `${texte.t} : ${texte.kmh}, limitation ${texte.limite}, accélération ${texte.lon}, force de côté ${texte.lat}`);
     graphes.forEach(g => {
       const s = bnEl('bnDetailCorps').querySelector(`[data-graphe="${g.id}"]`), c = s.querySelector('.bn-curseur'), p = s.querySelector('.bn-point');
       c.setAttribute('x1', g.x(t)); c.setAttribute('x2', g.x(t)); p.setAttribute('cx', g.x(t)); p.setAttribute('cy', g.y(g.valeurs[i]));
@@ -188,12 +196,14 @@ function bnRendreDetail(e){
   bnEl('bnEffacer').onclick = () => bnEffacer(e);
   choisir(zero);
 }
-/* Les mêmes données en tableau, un relevé toutes les 5 secondes */
+/* Les mêmes données en tableau : un relevé toutes les 5 secondes, chaque moment et le dernier relevé */
 function bnChiffres(e){
   const r = e.releves, lignes = []; let prochain = -Infinity;
   r.t.forEach((ms, i) => { if (ms >= prochain) { lignes.push(i); prochain = Math.ceil((ms + 1) / 5000) * 5000; } });
-  return `<div class="fr-tab-wrap"><table class="fr-table"><caption class="sr-only">Relevés toutes les 5 secondes</caption><thead><tr><th scope="col">Instant</th><th scope="col">Vitesse</th><th scope="col">Limitation</th><th scope="col">Accélération (g)</th><th scope="col">Force de côté (g)</th></tr></thead>
-    <tbody>${lignes.map(i => `<tr><th scope="row">${bnInstant(r.t[i])}</th><td>${bnVitesse(r.kmh[i])}</td><td>${r.limite[i] == null ? 'Aucune' : bnVitesse(r.limite[i])}</td><td>${bnNombre(r.lon[i], 2)}</td><td>${bnNombre(Math.abs(r.lat[i]), 2)}</td></tr>`).join('')}</tbody></table></div>`;
+  const proche = ms => r.t.reduce((m, v, i) => Math.abs(v - ms) < Math.abs(r.t[m] - ms) ? i : m, 0);
+  const choisis = [...new Set([...lignes, ...e.moments.map(m => proche(m.at - e.at)), r.t.length - 1])].sort((a, b) => a - b);
+  return `<div class="fr-tab-wrap"><table class="fr-table"><caption class="sr-only">Relevés toutes les 5 secondes, à chaque moment et à la fin</caption><thead><tr><th scope="col">Instant</th><th scope="col">Vitesse</th><th scope="col">Limitation</th><th scope="col">Accélération (g)</th><th scope="col">Force de côté (g)</th></tr></thead>
+    <tbody>${choisis.map(i => `<tr><th scope="row">${bnInstant(r.t[i], 1)}</th><td>${bnVitesse(r.kmh[i])}</td><td>${r.limite[i] == null ? 'Aucune' : bnVitesse(r.limite[i])}</td><td>${bnNombre(r.lon[i], 2)}</td><td>${bnNombre(Math.abs(r.lat[i]), 2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 async function bnEffacer(e){
   if (!await ask('Effacer ce moment ?', `${esc(bnTitre(e))}, ${esc(bnQuand(e.at))}. Ses courbes et son tracé seront perdus.`, 'Effacer')) return;
@@ -203,44 +213,53 @@ async function bnEffacer(e){
   bnEl('bnTitre').focus();
 }
 
-/* ---------- Page « Vidéo OBS » ---------- */
-function bnObsRendre(d){
+/* ---------- Page « Vidéo OBS » ----------
+   `formulaire` : remplit aussi la connexion (à l'ouverture et après son envoi seulement, jamais pendant une saisie) */
+function bnObsRendre(d, formulaire){
   bnEl('bnObsActif').checked = d.actif; bnEl('bnObsQuand').value = d.quand;
-  bnEl('bnObsAdresse').value = d.adresse; bnEl('bnObsPort').value = d.port;
-  bnEl('bnObsMdp').value = '';
+  if (formulaire) { bnEl('bnObsAdresse').value = d.adresse; bnEl('bnObsPort').value = d.port; bnEl('bnObsMdp').value = ''; }
   bnEl('bnObsMdpAide').textContent = d.motDePasse ? 'Un mot de passe est enregistré, chiffré par Windows. Laisse vide pour le garder.' : 'Chiffré par Windows sur ce PC, comme la clé Steam. Jamais affiché ensuite.';
   bnEl('bnObsOublier').classList.toggle('hidden', !d.motDePasse);
+  bnEl('bnObsPremiere').classList.toggle('hidden', d.motDePasse);
   bnEtat('bnObsDerniere', d.derniere ? `Dernier échange avec OBS (${bnQuand(d.derniere.at)}) : ${d.derniere.message}` : '', d.derniere && !d.derniere.ok);
 }
 const bnObsChamps = () => document.querySelectorAll('#v-boite-obs input, #v-boite-obs select, #v-boite-obs button');
 async function bnObsOuvrir(){
-  bnEtat('bnObsEtat', ''); bnEtat('bnObsEtatActif', '');
+  ['bnObsEtat', 'bnObsEtatActif', 'bnObsEtatQuand'].forEach(id => bnEtat(id, ''));
   bnObsChamps().forEach(c => { c.disabled = !bnDispo(); });
   if (!bnDispo()) { bnEtat('bnObsEtatActif', HORS_APPLI); return; }
   const r = await window.tel.boite.obsEtat().catch(e => ({ ok: false, error: e.message }));
-  if (r.ok) bnObsRendre(r.data); else bnEtat('bnObsEtatActif', r.error, true);
+  if (!r.ok) { bnEtat('bnObsEtatActif', r.error, true); return; }
+  bnObsRendre(r.data, true);
+  if (r.data.actif) bnObsConnexion('');   // l'état se revoit à chaque visite
 }
-/* Enregistre un changement ; en cas de refus, les réglages affichés reviennent à ceux qui sont gardés */
-async function bnObsRegler(patch){
+async function bnObsRegler(patch, formulaire){
   const r = await window.tel.boite.obsRegler(patch).catch(e => ({ ok: false, error: e.message }));
-  if (r.ok) bnObsRendre(r.data);
+  if (r.ok) bnObsRendre(r.data, formulaire);
   return r;
 }
 async function bnObsTester(){
   const r = await window.tel.boite.obsEssai().catch(e => ({ ok: false, error: e.message }));
   return r.ok ? { ok: true, texte: `Connecté à OBS${r.data.version ? ' ' + r.data.version : ''}. ${r.data.tampon ? 'Le tampon de relecture tourne.' : 'Le tampon de relecture démarrera avec le jeu.'}` } : { ok: false, texte: r.error };
 }
+/* État de la connexion sous l'interrupteur ; abandonné si un autre message ou une autre page l'a remplacé */
+async function bnObsConnexion(debut){
+  const attente = `${debut}Connexion à OBS…`;
+  bnEtat('bnObsEtatActif', attente);
+  const t = await bnObsTester();
+  if (state.view !== 'boite-obs' || bnEl('bnObsEtatActif').textContent !== attente) return;
+  bnEtat('bnObsEtatActif', t.ok ? debut + t.texte : `${debut}La connexion a échoué. ${t.texte}`, !t.ok);
+}
 bnEl('bnObsActif').onchange = async e => {
   const on = e.target.checked, r = await bnObsRegler({ actif: on });
   if (!r.ok) { e.target.checked = !on; bnEtat('bnObsEtatActif', r.error, true); return; }
   if (!on) { bnEtat('bnObsEtatActif', 'Vidéos désactivées.'); return; }
-  bnEtat('bnObsEtatActif', 'Activé. Connexion à OBS…');
-  const t = await bnObsTester();
-  bnEtat('bnObsEtatActif', t.ok ? `Activé. ${t.texte}` : `Activé, mais la connexion a échoué. ${t.texte}`, !t.ok);
+  bnObsConnexion('Activé. ');
 };
 bnEl('bnObsQuand').onchange = async e => {
-  const r = await bnObsRegler({ quand: e.target.value });
-  bnEtat('bnObsEtatActif', r.ok ? 'Choix enregistré.' : r.error, !r.ok);
+  const choix = e.target.value, r = await bnObsRegler({ quand: choix });
+  if (!r.ok) e.target.value = choix === 'tous' ? 'marques' : 'tous';
+  bnEtat('bnObsEtatQuand', r.ok ? 'Choix enregistré.' : r.error, !r.ok);
 };
 bnEl('bnObsForm').onsubmit = async e => {
   e.preventDefault();
@@ -248,20 +267,30 @@ bnEl('bnObsForm').onsubmit = async e => {
   const patch = { adresse: bnEl('bnObsAdresse').value, port: /^\d{1,5}$/.test(port) ? +port : 0 };
   if (mdp) patch.motDePasse = mdp;
   bnEtat('bnObsEtat', 'Connexion à OBS…');
-  const r = await bnObsRegler(patch);
+  const r = await bnObsRegler(patch, true);
+  // le cœur nomme le champ refusé dans son message
+  const refuse = r.ok ? null : /^Adresse/.test(r.error) ? 'bnObsAdresse' : /^Port/.test(r.error) ? 'bnObsPort' : null;
+  ['bnObsAdresse', 'bnObsPort'].forEach(id => bnEl(id).removeAttribute('aria-invalid'));
+  if (refuse) { bnEl(refuse).setAttribute('aria-invalid', 'true'); bnEl(refuse).focus(); }
   if (!r.ok) { bnEtat('bnObsEtat', r.error, true); return; }
   const t = await bnObsTester();
   bnEtat('bnObsEtat', (t.ok ? 'Enregistré. ' : 'Enregistré, mais la connexion a échoué. ') + t.texte, !t.ok);
+  if (bnEl('bnObsActif').checked) bnEtat('bnObsEtatActif', t.texte, !t.ok);   // même réponse en haut et en bas
 };
 bnEl('bnObsOublier').onclick = async () => {
-  const r = await bnObsRegler({ motDePasse: '' });
+  const r = await bnObsRegler({ motDePasse: '' }, true);
   bnEtat('bnObsEtat', r.ok ? 'Mot de passe oublié.' : r.error, !r.ok);
   bnEl('bnObsMdp').focus();   // le bouton vient de disparaître
 };
 
 bnEl('bnMarquer').onclick = bnMarquer;
+bnEl('bnRaccourcis').onclick = () => ouvrirParametres('raccourcis', 'hub');
 bnEl('bnRetour').onclick = bnRetour;
 bnEl('bnFiltre').onchange = e => { bn.filtre = e.target.value; bnRendreListe(); };
 bnEl('bnListe').onclick = e => { const b = e.target.closest('.bn-lien'); if (b) bnDetail(b.dataset.id); };
 // Nouvel enregistrement écrit par le cœur : la liste se met à jour si elle est affichée
-if (bnDispo()) window.tel.boite.onEnregistrement(() => { if (state.view === 'boite-moments' && !bn.ouvert) bnCharger(); });
+if (bnDispo()) window.tel.boite.onEnregistrement(async id => {
+  if (state.view !== 'boite-moments' || bn.ouvert) return;
+  await bnCharger();
+  if (/-marque$/.test(id) && bnEl('bnEtatMarque').textContent) bnEtat('bnEtatMarque', 'Le moment est dans la liste.');
+});

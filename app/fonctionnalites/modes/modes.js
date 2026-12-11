@@ -15,7 +15,28 @@ const MODES_DEFAUT = {
 const jeuModes = g => (g || (typeof activeGame !== 'undefined' && activeGame) || 'ets2') === 'ats' ? 'ats' : 'ets2';
 function modesDe(g){ return Object.assign({}, MODES_DEFAUT, store.get('modes.' + jeuModes(g), {})); }
 function modeRealiste(g){ return !!modesDe(g).realiste; }
-function changerModes(patch, g){ const m = Object.assign(modesDe(g), patch); store.set('modes.' + jeuModes(g), m); if (typeof majMenuRealiste === 'function' && typeof document !== 'undefined') majMenuRealiste(); return m; }
+function changerModes(patch, g){ const m = Object.assign(modesDe(g), patch); store.set('modes.' + jeuModes(g), m); modesHudEcrire(jeuModes(g), m); if (typeof majMenuRealiste === 'function' && typeof document !== 'undefined') majMenuRealiste(); return m; }
+
+/* ---------- Case « Modes » du HUD (lot 4.12) ----------
+   Résumé des modes actifs, gardé dans « modes.hud.<jeu> » : la fenêtre du HUD (hud-truck.js) le lit, elle ne calcule rien.
+   { texte, alerte } ou null si aucun mode n'est actif. L'essentiel seulement : pause, carburant et vitesse ont déjà leur case. */
+function modesHudResume(m, suivi){
+  const t = []; let alerte = false;
+  const s = suivi || {}, dire = (texte, fort) => { t.push(texte); alerte = alerte || !!fort; };
+  if (m.realiste) {
+    dire('Réaliste');
+    if (m.permis) { const p = Object.assign(permisNeuf(), s.permis || {}); dire(p.suspendu ? 'permis suspendu' : `permis ${p.points}/${PERMIS.max}`, p.suspendu); }
+    if (m.panne && s.carburant && s.carburant.sec) dire('panne sèche', true);
+  }
+  if (m.eco) { const n = ecoScore(s.eco); dire(n == null ? 'éco' : `éco ${noteLettre(n)}`); }
+  if (m.confort && s.confort) dire(`confort ${noteLettre(confortScore(s.confort))}`);
+  const texte = t.join(' · ');
+  return texte ? { texte: texte[0].toUpperCase() + texte.slice(1), alerte } : null;
+}
+function modesHudEcrire(g, m, suivi){
+  const r = modesHudResume(m, suivi || store.get('modes.suivi.' + g, {})), cle = 'modes.hud.' + g;
+  if (JSON.stringify(store.get(cle, null)) !== JSON.stringify(r)) store.set(cle, r);
+}
 
 /* ---------- Ce que le Mode réaliste bloque dans l'Éditeur de partie (cadenas de sécurité, refus à l'envoi) ---------- */
 const VERROUS_REALISTE = { truckRepair: 'Réparer', trailerRepair: 'Réparer', busRepair: 'Réparer', repairAll: 'Réparer',
@@ -130,6 +151,7 @@ function modesTick(sn){
     if (rec) rec.confort = { freinages: r.c.freinages, virages: r.c.virages, accelerations: r.c.accelerations };
   }
   store.set('modes.suivi.' + g, suivi);
+  modesHudEcrire(g, m, suivi);
   modesFinDeMission(sn, m);
   if (rec) modesRecSauver(evs.length > 0);
   modesSignaler(evs);

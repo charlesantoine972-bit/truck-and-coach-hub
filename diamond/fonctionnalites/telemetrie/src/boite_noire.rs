@@ -140,7 +140,7 @@ fn arrondi_n(x: f64, n: i32) -> f64 { let p = 10f64.powi(n); (x * p).round() / p
 fn id_valide(id: &str) -> bool { horodatage_id(id).is_some() }
 
 /// Heure (ms) d'un identifiant valide.
-fn horodatage_id(id: &str) -> Option<u64> {
+pub fn horodatage_id(id: &str) -> Option<u64> {
     let (ms, genre) = id.split_once('-')?;
     if ms.is_empty() || ms.len() > 16 || !ms.bytes().all(|b| b.is_ascii_digit()) || !Genre::TOUS.iter().any(|g| g.nom() == genre) { return None; }
     ms.parse().ok()
@@ -295,6 +295,7 @@ impl Etat {
         while self.boite.a_ecrire.len() > EN_MEMOIRE {
             let i = self.boite.a_ecrire.iter().position(|e| e["marque"] != true).unwrap_or(0);
             self.boite.a_ecrire.remove(i);
+            self.emettre(Evenement::Enregistrement(Err("trop d'écritures ratées : un moment a été abandonné".into())));
         }
     }
 
@@ -332,7 +333,14 @@ pub(crate) fn liste(dossier: &Path, connus: &mut HashMap<String, Value>) -> Valu
 /// Enregistrement complet, `None` s'il n'existe pas, est illisible, ou si l'identifiant est refusé.
 pub(crate) fn lire_un(dossier: &Path, id: &str) -> Option<Value> {
     if !id_valide(id) { return None; }
-    std::fs::read(dossier.join(format!("{id}.json"))).ok().and_then(|o| serde_json::from_slice(&o).ok())
+    std::fs::read(dossier.join(format!("{id}.json"))).ok().and_then(|o| serde_json::from_slice(&o).ok()).filter(complet)
+}
+
+/// Au moins un moment, et des colonnes de relevés de même longueur : l'interface peut l'afficher.
+fn complet(e: &Value) -> bool {
+    let n = e["releves"]["t"].as_array().map_or(0, Vec::len);
+    n > 0 && e["moments"].as_array().is_some_and(|m| !m.is_empty())
+        && ["kmh", "limite", "lon", "lat", "x", "z"].iter().all(|c| e["releves"][*c].as_array().is_some_and(|v| v.len() == n))
 }
 
 /// Efface un enregistrement ; `false` s'il n'existait pas ou n'a pas pu être effacé.
@@ -582,8 +590,9 @@ mod tests {
         let erreurs = e.prendre_evenements().iter().filter(|v| matches!(v, Evenement::Enregistrement(Err(_)))).count();
         assert_eq!(erreurs, 1);
         assert!(e.boite.erreur.is_some());
-        std::fs::remove_file(d.join(DOSSIER)).unwrap(); // le problème est réglé
-        rouler(&mut e, t0, 400, 520, &etat(70.0, json!({})));
+        // L'appli se ferme juste après que le problème est réglé : dernier essai à la fermeture.
+        std::fs::remove_file(d.join(DOSSIER)).unwrap();
+        e.arreter(t0 + Duration::from_millis(40_100));
         assert_eq!(genres(&e), vec!["marque"], "rien n'est perdu");
         assert!(e.boite.erreur.is_none());
     }
@@ -601,6 +610,7 @@ mod tests {
         let mut connus = HashMap::new();
         assert_eq!(liste(&b, &mut connus).as_array().unwrap().len(), GARDES, "fichier abîmé sauté");
         // Liste gardée : un fichier effacé disparaît, un nouveau apparaît.
+        assert!(lire_un(&b, "1050-choc").is_none(), "sans relevés : rien à montrer");
         assert!(supprimer(&b, "1050-choc"));
         ranger(&b, &json!({ "id": "3000-amende", "at": 3000, "moments": [] })).unwrap();
         let l = liste(&b, &mut connus);

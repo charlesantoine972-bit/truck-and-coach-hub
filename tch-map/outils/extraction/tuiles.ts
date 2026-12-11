@@ -10,7 +10,7 @@ import { Ets2DlcGuards, Ets2ScsSourceToDlcGuard, AtsDlcGuards, AtsScsSourceToDlc
 const ZMIN = 2, ZMAX = 10;
 // = CARTE_FORMAT de l'appli hôte (Diamond : diamond/fonctionnalites/carte/src/jeu.rs).
 // 5 (9 décembre 2026) : fond tiré du jeu seulement ; routes à deux chaussées avec leur axe (propriété `x`).
-export const FORMAT = 5;
+export const FORMAT = 6;   // 6 : aires.json (aires de repos et stations)
 
 // Variantes de carte visibles : celles dont toutes les DLC requises sont installées.
 export function gardesVisibles(map: 'usa' | 'europe', fichiersScs: string[]): Set<number> {
