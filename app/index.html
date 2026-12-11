@@ -50,6 +50,7 @@
 <link rel="stylesheet" href="fonctionnalites/news/news.css">
 <link rel="stylesheet" href="commun/cadre.css">
 <link rel="stylesheet" href="fonctionnalites/vtc/vtc.css">
+<link rel="stylesheet" href="fonctionnalites/catalogue/catalogue.css">
 <link rel="stylesheet" href="hud-mission.css">
 <script src="units.js"></script>
 <script src="mission-time.js"></script>
@@ -176,6 +177,8 @@
         <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="hub"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7.93 16.07a.75.75 0 1 1-1.06 1.06 7.25 7.25 0 0 1 6.8-12.19.75.75 0 1 1-.34 1.46 5.75 5.75 0 0 0-5.4 9.67m9.96-6.93c.39-.14.82.07.95.46a7.3 7.3 0 0 1-1.71 7.53.75.75 0 1 1-1.06-1.06 5.8 5.8 0 0 0 1.36-5.97.75.75 0 0 1 .46-.96m-2.01-2.47a.63.63 0 0 1 .96.76l-.13.25a355 355 0 0 1-3.02 5.67c-.12.2-.24.4-.32.5a1.88 1.88 0 0 1-2.94-2.33q.14-.16.41-.42l.68-.63a154 154 0 0 1 4.15-3.62zM22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 0 0-17 0"/></svg></span><span class="sp-nom">Espace ETS2</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <button type="button" class="spaceitem is-soon" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="market"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 2.51c.9-.36 1.9-.36 2.8 0l7.5 3.04c.67.27 1.1.91 1.1 1.62v9.66c0 .71-.43 1.35-1.1 1.62l-7.5 3.04c-.9.37-1.9.37-2.8 0l-7.5-3.04c-.67-.27-1.1-.91-1.1-1.62V7.17c0-.7.43-1.35 1.1-1.62zm2.25 1.4a2.3 2.3 0 0 0-1.7 0l-1.9.77 7.52 2.93 2.67-1.03zm1.84 4.5L7.21 5.5 4.6 6.56 12 9.45zM3.5 16.83q0 .17.16.23l7.5 3.04.09.04v-9.38L3.5 7.75zm9.35 3.27 7.5-3.04q.14-.07.15-.23V7.77l-7.75 3v9.37z"/></svg></span><span class="sp-nom">Marketplace</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="atelier" id="sideBtnAtelier"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7.5a5.5 5.5 0 0 1 7.66-5.06.75.75 0 0 1 .24 1.22L16.3 6.25l1.44 1.44 2.59-2.59a.75.75 0 0 1 1.22.24 5.49 5.49 0 0 1-6.35 7.5l-8.3 8.32a2.87 2.87 0 1 1-4.07-4.06l8.31-8.31Q11 8.16 11 7.5m5.5-4a4 4 0 0 0-3.8 5.27c.1.27.03.57-.18.77L3.9 18.16a1.37 1.37 0 0 0 1.94 1.94l8.63-8.62c.2-.2.5-.27.76-.18a4 4 0 0 0 5.25-4.22l-1.85 1.85c-.48.48-1.28.48-1.76 0l-1.8-1.8a1.25 1.25 0 0 1 0-1.76l1.85-1.85z"/></svg></span><span class="sp-nom">Santé de la partie</span><span class="sp-coche" aria-hidden="true">✓</span></button>
+        <!-- Catalogue du jeu (Bloc 4, lot 4.5b ; exception au Gel de l’existant décidée par Charles le 11 décembre) — fonctionnalites/catalogue/ -->
+        <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="catalogue" id="sideBtnCatalogue"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/><path d="M6.5 8h2M6.5 11h2M15.5 8h2M15.5 11h2"/></svg></span><span class="sp-nom">Catalogue du jeu</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="livree" id="sideBtnLivree"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/><path d="M5.5 13.5l3-3 2 2"/></svg></span><span class="sp-nom">Atelier livrée</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <button type="button" class="spaceitem hidden" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="editeur" id="sideBtnEditeur"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="sp-nom">Éditeur de partie</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <div class="sp-sep" role="separator"></div>
@@ -212,6 +215,11 @@
       <button class="navbtn" data-view="garages"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M12 2.6 2 9.4V21h20V9.4zm0 1.8 8.5 5.8v9.3h-2.25V12H5.75v7.5H3.5v-9.3zM7.25 13.5h9.5v1.75h-9.5zm0 3.25h9.5v2.75h-9.5z"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Garages</span></button>
       <button class="navbtn" data-view="finances"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5V8h.5A1.5 1.5 0 0 1 22 9.5v6a1.5 1.5 0 0 1-1.5 1.5H20v.5A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5zm1.5 0v11c0 .55.45 1 1 1h11c.55 0 1-.45 1-1V17H15a3 3 0 0 1 0-6h3.5V6.5c0-.55-.45-1-1-1h-11c-.55 0-1 .45-1 1M15 12.5a1.5 1.5 0 0 0 0 3h5.5v-3z"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Finances</span></button>
       <button class="navbtn" data-view="telemetrie"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.93 16.07a.75.75 0 1 1-1.06 1.06 7.25 7.25 0 0 1 6.8-12.19.75.75 0 1 1-.34 1.46 5.75 5.75 0 0 0-5.4 9.67m9.96-6.93c.39-.14.82.07.95.46a7.3 7.3 0 0 1-1.71 7.53.75.75 0 1 1-1.06-1.06 5.8 5.8 0 0 0 1.36-5.97.75.75 0 0 1 .46-.96m-2.01-2.47a.63.63 0 0 1 .96.76l-.13.25a355 355 0 0 1-3.02 5.67c-.12.2-.24.4-.32.5a1.88 1.88 0 0 1-2.94-2.33q.14-.16.41-.42l.68-.63a154 154 0 0 1 4.15-3.62zM22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 0 0-17 0"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Suivi de flotte</span></button>
+    </nav>
+    <nav class="navscroll hidden" id="navCatalogue" aria-label="Catalogue du jeu">
+      <button class="navbtn" data-view="catalogue-dlc"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 20 7.5v9L12 20.5 4 16.5v-9z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/></svg><span>DLC</span></button>
+      <button class="navbtn" data-view="catalogue-camions"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span>Camions</span></button>
+      <button class="navbtn" data-view="catalogue-remorques"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="10" rx="1"/><path d="M17 12h5"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="11" cy="17.5" r="1.8"/></svg><span>Remorques</span></button>
     </nav>
     <nav class="navscroll hidden" id="navLivree" aria-label="Atelier livrée">
       <button class="navbtn" data-view="livree"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/><path d="M5.5 13.5l3-3 2 2"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Templates</span></button>
@@ -384,6 +392,33 @@
         <div class="panel is-soon" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Discord et contact</h2>
           <p class="muted" style="margin:0;font-size:14px;line-height:1.6">Un serveur Discord et un contact direct sont prévus. Ils ne sont pas encore ouverts.</p>
           <span class="lbl" style="align-self:flex-start">BIENTÔT</span></div>
+      </div>
+    </section>
+    <!-- ===== Fonctionnalité : Catalogue du jeu (Bloc 4, lot 4.5b) — fonctionnalites/catalogue/ ===== -->
+    <section id="v-catalogue-dlc" class="hidden">
+      <h1>DLC installés</h1>
+      <p class="soft page-chapo">Les DLC de <span class="cat-jeu">Euro Truck Simulator 2</span> installés sur ce PC, et ce que chacun apporte. Lu dans les fichiers du jeu, sans rien y changer.</p>
+      <div class="cat-pile">
+        <p class="cat-etat" id="catDlcEtat" role="status"></p>
+        <div id="catDlcCorps"></div>
+      </div>
+    </section>
+    <section id="v-catalogue-camions" class="hidden">
+      <h1>Camions</h1>
+      <p class="soft page-chapo">Les camions que <span class="cat-jeu">Euro Truck Simulator 2</span> vend (modèles du jeu, pas seulement ceux de ta partie) : leurs accessoires et leurs livrées.</p>
+      <div class="cat-pile">
+        <label class="field cat-choix" for="catCamModele">Modèle du jeu<select id="catCamModele"></select></label>
+        <p class="cat-etat" id="catCamEtat" role="status"></p>
+        <div class="cat-fiche" id="catCamFiche"></div>
+      </div>
+    </section>
+    <section id="v-catalogue-remorques" class="hidden">
+      <h1>Remorques</h1>
+      <p class="soft page-chapo">Les remorques que <span class="cat-jeu">Euro Truck Simulator 2</span> vend (modèles du jeu, pas seulement ceux de ta partie) : leurs accessoires et leurs livrées.</p>
+      <div class="cat-pile">
+        <label class="field cat-choix" for="catRemModele">Modèle du jeu<select id="catRemModele"></select></label>
+        <p class="cat-etat" id="catRemEtat" role="status"></p>
+        <div class="cat-fiche" id="catRemFiche"></div>
       </div>
     </section>
     <!-- ===== Fonctionnalité : VTC (lot 11 de la 1.2) — fonctionnalites/vtc/ (hors espace Entreprise, gelé) ===== -->
@@ -1324,6 +1359,7 @@
 <script src="fonctionnalites/vtc/discord.js"></script>
 <script src="fonctionnalites/vtc/convoi.js"></script>
 <script src="fonctionnalites/vtc/vtc.js"></script>
+<script src="fonctionnalites/catalogue/catalogue.js"></script>
 <script src="demarrage.js"></script>
 <script src="game-content-ui.js"></script>
 </body>

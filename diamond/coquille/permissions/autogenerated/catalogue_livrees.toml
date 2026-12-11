@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-catalogue-livrees"
+description = "Enables the catalogue_livrees command without any pre-configured scope."
+commands.allow = ["catalogue_livrees"]
+
+[[permission]]
+identifier = "deny-catalogue-livrees"
+description = "Denies the catalogue_livrees command without any pre-configured scope."
+commands.deny = ["catalogue_livrees"]

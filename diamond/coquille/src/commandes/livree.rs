@@ -10,16 +10,16 @@ use tauri_plugin_dialog::DialogExt;
 use tch_livree::Programme;
 
 /// Langue des noms de véhicules et de cabines (celle de l'appli).
-const LANGUE: &str = "fr_fr";
+pub(crate) const LANGUE: &str = "fr_fr";
 
 /// Dossier imposé des templates : seul le dernier véhicule y est gardé.
 fn racine(n: &Noyau) -> PathBuf { n.dossier.join("Atelier livrée") }
 
-fn jeu(game: &Value) -> Result<&'static str, String> {
+pub(crate) fn jeu(game: &Value) -> Result<&'static str, String> {
     match texte(game).as_str() { "ets2" => Ok("ets2"), "ats" => Ok("ats"), _ => Err("Jeu inconnu.".into()) }
 }
 
-fn dossier_du_jeu(n: &Noyau, g: &str) -> Result<PathBuf, String> {
+pub(crate) fn dossier_du_jeu(n: &Noyau, g: &str) -> Result<PathBuf, String> {
     let chemins = verrou(&n.reglages).dossiers_de_jeu();
     tch_jeu::trouver_jeux(&chemins).into_iter().find(|j| j.id == g).map(|j| PathBuf::from(j.dir))
         .ok_or_else(|| format!("{} introuvable sur ce PC.", if g == "ats" { "American Truck Simulator" } else { "Euro Truck Simulator 2" }))

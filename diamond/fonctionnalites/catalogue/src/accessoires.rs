@@ -16,8 +16,8 @@ use serde_json::{json, Value};
 use crate::hashfs::Archive;
 use crate::{locale, sii};
 
-/// Plus gros fichier d'accessoire lu (les vrais font moins de 10 Ko).
-const FICHIER_MAX: u32 = 1024 * 1024;
+/// Plus gros fichier de définition lu (accessoires, livrées ; les vrais font moins de 10 Ko).
+pub(crate) const FICHIER_MAX: u32 = 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Accessoire {
@@ -83,6 +83,9 @@ pub struct AccessoiresVehicule {
     pub vehicule: String,
     pub accessoires: Vec<Accessoire>,
     pub illisibles: Vec<(String, String)>,
+    /// Nom de chaque emplacement dans la langue du jeu (« b_grill » → « Protège-calandre ») ; absent si le jeu
+    /// n'en donne pas (lot 4.5).
+    pub noms_emplacements: BTreeMap<String, String>,
 }
 
 impl AccessoiresVehicule {
@@ -92,6 +95,7 @@ impl AccessoiresVehicule {
             "accessoires": self.accessoires.iter().map(Accessoire::vers_json).collect::<Vec<_>>(),
             "illisibles": self.illisibles.iter()
                 .map(|(f, e)| json!({ "fichier": f, "erreur": e })).collect::<Vec<_>>(),
+            "nomsEmplacements": self.noms_emplacements,
         })
     }
 }
@@ -108,7 +112,7 @@ pub fn vehicule_valide(vehicule: &str) -> bool {
         && id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'.')
 }
 
-fn archives_du_jeu(dossier_jeu: &Path) -> Result<Vec<(String, PathBuf)>, String> {
+pub(crate) fn archives_du_jeu(dossier_jeu: &Path) -> Result<Vec<(String, PathBuf)>, String> {
     let mut noms: Vec<(String, PathBuf)> = std::fs::read_dir(dossier_jeu)
         .map_err(|e| format!("dossier du jeu illisible : {e}"))?
         .flatten()
@@ -150,7 +154,7 @@ pub fn vehicules(dossier_jeu: &Path) -> Result<Vec<String>, String> {
     Ok(vus.into_iter().filter(|v| vehicule_valide(v)).collect())
 }
 
-fn couleur(v: &str) -> Option<[f64; 3]> {
+pub(crate) fn couleur(v: &str) -> Option<[f64; 3]> {
     let v = v.trim().strip_prefix('(')?.strip_suffix(')')?;
     let n: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
     match n[..] {
@@ -184,12 +188,12 @@ fn vers_accessoire(b: &sii::Bloc, emplacement: &str, source: &str) -> Accessoire
 }
 
 /// Clé de traduction d'un nom `@@clé@@`.
-fn cle_du_nom(nom: &str) -> Option<&str> {
+pub(crate) fn cle_du_nom(nom: &str) -> Option<&str> {
     nom.strip_prefix("@@").and_then(|n| n.strip_suffix("@@"))
 }
 
 /// Fichier posé lu avec une limite (il peut grossir entre la vérification et la lecture).
-fn lire_borne(chemin: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn lire_borne(chemin: &Path) -> Result<Vec<u8>, String> {
     let mut o = Vec::new();
     std::fs::File::open(chemin)
         .and_then(|f| f.take(FICHIER_MAX as u64 + 1).read_to_end(&mut o))
@@ -287,10 +291,14 @@ pub fn accessoires(dossier_jeu: &Path, vehicule: &str, langue: &str) -> Result<A
         }
     }
     // noms dans la langue du jeu
-    let cles: Vec<String> = trouves.values().filter_map(|a| cle_du_nom(&a.nom).map(str::to_string)).collect();
+    let mut cles: Vec<String> = trouves.values().filter_map(|a| cle_du_nom(&a.nom).map(str::to_string)).collect();
+    // noms des emplacements : la clé du jeu est le nom du dossier (`b_grill`)
+    let emplacements: BTreeSet<String> = trouves.values().map(|a| a.emplacement.clone()).collect();
+    cles.extend(emplacements.iter().cloned());
     let cles: Vec<&str> = cles.iter().map(String::as_str).collect();
     let mut erreurs = Vec::new();
     let textes = locale::traductions(dossier_jeu, langue, &["accessories.sui", "localization.sui"], &cles, &mut erreurs);
+    resultat.noms_emplacements = emplacements.into_iter().filter_map(|e| textes.get(&e).map(|t| (e, t.clone()))).collect();
     resultat.illisibles.extend(erreurs.into_iter().map(|e| ("locale.scs".to_string(), e)));
     for a in trouves.values_mut() {
         if let Some(cle) = cle_du_nom(&a.nom).map(str::to_string) {

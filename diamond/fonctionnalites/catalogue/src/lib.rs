@@ -6,14 +6,19 @@
 //! rien n'est copié. La clé `secret_key` des manifestes n'est jamais gardée.
 //!
 //! Interface pour les autres parties de Diamond (dont l'Atelier livrée) : [`lister_dlc`] et
-//! [`CatalogueDlc::vers_json`] ; [`hashfs::Archive`] pour lire un fichier précis du jeu.
+//! [`CatalogueDlc::vers_json`] ; [`hashfs::Archive`] pour lire un fichier précis du jeu. Lot 4.3 :
+//! [`accessoires`] ; lot 4.4 : [`livrees`] (modes, couleurs, ce qu'un mod peut remplacer).
+//! Lot 4.5 : [`vehicules::vehicules_nommes`] (modèles nommés) et [`cache::Cache`] (résultats gardés).
 
 pub mod accessoires;
+pub mod cache;
 pub mod cityhash;
 pub mod contenus;
 pub mod hashfs;
+pub mod livrees;
 pub mod locale;
 pub mod sii;
+pub mod vehicules;
 
 use std::collections::BTreeMap;
 use std::path::Path;

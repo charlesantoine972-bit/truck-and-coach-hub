@@ -237,7 +237,7 @@ function atelierRetour(){
 }
 function atelierEspaces(){
   if (typeof majMenuRealiste === 'function') majMenuRealiste();
-  const DESC = { hub: 'Conduite, carte, HUD, modes de jeu', market: 'Contenus du jeu', atelier: 'Sauvegardes, mods, jeu', editeur: 'Argent, XP, camions', livree: 'Tu es ici' };
+  const DESC = { hub: 'Conduite, carte, HUD, modes de jeu', market: 'Contenus du jeu', atelier: 'Sauvegardes, mods, jeu', editeur: 'Argent, XP, camions', catalogue: 'DLC, accessoires, livrées', livree: 'Tu es ici' };
   const cache = document.documentElement.hasAttribute('data-hide-soon');
   const liste = [...document.querySelectorAll('#spaceMenu [data-side-btn]')].filter(b => !b.classList.contains('hidden') && !(cache && b.classList.contains('is-soon')));
   const items = [];

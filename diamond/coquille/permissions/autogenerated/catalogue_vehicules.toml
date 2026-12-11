@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-catalogue-vehicules"
+description = "Enables the catalogue_vehicules command without any pre-configured scope."
+commands.allow = ["catalogue_vehicules"]
+
+[[permission]]
+identifier = "deny-catalogue-vehicules"
+description = "Denies the catalogue_vehicules command without any pre-configured scope."
+commands.deny = ["catalogue_vehicules"]
