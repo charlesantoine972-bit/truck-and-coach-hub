@@ -318,7 +318,7 @@ async function livreeVoir(){
 }
 async function livree3dMontrer(t, dataUrl, m, n){
   const porteur = livree.catalogue && livreePorteur(t);
-  if (!porteur && !m) { livree3dVide('Pas de vue 3D pour ce template : son modèle est vide ou trop lourd. L’onglet « À plat » le montre.'); return; }
+  if (!porteur && !m) { livree3dVide('Pas de vue 3D pour ce template : son modèle est vide ou trop lourd. Tu peux toujours le peindre à plat.'); return; }
   if (!porteur && !m.ok) { livree3dVide(`${m.error} La toile à plat montre le template.`); return; }
   const vue = livreeVue();
   if (!vue) { livree3dVide('Vue 3D indisponible : ta carte graphique ou son pilote ne permet pas WebGL 2. La toile à plat montre le template.'); return; }

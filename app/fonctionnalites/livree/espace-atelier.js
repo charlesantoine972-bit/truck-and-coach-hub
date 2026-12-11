@@ -27,7 +27,8 @@ delete atelier.panneaux;   // ancienne disposition (avant les groupes) : remplac
 (function atelierValiderDispo(){
   const d = ATELIER_DISPO(), vus = new Set();
   const ok = Array.isArray(atelier.groupes) && atelier.groupes.every(g => g && Array.isArray(g.onglets) && g.onglets.length && g.onglets.every(k => typeof k === 'string' && Object.hasOwn(ATELIER_PANNEAUX, k) && !vus.has(k) && vus.add(k)));
-  atelier.groupes = !ok ? d.groupes : atelier.groupes.map((g, i) => ({ id: 'g' + i, onglets: g.onglets.slice(), actif: g.onglets.includes(g.actif) ? g.actif : g.onglets[0], flottant: !!g.flottant, replie: !!g.replie, x: Number.isFinite(g.x) ? g.x : 0, y: Number.isFinite(g.y) ? g.y : 0 }));
+  atelier.groupes = !ok ? d.groupes : atelier.groupes.map((g, i) => ({ id: 'g' + i, onglets: g.onglets.slice(), actif: g.onglets.includes(g.actif) ? g.actif : g.onglets[0], flottant: !!g.flottant, replie: !!g.replie, x: Number.isFinite(g.x) ? g.x : 0, y: Number.isFinite(g.y) ? g.y : 0,
+    ...(g.flottant && typeof g.origine === 'string' && Object.hasOwn(ATELIER_PANNEAUX, g.origine) ? { origine: g.origine } : {}) }));
   const b = atelier.barre;
   atelier.barre = b && typeof b === 'object' && Number.isFinite(b.x) && Number.isFinite(b.y) ? { libre: !!b.libre, epingle: !!b.epingle, x: b.x, y: b.y } : d.barre;
   if (!['haut', 'bas', 'masquees'].includes(atelier.options)) atelier.options = 'haut';
@@ -355,6 +356,7 @@ function atelierMode(mode, annoncer){
   petite.setAttribute('aria-label', trois ? 'Template à plat' : 'Aperçu 3D');
   atEl('atelierVuePrincipaleNom').textContent = trois ? 'Aperçu 3D' : mat ? 'Éditeur de matières' : 'Toile — template à plat';
   atEl('atelierVueSecondeNom').textContent = trois ? 'Template à plat' : 'Aperçu 3D';
+  atEl('atelierSecondeRouvrirNom').textContent = trois ? 'Afficher la vue à plat' : 'Afficher l’aperçu 3D';
   atEl('atelierModeNom').textContent = 'Mode : ' + ATELIER_MODES[mode];
   // Les actions du bandeau suivent le mode
   const perdu = document.activeElement && document.activeElement.closest('#atelierBandeauBarre [data-modes]');
@@ -489,6 +491,8 @@ const atelierMenuGroupe = (id) => () => {
   // volet du mode icônes : la colonne est cachée, ses commandes n'ont pas de sens ici
   if (atelierVolet && atelierVolet.id === id) return [{ nom: 'Fermer le volet', action: () => atelierFermerVolet(true) }, { nom: 'Détacher le groupe en panneau flottant', action: () => { atelierFermerVolet(false); atelierDetacher(id, true); } }, '-', ...g.onglets.map(k => ({ nom: 'Fermer ' + ATELIER_PAN_NOMS[k], action: () => atelierFermerPanneau(k) }))];
   const items = [{ nom: g.flottant ? 'Ancrer dans la colonne' : 'Détacher le groupe en panneau flottant', action: () => atelierDetacher(id, !g.flottant) }];
+  // Un seul onglet sorti en groupe flottant (réponse de Charles, lot A bis) : groupe ancré de plusieurs onglets seulement
+  if (!g.flottant && g.onglets.length > 1) g.onglets.forEach(k => items.push({ nom: `Détacher « ${ATELIER_PAN_NOMS[k]} » seul`, action: () => atelierDetacherSeul(id, k) }));
   if (!g.flottant) items.push(
     { nom: 'Monter dans la colonne', pret: () => i > 0, pas: 'ce groupe est déjà en haut de la colonne.', action: () => atelierMonter(id, -1) },
     { nom: 'Descendre dans la colonne', pret: () => i < ancres.length - 1, pas: 'ce groupe est déjà en bas de la colonne.', action: () => atelierMonter(id, 1) });
@@ -516,8 +520,34 @@ function atelierMonter(id, sens){
   atelierRendrePanneaux(atelierSelMenuGrp(id));
   announce(`Groupe ${atelierTitres(g)} ${sens < 0 ? 'monté' : 'descendu'} dans la colonne.`);
 }
+/* « Détacher « panneau » seul » : l'onglet sort en groupe flottant à lui seul, posé comme un groupe détaché ; il garde la
+   trace de son groupe d'origine (un de ses onglets restants) pour y revenir à « Ancrer dans la colonne » */
+function atelierDetacherSeul(id, k){
+  const g = atelierGrp(id); if (!g || g.flottant || g.onglets.length < 2 || !g.onglets.includes(k)) return;
+  g.onglets = g.onglets.filter(x => x !== k);
+  if (g.actif === k) g.actif = g.onglets[0];
+  const n = { id: 'g' + atelierGrpN++, onglets: [k], actif: k, flottant: false, replie: false, x: 0, y: 0, origine: g.onglets[0] };
+  atelier.groupes.splice(atelier.groupes.indexOf(g) + 1, 0, n);
+  atelierDetacher(n.id, true);
+}
+/* Ancrer un onglet détaché seul : retour dans son groupe d'origine s'il est encore ancré, sinon dans son groupe de la
+   disposition « Livrée » (ou un nouveau groupe en bas de la colonne) */
+function atelierAncrerSeul(g){
+  const k = g.onglets[0], cible = atelierGrpDe(g.origine);
+  atelier.groupes = atelier.groupes.filter(x => x !== g);
+  const voisins = ATELIER_LIVREE.find(o => o.includes(k)) || [k], ordre = ATELIER_LIVREE.flat();
+  let dest = cible && !cible.flottant ? cible : atelier.groupes.find(x => !x.flottant && x.onglets.some(o => voisins.includes(o)));
+  if (dest) { dest.onglets.push(...g.onglets); dest.onglets.sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99)); }
+  else atelier.groupes.push(dest = { id: 'g' + atelierGrpN++, onglets: g.onglets.slice(), actif: k, flottant: false, replie: false, x: 0, y: 0 });
+  dest.actif = k; dest.replie = false;
+  atelierMessage(`« ${ATELIER_PAN_NOMS[k]} » ancré dans la colonne, dans le groupe ${atelierTitres(dest)}.`);
+  atelierRendrePanneaux(atelierFocusAncre(dest.id, k));
+}
+/* Focus après « Ancrer dans la colonne » : le menu ≡ du groupe, ou l'icône du panneau en mode icônes (colonne cachée) */
+const atelierFocusAncre = (id, k) => atelier.icones ? `#atelierBande [data-panneau="${k}"]` : atelierSelMenuGrp(id);
 function atelierDetacher(id, flottant){
   const g = atelierGrp(id); if (!g) return;
+  if (!flottant && g.origine) { atelierAncrerSeul(g); return; }
   g.flottant = flottant;
   // Message d'abord : il fait descendre les vues, la position se calcule ensuite
   atelierMessage(flottant ? `Groupe ${atelierTitres(g)} détaché : déplace-le par sa poignée (souris ou flèches) ; menu ≡ › « Ancrer dans la colonne » pour le remettre.` : `Groupe ${atelierTitres(g)} ancré dans la colonne.`);
@@ -528,9 +558,10 @@ function atelierDetacher(id, flottant){
     const vues = document.querySelector('.at-vues').getBoundingClientRect(), vp = atEl('atelierVuePrincipale').getBoundingClientRect();
     const ouverte = atelier.secondeVisible && !atelier.secondeRepliee;
     g.x = Math.max(0, Math.round((ouverte ? atEl('atelierVueSeconde').getBoundingClientRect().left + 8 : vp.right - 264 - 8) - t.left + n * 24));
-    g.y = Math.max(0, Math.round(vues.top - t.top + 28 + 8 + n * 24));
+    // Seconde vue masquée : 32 px plus bas, pour ne pas couvrir le bouton « Afficher l’aperçu 3D »
+    g.y = Math.max(0, Math.round(vues.top - t.top + 28 + 8 + n * 24 + (atelier.secondeVisible ? 0 : 32)));
   }
-  atelierRendrePanneaux(flottant ? `[data-grp="${id}"] [data-grp-poignee]` : atelierSelMenuGrp(id));
+  atelierRendrePanneaux(flottant ? `[data-grp="${id}"] [data-grp-poignee]` : atelierFocusAncre(id, g.actif));
 }
 function atelierFermerPanneau(k, sansFocus){
   const g = atelierGrpDe(k); if (!g) return;
@@ -587,7 +618,7 @@ function atelierBandeClicColonne(k){ if (atelierPanVisible(k)) { atelierFermerPa
 function atelierIcones(on){
   atelier.icones = !!on; atelierVolet = null;
   atelierRendrePanneaux(atEl('atelierBande').contains(document.activeElement) ? '#atelierIcones' : null);
-  if (on) atelierMessage(`Panneaux réduits en icônes : « « » ou une icône de la bande les rouvre. Pour agrandir encore la toile : F9 masque la seconde vue (« ${atEl('atelierVueSecondeNom').textContent} »).`);
+  if (on) atelierMessage(`Panneaux réduits en icônes : « « » ou une icône de la bande les rouvre. F9 masque la seconde vue (« ${atEl('atelierVueSecondeNom').textContent} ») pour laisser toute la largeur à la vue principale.`);
   else announce('Panneaux développés.');
 }
 function atelierMasquerPanneaux(){
@@ -707,7 +738,7 @@ function atelierBarreEpingler(on){
 function atelierBarreRemettre(){
   Object.assign(atelier.barre, { libre: false, epingle: false, x: 0, y: 0 });
   atelierBarrePlacer(); atelierGarder();
-  atelierMessage('Barre contextuelle remise à sa place, en bas de la vue.');
+  announce('Barre contextuelle remise à sa place, en bas de la vue.');   // simple confirmation : lue seulement (réponse de Charles, 11 décembre : « Comme les autres »)
 }
 function atelierBarreEnHaut(){
   const b = atEl('atelierBandeau'), v = atEl('atelierVuePrincipale');
@@ -743,10 +774,13 @@ function atelierSecondeVue(){
 }
 function atelierSecondeAfficher(on){
   const avait = atEl('atelierVueSeconde').contains(document.activeElement) || document.activeElement === atEl('atelierSeparateur');
+  const surBouton = document.activeElement === atEl('atelierSecondeRouvrir');   // ce bouton va disparaître
   atelier.secondeVisible = !!on; if (on) atelier.secondeRepliee = false;
   atelierSecondeVue();
   if (!on && avait) atEl('atelierMenuBtn' + ATELIER_MENUS.findIndex(m => m.nom === 'Fenêtre')).focus();
   const nom = atEl('atelierVueSecondeNom').textContent;
+  if (on && surBouton) atEl('atelierSecondePlier').focus();
+  if (on) { const m = atEl('atelierMessage'); if (/^Seconde vue \(.*\) masquée/.test(m.textContent)) m.textContent = ''; }   // le message de masquage n'a plus lieu d'être
   if (on) announce(`Seconde vue (« ${nom} ») affichée.`);
   else atelierMessage(`Seconde vue (« ${nom} ») masquée : la vue principale prend toute la largeur. F9, ou Fenêtre › Seconde vue, pour la rouvrir.`);
 }
@@ -1097,6 +1131,8 @@ function atelierClavier(e){
   // Seconde vue : repli (▾ / ‹) et × (F9 la rouvre)
   atEl('atelierSecondePlier').onclick = () => atelierSecondeReplier(!atelier.secondeRepliee);
   atEl('atelierSecondeMasquer').onclick = () => atelierSecondeAfficher(false);
+  // Bouton visible quand la seconde vue est masquée : la rouvre, puis le focus va sur son bouton ▾
+  atEl('atelierSecondeRouvrir').onclick = () => { atelierSecondeAfficher(true); atEl('atelierSecondePlier').focus(); };
   // Séparateur des deux vues (repliée : il la déplie)
   const s = atEl('atelierSeparateur');
   s.addEventListener('keydown', e => {

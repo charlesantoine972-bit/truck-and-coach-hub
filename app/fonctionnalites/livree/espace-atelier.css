@@ -54,6 +54,15 @@ main > section#v-livree{max-width:none;margin:0}
 .at-champ select{min-width:120px;max-width:300px;text-overflow:ellipsis}
 .at-champ > span{flex:none}
 .at-controle .at-champ select{max-width:170px}
+/* Fenêtre étroite (1000 à 1180 px, dont 1024 ; mesuré : en dessous de 1000 px les listes se chevauchent : retour à la ligne comme avant) : le bandeau reste sur une ligne, « Créer le mod .scs » visible ; les listes Véhicule et Pièce
+   rétrécissent (texte coupé par « … ») plutôt que de passer à la ligne. Exception au § 18.2 VALIDÉ accordée par Charles
+   le 11 décembre (« Oui, corrige ») ; ordre, éléments et libellés inchangés. Pendant la préparation (barre de progression), retour à la ligne permis. */
+@media (min-width:1000px) and (max-width:1180px){
+  #v-livree .at-controle{flex-wrap:nowrap}
+  #v-livree .at-controle > .at-champ{flex:0 1 auto;min-width:0}
+  #v-livree .at-controle .at-champ select{flex:1 1 auto;min-width:72px}
+  #v-livree .at-controle:has(.at-progres:not([hidden])){flex-wrap:wrap}
+}
 #atelierModOuvrir{margin-left:auto}
 .at-controle > :not(.at-champ):not(.at-pousse){flex:none}
 .at-touche{color:var(--muted);font-size:var(--fs-meta)}
@@ -144,6 +153,9 @@ main > section#v-livree{max-width:none;margin:0}
 #v-livree[data-seconde="repliee"] .at-vue-plier{justify-content:center;padding:0}
 #v-livree[data-seconde="repliee"] .at-vue-tete-nom{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #v-livree[data-seconde="masquee"] .at-vue-seconde,#v-livree[data-seconde="masquee"] .at-separateur{display:none}
+/* Seconde vue masquée : bouton « Afficher l’aperçu 3D · F9 » au bord droit de la vue principale (caché sinon) */
+.at-rouvrir{position:absolute;top:28px;right:6px;z-index:4;background:var(--panel);border-color:var(--line-fort)}
+#v-livree:not([data-seconde="masquee"]) .at-rouvrir{display:none}
 .at-separateur{position:relative;width:6px;flex:none;background:var(--ctl);cursor:col-resize;touch-action:none}
 .at-separateur::before{content:"";position:absolute;inset:0 -9px;z-index:3}
 .at-separateur:hover,.at-separateur:focus-visible{background:var(--line-fort)}
