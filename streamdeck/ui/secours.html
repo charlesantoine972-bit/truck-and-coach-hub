@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Touche de secours</title>
+<style>
+  body { font: 13px "Segoe UI", Arial, sans-serif; color: #d8d8d8; background: #2d2d2d; margin: 0; padding: 8px 12px; }
+  p { margin: 0 0 10px; line-height: 1.4; }
+  label { display: block; margin: 6px 0; }
+  select { width: 100%; padding: 4px; background: #3d3d3d; color: #fff; border: 1px solid #5a5a5a; border-radius: 3px; font: inherit; }
+  select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  fieldset { border: 0; padding: 0; margin: 8px 0 0; display: flex; gap: 14px; }
+  legend { padding: 0; margin-bottom: 4px; }
+  fieldset label { display: inline-flex; gap: 4px; align-items: center; margin: 0; }
+  #etat { color: #9a9a9a; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<p>Ta touche de ton profil du jeu est utilisée d'abord. Cette touche de secours ne sert que si ton profil n'a pas de touche clavier pour cette commande (par exemple une commande réglée seulement sur le volant).</p>
+<label for="touche">Touche de secours</label>
+<select id="touche"><option value="">Aucune</option></select>
+<fieldset>
+  <legend>Avec</legend>
+  <label><input type="checkbox" id="ctrl"> Ctrl</label>
+  <label><input type="checkbox" id="shift"> Maj</label>
+  <label><input type="checkbox" id="alt"> Alt</label>
+</fieldset>
+<p id="etat" role="status" aria-live="polite"></p>
+<script src="touches.js"></script>
+<script>
+  // Inspecteur de propriétés du SDK Stream Deck : le logiciel appelle connectElgatoStreamDeckSocket.
+  const champ = (id) => document.getElementById(id);
+  for (const t of window.TOUCHES) champ('touche').append(new Option(t.nom, t.touche));
+  function connectElgatoStreamDeckSocket(port, uuid, evenement, info, action) {
+    const ws = new WebSocket('ws://127.0.0.1:' + port);
+    const reglages = (JSON.parse(action).payload || {}).settings || {};
+    const s = reglages.secours || {};
+    champ('touche').value = window.TOUCHES.some((t) => t.touche === s.touche) ? s.touche : '';
+    for (const k of ['ctrl', 'shift', 'alt']) champ(k).checked = !!s[k];
+    ws.onopen = () => ws.send(JSON.stringify({ event: evenement, uuid }));
+    const enregistrer = () => {
+      const t = champ('touche').value;
+      const secours = t ? { touche: t, ctrl: champ('ctrl').checked, shift: champ('shift').checked, alt: champ('alt').checked } : null;
+      ws.send(JSON.stringify({ event: 'setSettings', context: uuid, payload: { secours } }));
+      champ('etat').textContent = secours ? 'Touche de secours enregistrée.' : 'Pas de touche de secours.';
+    };
+    for (const k of ['touche', 'ctrl', 'shift', 'alt']) champ(k).addEventListener('change', enregistrer);
+  }
+</script>
+</body>
+</html>

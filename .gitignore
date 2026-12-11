@@ -4,3 +4,6 @@ resources/tools/
 verif/
 # Plugin du jeu construit par diamond/fonctionnalites/plugin/construire.cjs (npm run plugin), jamais versionné
 resources/plugin/truck_coach_hub_diamond.dll
+# Plugin Stream Deck : bin/ (plugin.js, tch-touches.exe) est construit par npm run pack (streamdeck/)
+streamdeck/fr.truckcoachhub.telecommande.sdPlugin/bin/
+streamdeck/aide/target/

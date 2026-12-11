@@ -1,0 +1,17 @@
+[
+  { "id": "clignotant-gauche", "nom": "Clignotant gauche", "titre": "Clignotant", "page": "lumieres", "case": "0,0" },
+  { "id": "warnings", "nom": "Warnings", "titre": "Warnings", "page": "lumieres", "case": "1,0" },
+  { "id": "clignotant-droit", "nom": "Clignotant droit", "titre": "Clignotant", "page": "lumieres", "case": "2,0" },
+  { "id": "feux", "nom": "Feux", "titre": "Feux", "page": "lumieres", "case": "3,0" },
+  { "id": "pleins-phares", "nom": "Pleins phares", "titre": "Pleins\nphares", "page": "lumieres", "case": "4,0" },
+  { "id": "contact", "nom": "Contact électrique", "titre": "Contact", "page": "conduite", "case": "0,1" },
+  { "id": "moteur", "nom": "Moteur", "titre": "Moteur", "page": "conduite", "case": "1,1" },
+  { "id": "frein-parc", "nom": "Frein de parc", "titre": "Frein\nde parc", "page": "conduite", "case": "2,1" },
+  { "id": "regulateur", "nom": "Régulateur", "titre": "Régulateur", "page": "conduite", "case": "3,1" },
+  { "id": "frein-moteur", "nom": "Frein moteur (maintenu)", "titre": "Frein\nmoteur", "page": "conduite", "case": "4,1" },
+  { "id": "essuie-glaces", "nom": "Essuie-glaces", "titre": "Essuie-\nglaces", "page": "lumieres", "case": "0,2" },
+  { "id": "essieu-camion", "nom": "Essieu relevable", "titre": "Essieu", "page": "camion", "case": "1,2" },
+  { "id": "blocage-differentiel", "nom": "Blocage de différentiel", "titre": "Blocage\ndifférentiel", "page": "camion", "case": "2,2" },
+  { "id": "carte", "nom": "Carte", "titre": "Carte", "page": "cabine", "case": "3,2" },
+  { "id": "klaxon", "nom": "Klaxon (maintenu)", "titre": "Klaxon", "page": "cabine", "case": "4,2" }
+]

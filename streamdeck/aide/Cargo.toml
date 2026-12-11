@@ -1,0 +1,26 @@
+[package]
+name = "tch-touches"
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+description = "Programme d'aide du plugin Stream Deck de Truck & Coach Hub : envoie au jeu (ETS2 / ATS) la touche du joueur."
+
+# Projet à part (pas dans l'espace de travail de Diamond) : le plugin est autonome.
+[workspace]
+
+[[bin]]
+name = "tch-touches"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

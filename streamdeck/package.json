@@ -1,0 +1,25 @@
+{
+  "name": "truck-coach-hub-telecommande",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Plugin Stream Deck autonome de Truck & Coach Hub : les commandes d'ETS2 / ATS avec les touches du joueur.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "aide": "node outils/aide.mjs",
+    "test": "node --test tests/vue.test.mjs tests/manifeste.test.mjs tests/aide.test.mjs",
+    "validate": "streamdeck validate fr.truckcoachhub.telecommande.sdPlugin --no-update-check",
+    "pack": "npm run aide && npm run build && streamdeck pack fr.truckcoachhub.telecommande.sdPlugin --output dist --force --no-update-check"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "3.0.8"
+  },
+  "devDependencies": {
+    "@elgato/cli": "1.10.7",
+    "@rollup/plugin-commonjs": "29.1.1",
+    "@rollup/plugin-json": "6.2.0",
+    "@rollup/plugin-node-resolve": "16.1.0",
+    "rollup": "4.70.2"
+  }
+}

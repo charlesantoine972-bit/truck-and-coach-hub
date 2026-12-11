@@ -2,7 +2,7 @@
 
 Demande de Charles (11 décembre 2026) : « une sous-tâche qui traite le plugin ETS sur Stream Deck. Si on peut avoir la documentation de Stream Deck sur le Mark 1, Mark 2, le XL, le plus XL et le Stream Deck Plus, celui avec les réglages audio. Pour que ça soit compatible même avec l'écran […] Stream Deck Neo. »
 
-**Statut : PROPOSITION.** Rien n'est codé. La demande est inscrite en DEMANDÉ au tableau de bord (Prochaines tâches). Le code attend l'accord de Charles sur les actions à faire en premier.
+**Statut :** la section 0 (télécommande autonome) est DEMANDÉE ; le reste est une PROPOSITION. Au départ, rien n'était codé. Le lot 1 de la section 0 est lancé (Charles : « Oui, relance »).
 
 Sources lues le 11 décembre 2026 :
 
@@ -12,6 +12,51 @@ Sources lues le 11 décembre 2026 :
 - le registre npm de `@elgato/streamdeck` et `@elgato/cli`, et le dépôt `elgatosf/streamdeck`.
 
 Ce qui n'a pas pu être vérifié est marqué *(non vérifié)*.
+
+## 0. Cible retenue le 11 décembre au soir : télécommande autonome (DEMANDÉ)
+
+Charles : « c'était juste pour avoir un plugin gratuit Stream Deck pour contrôler. J'ai un volant, mais j'ai pas toutes les touches que le jeu propose dans le volant. Donc finalement, c'est un plugin de contrôle, comme une grosse télécommande. »
+
+Le plugin fonctionne **sans Diamond**. Les sections 2 à 5 ci-dessous décrivent la version « liée à Diamond » ; elle passe en **PROPOSITION pour plus tard**. La section 1, qui décrit les modèles, reste valable.
+
+**Envoi des touches au jeu.** Le SDK Node d'Elgato ne sait pas envoyer de touches.
+- Le plugin lance donc un petit programme d'aide en Rust, `tch-touches.exe`, livré dans le plugin. Il lui parle par son entrée et sa sortie standard (lignes JSON) : pas de port, pas de fichier, aucun autre programme ne peut s'y brancher.
+- Le programme d'aide envoie la touche par `SendInput`, avec les codes matériels (`KEYEVENTF_SCANCODE`). Le jeu les lit comme un vrai clavier, en plein écran comme en fenêtre, et quelle que soit la disposition (AZERTY ou QWERTY).
+- Il n'envoie la touche **que si `eurotrucks2.exe` ou `amtrucks.exe` est la fenêtre au premier plan**. Il le vérifie à chaque appui.
+- Si le jeu tourne en administrateur, Windows bloquerait la touche sans rien dire : le programme d'aide le détecte et la touche l'affiche.
+- *Non vérifié en jeu réel* : l'arrivée de la touche, en particulier avec TruckersMP.
+
+**Touches du joueur.**
+- Le programme d'aide lit le `controls.sii` du profil le plus récemment modifié (`profiles` et `steam_profiles`, ETS2 ou ATS selon le jeu au premier plan), **en lecture seule**. Le dossier Documents est trouvé par Windows, même s'il est déplacé (OneDrive).
+- Une commande liée seulement au volant n'a pas de touche clavier : le joueur peut alors choisir une **touche de secours** dans les réglages de la touche du Stream Deck.
+- Le fichier n'est jamais modifié.
+
+**Icônes et dispositions.**
+- Une icône dessinée par nous pour chaque commande ; aucune image du jeu n'est reprise.
+- Un profil tout fait par modèle, livré dans le plugin : MK.2 au lot 1 (15 touches), puis XL, +, + XL (molettes : vitesse du régulateur, retarder, rétroviseurs), Neo et Mini.
+
+**État en retour** (voyant allumé ou éteint) : option pour plus tard. Il faut la télémétrie.
+- Source conseillée : Diamond, par le canal local déjà étudié (named pipe et jeton), quand Diamond est lancée.
+- Autre solution : faire envoyer par `tch-plugin` une copie de ses messages à un second port, sur réglage.
+- Jamais d'écoute du port 47321 : sous Windows, on ne sait pas quel programme reçoit les paquets, et Diamond pourrait les perdre.
+
+**Règles.**
+- Un appui = une touche ; pas de multi-action, aucune macro, rien d'automatique (TruckersMP).
+- SDK et CLI d'Elgato sous licence MIT ; aucun code GPL.
+- Publication gratuite possible sur le Marketplace d'Elgato : il y a déjà des plugins gratuits pour ces jeux (Trucky, MS2 dashboard, Truck Sim Wiki). Il faut une organisation dans le Maker Console, signer le contrat « Maker » et passer la relecture d'Elgato. Le nom ne doit pas contenir « Stream Deck » ni le nom des jeux.
+- *À vérifier* : les conditions exactes pour un plugin qui contient un `.exe`. Un `.exe` non signé peut aussi être signalé par un antivirus ; il faudra le signer.
+
+**Lot 1** :
+- le programme d'aide ;
+- la lecture de `controls.sii`, avec un secours manuel ;
+- 15 commandes avec icônes :
+  - clignotants gauche et droit, warnings, feux, pleins phares ;
+  - contact, moteur, frein de parc, régulateur, frein moteur ;
+  - essuie-glaces, essieu relevable, blocage de différentiel, carte, klaxon ;
+- la disposition MK.2 ;
+- le fichier d'installation.
+
+**Lot ultérieur** (demandé par Charles, à évaluer après le lot 1) : sur le + et le + XL, la bande tactile affiche la télémétrie (vitesse et limitation, prochaine pause, livraison, carburant), et les molettes font défiler ces écrans. La source est Diamond, par le canal local, seulement si Diamond est lancée. Le plugin s'adapte au modèle branché (`DeviceType`).
 
 ## 1. Les modèles et ce que le SDK permet
 
@@ -119,7 +164,75 @@ ETS2 / ATS ──UDP 127.0.0.1:47321──▶ Diamond (Rust) ──canal local +
 
 Le **plugin Stream Deck** irait dans un dossier séparé, `streamdeck/`, en TypeScript, avec le SDK officiel (MIT). Il s'installe à part, avec un fichier `.streamDeckPlugin` produit par `streamdeck pack`. Diamond ne dépend pas de lui : sans Stream Deck, rien ne change.
 
-## 3. Actions proposées
+## 3. En premier : les commandes du jeu (précision de Charles, 11 décembre)
+
+Charles : « je veux juste avoir, vu que j'ai un volant […] il n'a pas tous les boutons, […] les raccourcis du jeu, genre, les trucs qui peuvent servir ». Il cite en exemple un profil payant du Marketplace : essuie-glaces, blocage des essieux, warnings, moteur, régulateurs, électricité, carte, essence, sur plusieurs pages, pour le 15 et le 32 touches.
+
+### Ce qui existe déjà sur le Marketplace d'Elgato (lu le 11 décembre)
+
+La recherche « euro truck simulator 2 » donne une vingtaine de profils (4,99 € à 18,45 €), une dizaine de packs d'icônes et six plugins.
+
+- **Les profils**, par exemple « Euro Truck Simulator » d'iConCity à 17,94 €, qui contient 170 icônes et 2 profils pour le 15 et le 32 touches :
+  - ce sont des icônes posées sur l'action « Raccourci clavier » de l'application Stream Deck ;
+  - le vendeur l'écrit lui-même : seules les **touches par défaut du jeu** y sont réglées ; un joueur qui a changé ses touches doit tout refaire ;
+  - aucun état n'est affiché : la touche des feux ne sait pas si les feux sont allumés.
+- **Le plugin « Trucker »** de Respawn Icons (18,45 €, Windows seulement, Stream Deck 7.4 ou plus) :
+  - les commandes : rapports, régulateur, frein de parc, feux, clignotants, warnings, essuie-glaces, gyrophares, retarder, frein moteur, blocage de différentiel, essieux relevables, attelage, suspension, rétroviseurs, caméras, klaxon, radio ;
+  - la télémétrie avec des jauges, une carte GPS étalée sur plusieurs touches, les temps restants avant la pause et avant la livraison, les molettes ;
+  - il lit les touches du joueur et peut **réécrire son fichier de commandes** (`controls.sii`, avec une sauvegarde) ;
+  - pas de barre du Neo ; il apporte sa propre télémétrie.
+- **Les gratuits** : Trucky (lié à son service), MS2 dashboard, Truck Sim Wiki.
+- **Rien n'est à reprendre de ces produits** (icônes, mises en page, textes) : ils sont payants et protégés. Nous dessinons nos propres icônes.
+
+### Ce que Diamond peut faire de mieux
+
+- **Les touches du joueur, pas celles par défaut.** Diamond lit le fichier de commandes du profil de jeu (`controls.sii`), **en lecture seule**. Diamond sait déjà où se trouvent les profils (l'Atelier gère `profiles` et `steam_profiles`). Le profil lu est celui que le joueur choisit dans Diamond, sinon le plus récemment modifié. Si le joueur change une touche dans le jeu, le Stream Deck suit sans rien refaire.
+- **On ne modifie jamais `controls.sii`**, conformément à la règle « lecture seule des fichiers du jeu ». Si une commande n'a pas de touche clavier dans le jeu, la touche du Stream Deck l'indique : « Pas de touche dans le jeu : Options → Commandes ».
+- **L'état réel sur la touche** grâce à notre télémétrie :
+  - déjà lus par notre plugin du jeu : régulateur et sa vitesse, frein de parc, moteur, rapport engagé ;
+  - pas encore lus : feux, clignotants, warnings, gyrophares, essuie-glaces, retarder, blocage de différentiel, essieux relevables, contact électrique. Ces canaux existent dans le SDK de SCS ; il faudrait les ajouter à `tch-plugin` (lot SD5).
+- **Gratuit, en français, sur tous les modèles, Neo compris.**
+
+### Comment la commande arrive au jeu
+
+Deux façons de faire :
+
+- **A. Profils seuls.** Des profils fournis, construits sur l'action « Raccourci clavier » de l'application Stream Deck. Aucun code et aucun canal, mais seulement les touches par défaut et aucun état. C'est ce que vendent déjà les autres ; seules les icônes seraient les nôtres.
+- **B. Action « Commande du jeu » (recommandée).** Le joueur choisit une commande dans une liste (« Feux », « Warnings »…). Le plugin la transmet à Diamond par le canal local. Diamond trouve la touche du joueur et l'envoie au jeu (fonction Windows `SendInput`, avec les codes matériels pris dans les noms SCS `keyboard.xxx`, jamais les codes virtuels de Windows : un clavier AZERTY ne se trompe donc pas). Diamond sert d'intermédiaire, car le SDK d'Elgato ne permet pas à un plugin d'envoyer des touches.
+
+Les règles de la façon B :
+
+- Diamond n'envoie la touche **que si ETS2 ou ATS est la fenêtre au premier plan**. Sinon, elle partirait dans une autre application.
+- Seulement des commandes du jeu prises dans une liste fermée.
+- Un appui sur le Stream Deck = un appui dans le jeu, jamais de macro qui conduit à la place du joueur. *À vérifier dans le règlement de TruckersMP* : aucun anti-triche connu ne filtre ces touches, mais rien ne le garantit.
+- Lecture de `controls.sii` : fichier qui commence par `SiiNunit` (sinon « format non lu »), lignes `mix`, une touche seule ou modificateur + touche ; tout le reste (manettes, expressions) est refusé. Relu quand il change.
+- Appui de 50 à 80 ms (le klaxon suit la touche du Stream Deck) ; touche relâchée d'office si le canal se coupe ou si le jeu passe derrière ; nombre d'envois par seconde limité.
+- Si le jeu tourne en administrateur, Windows bloque l'envoi sans le dire : Diamond le détecte et l'affiche sur la touche.
+- Une commande liée seulement à un bouton du volant, sans touche clavier, ne peut pas être envoyée : la touche le dit.
+- *À vérifier dans le vrai jeu* : que les touches envoyées ainsi arrivent bien. C'est probablement le cas, puisque les profils du Marketplace fonctionnent ; le même chemin d'envoi n'est pas vérifié.
+
+### Les pages proposées
+
+| Page | Commandes |
+|---|---|
+| Conduite | moteur, contact électrique, frein de parc, régulateur (marche, +, −), retarder (+, −), frein moteur |
+| Lumières | feux, pleins phares, clignotants gauche et droit, warnings, gyrophares, essuie-glaces |
+| Camion et remorque | atteler / dételer, blocage de différentiel, essieux relevables (camion, remorque), suspension (haut, bas, normal) |
+| Cabine et vue | carte (navigateur), caméras, rétroviseurs, klaxon, klaxon pneumatique, vitres |
+| Diamond | prochaine pause, HUD affiché / masqué, marquer un moment (section 4) |
+
+Un profil prêt à l'emploi par modèle, livré avec le plugin. Le SDK permet d'en fournir un par type d'appareil.
+
+| Modèle | Disposition proposée |
+|---|---|
+| MK.1 / MK.2 (15 touches) | une page d'accueil avec les commandes les plus courantes, puis un dossier par page du tableau ci-dessus |
+| XL (32 touches) | Conduite et Lumières sur la première page, le reste sur la deuxième |
+| + (8 touches, 4 molettes) | molettes : vitesse du régulateur, retarder, essuie-glaces, caméra ; la bande affiche l'état ; touches par pages |
+| + XL (36 touches, 6 molettes) | comme le XL, plus les molettes du + (et 2 de plus : suspension, rétroviseurs) |
+| Neo (8 touches) | 8 touches par page ; les 2 touches tactiles changent de page ; la barre affiche « Pause dans … · Livraison … km » |
+| Mini (6 touches) | pages courtes : Conduite, Lumières |
+
+## 4. Actions de Diamond (en plus des commandes du jeu)
 
 Ce qui compte en conduisant (avis de `ux-researcher`) :
 
@@ -130,7 +243,7 @@ Ce qui sert, ce sont des **appuis trouvés au toucher** et les **infos que le je
 
 Quand Diamond est fermé ou que le canal est coupé, chaque touche affiche « Diamond fermé — lancez l'appli ». Aucune valeur figée ne doit sembler vraie.
 
-**En premier** (pour tous les modèles) :
+**Parmi les actions de Diamond, en premier** (pour tous les modèles) :
 
 | Action | Ce qu'elle fait | Dépend de |
 |---|---|---|
@@ -158,31 +271,47 @@ Quand Diamond est fermé ou que le canal est coupé, chaque touche affiche « Di
 - **Masquer pour le stream** : cacher les infos privées dans Diamond. C'est une nouvelle fonction de Diamond, pas seulement du Stream Deck.
 - **Confirmation sonore** d'un appui, pour la VR. Le Stream Deck ne vibre pas.
 
-**Commandes du jeu par raccourcis clavier** (clignotants, feux, frein de parc…) :
+**Commandes du jeu** : voir la section 3.
 
-- l'application Stream Deck a **déjà** une action « Raccourci clavier » ; notre plugin n'envoie pas de touches au jeu ;
-- au plus, on fournirait un profil et des icônes ;
-- on reste ainsi dans les règles du jeu et de TruckersMP : une touche = une action du joueur, jamais de macro qui conduit à sa place.
-
-## 4. Effort par lot et ordre conseillé
+## 5. Effort par lot et ordre conseillé
 
 | Lot | Contenu | Effort |
 |---|---|---|
 | SD1 | Canal dans Diamond : crate, nouvelle dépendance, réglage dans l'interface (relectures accessibilité et UI), branchement dans la coquille, tests, contrat | moyen à gros |
-| SD2 | Squelette du plugin + Prochaine pause + HUD affiché / masqué + « Diamond fermé » | moyen |
-| SD3 | Empaquetage `.streamDeckPlugin`, icônes, notice d'installation | petit |
-| SD4 | Molettes du + et du + XL | moyen |
-| SD5 | Barre du Neo | petit |
-| SD6 | Marquer un moment, Je prends ma pause | petit, **après** la boîte noire et le copilote du Bloc 4 |
-| SD7 | Ouvrir la carte, affichages en option (vitesse, carburant, livraison) | petit à moyen (passage au premier plan à tester) |
+| SD2 | Commandes du jeu côté Diamond : touches du joueur lues dans `controls.sii` (lecture seule), envoi seulement si le jeu est au premier plan, liste fermée, tests | moyen, plus essai en jeu obligatoire (AZERTY, TruckersMP, jeu en administrateur) |
+| SD3 | Plugin Stream Deck : action « Commande du jeu », profils pour le 15 touches, le XL, le +, le + XL, le Neo et le Mini, nos propres icônes, « Diamond fermé » | moyen à gros (les icônes) |
+| SD4 | Empaquetage `.streamDeckPlugin`, notice d'installation | petit |
+| SD5 | État réel sur les touches : canaux ajoutés au plugin du jeu (feux, clignotants, warnings, gyrophares, essuie-glaces, retarder, blocage de différentiel, essieux, contact) | petit à moyen (touche la DLL du jeu ; essai en jeu) |
+| SD6 | Molettes du + et du + XL | moyen |
+| SD7 | Prochaine pause, HUD affiché / masqué, barre du Neo | petit |
+| SD8 | Marquer un moment, Je prends ma pause | petit, **après** la boîte noire et le copilote du Bloc 4 |
+| SD9 | Ouvrir la carte, affichages en option (vitesse, carburant, livraison) | petit à moyen (passage au premier plan à tester) |
 
-Ordre conseillé : **SD1 → SD2 → SD3**. Ainsi, un joueur peut installer quelque chose d'utile très tôt. Ensuite SD4 et SD5, selon le matériel de Charles. SD6 dès que le Bloc 4 est prêt. SD7 en dernier.
+Ordre conseillé : **SD1 → SD2 → SD3 → SD4**. Avec ces quatre lots, Charles a les commandes du jeu sur son Stream Deck, avec ses propres touches. Ensuite :
 
-**À vérifier sur un vrai appareil**, car rien ne remplace un essai : le rendu sur chaque modèle, la barre du Neo et les molettes. Les tests automatiques couvrent le canal ; pour le reste, il faut des captures prises sur l'appareil.
+1. SD5, pour voir l'état réel sur les touches ;
+2. SD6 et SD7, selon le matériel ;
+3. SD8, dès que le Bloc 4 est prêt ;
+4. SD9 en dernier.
 
-## 5. Décisions à prendre par Charles
+Il existe un chemin plus rapide : la **façon A** (profils seuls, avec les touches par défaut) ne demande que des icônes et des profils, sans SD1 ni SD2. Mais elle ne ferait pas mieux que les profils déjà en vente.
 
-1. Quelles actions faire en premier (section 3).
-2. Quels modèles Charles a sous la main pour les essais. Joue-t-il en VR ?
-3. Le canal : named pipe (recommandé) ou WebSocket.
-4. La publication : fichier à installer soi-même, ou Marketplace d'Elgato. Le Marketplace demande une organisation, un contrat « Maker » et une relecture par Elgato. Ses règles interdisent les marques d'autrui dans le nom : ni « Euro Truck Simulator » ni « Stream Deck » dans le nom du plugin.
+**À vérifier sur un vrai appareil et dans le vrai jeu**, car rien ne remplace un essai :
+
+- que les touches envoyées arrivent bien au jeu ;
+- le rendu sur chaque modèle ;
+- la barre du Neo ;
+- les molettes.
+
+Les tests automatiques couvrent le canal et la lecture de `controls.sii`. Pour le reste, il faut des essais en jeu et des captures prises sur l'appareil.
+
+## 6. Décisions à prendre par Charles
+
+1. Les commandes du jeu : façon B, via Diamond, avec les touches du joueur et l'état réel (recommandée), ou façon A, des profils seuls avec les touches par défaut.
+2. Les commandes qui manquent sur son volant : elles iront sur la première page.
+3. Les actions de Diamond à ajouter ensuite (section 4).
+4. Les modèles que Charles a sous la main pour les essais. Joue-t-il en VR ?
+5. Le canal : named pipe (recommandé) ou WebSocket.
+6. La publication : fichier à installer soi-même, ou Marketplace d'Elgato.
+   - Le Marketplace demande une organisation, un contrat « Maker » et une relecture par Elgato.
+   - Ses règles interdisent les marques d'autrui dans le nom : ni « Euro Truck Simulator » ni « Stream Deck » dans le nom du plugin.

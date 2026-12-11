@@ -1,0 +1,322 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "fr.truckcoachhub.telecommande",
+  "Name": "Truck & Coach Hub — Télécommande",
+  "Version": "0.1.0.0",
+  "Author": "Truck & Coach Hub",
+  "Description": "Les commandes du jeu de camion sur tes touches, avec les touches de ton propre profil. Gratuit, sans autre logiciel.",
+  "URL": "https://github.com/charlesantoine972-bit/truck-and-coach-hub",
+  "Icon": "imgs/plugin",
+  "Category": "Truck & Coach Hub — Télécommande",
+  "CategoryIcon": "imgs/categorie",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24",
+    "Debug": "disabled"
+  },
+  "Profiles": [
+    {
+      "Name": "profils/Camion 15 touches",
+      "DeviceType": 0,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": true
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "fr.truckcoachhub.telecommande.clignotant-gauche",
+      "Name": "Clignotant gauche",
+      "Icon": "imgs/commandes/clignotant-gauche",
+      "Tooltip": "Clignotant gauche : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/clignotant-gauche",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.warnings",
+      "Name": "Warnings",
+      "Icon": "imgs/commandes/warnings",
+      "Tooltip": "Warnings : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/warnings",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.clignotant-droit",
+      "Name": "Clignotant droit",
+      "Icon": "imgs/commandes/clignotant-droit",
+      "Tooltip": "Clignotant droit : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/clignotant-droit",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.feux",
+      "Name": "Feux",
+      "Icon": "imgs/commandes/feux",
+      "Tooltip": "Feux : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/feux",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.pleins-phares",
+      "Name": "Pleins phares",
+      "Icon": "imgs/commandes/pleins-phares",
+      "Tooltip": "Pleins phares : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/pleins-phares",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.contact",
+      "Name": "Contact électrique",
+      "Icon": "imgs/commandes/contact",
+      "Tooltip": "Contact électrique : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/contact",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.moteur",
+      "Name": "Moteur",
+      "Icon": "imgs/commandes/moteur",
+      "Tooltip": "Moteur : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/moteur",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.frein-parc",
+      "Name": "Frein de parc",
+      "Icon": "imgs/commandes/frein-parc",
+      "Tooltip": "Frein de parc : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/frein-parc",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.regulateur",
+      "Name": "Régulateur",
+      "Icon": "imgs/commandes/regulateur",
+      "Tooltip": "Régulateur : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/regulateur",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.frein-moteur",
+      "Name": "Frein moteur (maintenu)",
+      "Icon": "imgs/commandes/frein-moteur",
+      "Tooltip": "Frein moteur (maintenu) : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/frein-moteur",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.essuie-glaces",
+      "Name": "Essuie-glaces",
+      "Icon": "imgs/commandes/essuie-glaces",
+      "Tooltip": "Essuie-glaces : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/essuie-glaces",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.essieu-camion",
+      "Name": "Essieu relevable",
+      "Icon": "imgs/commandes/essieu-camion",
+      "Tooltip": "Essieu relevable : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/essieu-camion",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.blocage-differentiel",
+      "Name": "Blocage de différentiel",
+      "Icon": "imgs/commandes/blocage-differentiel",
+      "Tooltip": "Blocage de différentiel : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/blocage-differentiel",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.carte",
+      "Name": "Carte",
+      "Icon": "imgs/commandes/carte",
+      "Tooltip": "Carte : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/carte",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "fr.truckcoachhub.telecommande.klaxon",
+      "Name": "Klaxon (maintenu)",
+      "Icon": "imgs/commandes/klaxon",
+      "Tooltip": "Klaxon (maintenu) : la touche réglée dans ton profil du jeu.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/secours.html",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/touches/klaxon",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}
