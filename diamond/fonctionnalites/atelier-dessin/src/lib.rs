@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use vectorcraft_color::{Color, Paint};
 use vectorcraft_engine::doc::geom::{Affine, Point, Rect};
-use vectorcraft_engine::doc::{Document, NodeId};
+use vectorcraft_engine::doc::{Document, NodeId, TextStyleDef};
 use vectorcraft_engine::tools::{Overlay, PointerEvent, PointerKind, ToolKey};
 use vectorcraft_engine::{Session, ViewInfo};
 use vectorcraft_render::{RenderOptions, Renderer};
@@ -35,6 +35,14 @@ pub const COTE_MAX: u32 = 4096;
 const PIXELS_MAX: u64 = COTE_MAX as u64 * COTE_MAX as u64;
 /// Taille maximale d'un brouillon relu (au-delà, il est ignoré plutôt que de remplir la mémoire).
 const BROUILLON_MAX: u64 = 64 * 1024 * 1024;
+
+/// Taille maximale d'un fichier SVG importé.
+pub const SVG_MAX: usize = 16 * 1024 * 1024;
+
+/// Fond des prochains objets à l'ouverture d'une pièce : la couleur de premier plan affichée par le panneau Couleur.
+pub const FOND_DE_DEPART: &str = "#1E3A5F";
+/// Style de texte par défaut du moteur (taille du texte créé par l'outil Texte).
+const STYLE_NORMAL: &str = "[Normal Character Style]";
 
 /// Outils de l'interface (identifiants de `ATELIER_OUTILS`) → outils du moteur. Seuls ceux-là sont reliés.
 pub const OUTILS: &[(&str, &str)] = &[("selection", "selection"), ("direct", "directSelection"), ("plume", "pen"), ("formes", "rectangle"), ("texte", "type")];
@@ -122,9 +130,21 @@ impl Dessin {
             let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
             let _ = std::fs::rename(&fichier, fichier.with_extension(format!("ecarte-{ms}.vectorcraft")));
         }
-        let doc = lu.unwrap_or_else(|| Document::new(f64::from(largeur), f64::from(hauteur)));
+        let mut doc = lu.unwrap_or_else(|| Document::new(f64::from(largeur), f64::from(hauteur)));
+        let cote = f64::from(largeur.max(hauteur));
+        // Texte à l'échelle du template (le corps 12 du moteur ne fait que 12 px sur 4096) ; un brouillon qui a déjà
+        // son style de texte par défaut le garde.
+        if !doc.char_styles.iter().any(|s| s.name == STYLE_NORMAL) {
+            let mut attrs = serde_json::Map::new();
+            attrs.insert("size".into(), json!((cote / 32.0).round().max(12.0)));
+            doc.char_styles.push(TextStyleDef { name: STYLE_NORMAL.into(), attrs });
+        }
         let mut session = Session::new();
         session.add_document(doc, None);
+        // Prochains objets : le fond affiché par le panneau Couleur, un contour visible à l'échelle du template
+        // (le blanc et le contour de 1 px du moteur ne se voyaient pas sur un template de 4096 px réduit à l'écran).
+        session.paint.fill = Paint::solid(Color::from_hex(FOND_DE_DEPART).unwrap_or(Color::BLACK));
+        session.paint.stroke_width = (cote / 512.0).round().max(1.0);
         let mut d = Dessin { cle: cle.to_owned(), largeur, hauteur, session, empreintes: HashMap::new(), instantane: None, casse: false };
         d.session.select_tool("selection", d.vue(1.0)).map_err(|e| e.to_string())?;
         d.empreintes = d.relever();
@@ -261,6 +281,22 @@ impl Dessin {
             let cmd = if fond { "paint.setFill" } else { "paint.setStroke" };
             self.session.execute(cmd, &json!({ "color": c.to_hex() })).map_err(|e| e.to_string())?;
         }
+        Ok(self.reponse(1.0))
+    }
+
+    /// Importe un fichier SVG (son texte, lu par l'interface) en formes vectorielles modifiables, au centre de la pièce,
+    /// sélectionnées ; un Ctrl + Z les retire. Aucun fichier n'est lu par le moteur : les images liées par le SVG
+    /// (`<image href="C:\…">`) restent des emplacements vides. Le presse-papiers interne (Ctrl + C) est gardé.
+    pub fn importer_svg(&mut self, svg: &str) -> Result<Value, String> {
+        if svg.len() > SVG_MAX { return Err("Fichier SVG trop gros (16 Mo au plus).".into()); }
+        let garde = self.session.clipboard.clone();
+        let centre = [f64::from(self.largeur) / 2.0, f64::from(self.hauteur) / 2.0];
+        let r = vectorcraft_engine::file_access::confine(Some(&vectorcraft_engine::file_access::AutomationRoots::none()), || {
+            self.session.execute("clipboard.importSvg", &json!({ "svg": svg }))?;
+            self.session.execute("edit.paste", &json!({ "center": centre }))
+        });
+        self.session.clipboard = garde;
+        r.map_err(|_| "Ce fichier SVG n’a pas pu être lu : il est abîmé, ou il ne contient aucune forme.".to_string())?;
         Ok(self.reponse(1.0))
     }
 

@@ -8,6 +8,15 @@ Numérotation : un numéro = une vraie étape ; les retouches prennent un troisi
 
 Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont le plugin du jeu en Rust, Atelier livrée, catalogue du jeu), jamais avant (décision de Charles du 9 décembre). Prévu aussi : direction artistique unifiée pour le reste des pages, launcher aux couleurs de l'appli, message « Activé — Annuler » des Modes de jeu, contrôle de toutes les pages. Les notes ci-dessous sont déjà prêtes et seront complétées ; la date sera mise à la sortie. Suivi détaillé : `TABLEAU-DE-BORD.md`.
 
+**Nouveautés**
+
+- Atelier livrée, un espace à part (menu des espaces) : choisis ton véhicule, prépare ses templates tirés de ton jeu, vois-le en 3D avec ses vraies textures, sa cabine, son châssis et ses accessoires, importe ta livrée (PNG, JPEG, WebP) et vois-la sur le véhicule.
+- Atelier livrée : dessin vectoriel sur la pièce (moteur de VectorCraft) avec la sélection, la sélection directe, la plume, le rectangle, le texte, la main et le zoom ; annuler, couper, copier, coller, grouper, refléter, aligner, unir, soustraire, intersection, masque d'écrêtage, vectoriser le texte. Ton dessin est gardé pièce par pièce.
+- Atelier livrée : roue chromatique pour la couleur du fond et du contour, et import d'un logo ou d'un dessin SVG en formes modifiables.
+- Atelier livrée : « Créer le mod .scs » met ta livrée dans le jeu.
+- Plugin du jeu propre à Diamond, écrit en Rust.
+- Groupe VTC dans Entreprise : fiche chauffeur, rapport Discord de la VTC et « Prêt pour le convoi ».
+
 **Améliorations**
 
 - Carte : le fond ne montre plus que les terres du jeu. Plus de grandes zones de terre loin de toute route (à l'est de la Finlande et des pays baltes, au nord de la Norvège, autour des îles britanniques) ; lacs et mers intérieures restent reconnus. La carte se refait toute seule au premier lancement de cette version.

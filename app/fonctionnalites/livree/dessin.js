@@ -115,7 +115,7 @@ async function dessinReponse(r, fin, nom){
   if (!r || !r.ok) { if (r && r.error) atelierMessage(r.error); return; }
   const d = r.data;
   if (d.refus) { atelierMessage(DESSIN_REFUS[nom] || 'Rien n’a changé : choisis d’abord le ou les objets concernés avec la Sélection (V), puis recommence.'); console.info('Moteur de dessin :', d.refus); }
-  else if (fin && d.etat && d.etat.annuler[0] && d.etat.annuler[0] !== (dessin.etat && dessin.etat.annuler[0]) ) atelierMessage(`Fait : ${d.etat.annuler[0]}.`);
+  else if (fin && d.etat && d.etat.annuler[0] && d.etat.annuler[0] !== (dessin.etat && dessin.etat.annuler[0]) ) announce(`Fait : ${d.etat.annuler[0]}.`);
   if (d.etat) { dessin.etat = d.etat; dessin.dessinees.set(dessin.fichier, d.etat.objets || 0); }
   if (d.reperes) dessin.reperes = d.reperes;
   dessinReperes();
@@ -180,14 +180,14 @@ function dessinZoomer(k, cx, cy){
   v.x = ox - (ox - v.x) * q; v.y = oy - (oy - v.y) * q; v.z = z;
   dessinAppliquerVue();
   clearTimeout(dessin.minuterieZoom);
-  dessin.minuterieZoom = setTimeout(() => atelierMessage(`Zoom de la toile : ${Math.round(dessin.vue.z * 100)} %.`), 500);
+  dessin.minuterieZoom = setTimeout(() => announce(`Zoom de la toile : ${Math.round(dessin.vue.z * 100)} %.`), 500);
 }
 function dessinTailleReelle(){
   const f = atEl('livreeFeuille'); if (f.hidden || !f.clientWidth) return;
   const img = atEl('livreeImg');
   dessin.vue = { z: Math.min(dessinZoomMax(), (img.naturalWidth / (window.devicePixelRatio || 1)) / f.clientWidth), x: 0, y: 0 };
   dessinAppliquerVue();
-  atelierMessage('Toile en taille réelle : 1 pixel du template = 1 pixel de l’écran.');
+  announce('Toile en taille réelle : 1 pixel du template = 1 pixel de l’écran.');
 }
 
 /* ---------- Pointeur et clavier sur la toile ---------- */
@@ -330,6 +330,17 @@ function dessinCouleurAffichee(hex){
   const p = document.querySelector('#atelierPanCouleur .at-pastille-grande');
   if (p) { p.dataset.couleur = hex; p.style.background = hex; p.setAttribute('aria-label', 'Couleur de premier plan : ' + hex); }
 }
+/* Couleur du fond ou du contour (panneau Couleur, roue chromatique) : prochains objets et sélection, en mode Dessin */
+function dessinPoserCouleur(quoi, hex){
+  if (!dessinActif()) { atelierMessage('La couleur se pose en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.'); return; }
+  dessinEnvoyer(async () => {
+    const r = await window.tel.livree.dessinCouleur(quoi, hex).catch(er => ({ ok: false, error: er.message }));
+    if (!r.ok) { atelierMessage(r.error); return; }
+    if (quoi === 'fond') dessinCouleurAffichee(hex);
+    await dessinReponse(r, true);
+    announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
+  });
+}
 /* Lignes du panneau Calques et des Propriétés propres au dessin (appelé par atelierMaj) */
 function dessinCalques(li){
   const e = dessinActif() ? dessin.etat : null;
@@ -391,6 +402,34 @@ function dessinEnregistrerMaintenant(){
   return dessinEnvoyer(() => window.tel.livree.dessinEnregistrer().catch(() => {}));
 }
 
+/* ---------- Import SVG (Fichier → Importer un logo ou un dessin) : le texte du fichier choisi, jamais son chemin ---------- */
+const DESSIN_SVG_MAX = 16 * 1024 * 1024;
+function dessinImporterSvg(){
+  if (!dessinActif()) { atelierMessage('L’import SVG se fait en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.'); return; }
+  let i = atEl('atelierImportSvg');
+  if (!i) {
+    i = document.createElement('input'); i.type = 'file'; i.id = 'atelierImportSvg'; i.accept = '.svg,image/svg+xml'; i.hidden = true;
+    atEl('v-livree').appendChild(i);
+    i.addEventListener('change', async () => {
+      const f = i.files && i.files[0]; i.value = '';
+      if (!f) return;
+      if (f.size > DESSIN_SVG_MAX) { atelierMessage('Fichier SVG trop gros (16 Mo au plus).'); return; }
+      const texte = await f.text().catch(() => null);
+      if (texte == null) { atelierMessage('Ce fichier n’a pas pu être lu.'); return; }
+      if (!dessinActif()) return;
+      dessinEnvoyer(async () => {
+        const r = await window.tel.livree.dessinImporterSvg(texte).catch(e => ({ ok: false, error: e.message }));
+        await dessinReponse(r, false);
+        if (!r || !r.ok) return;
+        dessinPlus3d(); dessinPlusBrouillon();
+        const n = r.data.etat.selection;
+        announce(`« ${f.name} » importé au centre de la pièce : ${n} objet${n > 1 ? 's' : ''} sélectionné${n > 1 ? 's' : ''}, modifiable${n > 1 ? 's' : ''} avec les outils. Ctrl + Z pour l’annuler.`);
+      });
+    });
+  }
+  i.click();
+}
+
 /* ---------- Branchement ---------- */
 (function dessinBrancher(){
   if (!atEl('v-livree')) return;
@@ -408,14 +447,7 @@ function dessinEnregistrerMaintenant(){
       hex = '#' + v.map(n => n.toString(16).padStart(2, '0')).join('');
     }
     if (!/^#?[0-9a-f]{6}$/i.test(hex)) { e.target.value = e.target.defaultValue; atelierMessage('Écris la couleur en hexadécimal, par exemple #1E3A5F.'); return; }
-    hex = '#' + hex.replace('#', '').toUpperCase();
-    dessinEnvoyer(async () => {
-      const r = await window.tel.livree.dessinCouleur('fond', hex).catch(er => ({ ok: false, error: er.message }));
-      if (!r.ok) { atelierMessage(r.error); return; }
-      dessinCouleurAffichee(hex);
-      await dessinReponse(r, true);
-      atelierMessage(`Couleur de fond : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
-    });
+    dessinPoserCouleur('fond', '#' + hex.replace('#', '').toUpperCase());
   }, true);
   const CHAMPS = { 'Position X': 'x', 'Position Y': 'y', 'Largeur': 'largeur', 'Hauteur': 'hauteur' };
   atEl('v-livree').addEventListener('change', (e) => {
