@@ -41,13 +41,13 @@ function dessinPreparerGl(){
   const c = dessinCanvas();
   const gl = c.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
   dessin.gl = gl; dessin.glOk = false;
-  if (!gl) return;
+  if (!gl) { dessinSansToile('WebGL2 n’est pas disponible sur ce PC'); return; }
   const vs = '#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
   const fs = '#version 300 es\nprecision mediump float;in vec2 uv;uniform sampler2D t;out vec4 o;void main(){o=texture(t,uv);}';
   const prog = gl.createProgram();
   [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([k, s]) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(prog, o); });
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { dessinSansToile('le programme d’affichage de la carte graphique a échoué'); return; }
   gl.useProgram(prog);
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -55,10 +55,15 @@ function dessinPreparerGl(){
   dessin.prog = prog; dessin.glOk = true;
   if (dessin.l) dessinTexture();
 }
+/* Toile impossible à afficher (dessin fait par Rust, mais rien à l'écran) : le dire, au lieu d'une toile vide muette */
+function dessinSansToile(raison){
+  console.warn('Toile de dessin indisponible :', raison);
+  if (typeof atelierMessage === 'function') atelierMessage(`Ton dessin ne peut pas s’afficher sur la toile : ${raison}. Il reste enregistré et va dans le mod .scs.`);
+}
 /* Texture à la taille du template, vide (transparente) */
 function dessinTexture(){
   const gl = dessin.gl; if (!dessin.glOk) return false;
-  if (dessin.l > gl.getParameter(gl.MAX_TEXTURE_SIZE) || dessin.h > gl.getParameter(gl.MAX_TEXTURE_SIZE)) { dessin.glOk = false; return false; }
+  if (dessin.l > gl.getParameter(gl.MAX_TEXTURE_SIZE) || dessin.h > gl.getParameter(gl.MAX_TEXTURE_SIZE)) { dessin.glOk = false; dessinSansToile(`la carte graphique n’affiche pas un template de ${dessin.l} × ${dessin.h} px`); return false; }
   if (dessin.tex) gl.deleteTexture(dessin.tex);
   dessin.tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, dessin.tex);
@@ -104,7 +109,7 @@ function dessinEnvoyer(f){
   return dessin.file;
 }
 function dessinRedemander(z){
-  return window.tel.livree.dessinRendu(z).then(o => { if (o instanceof ArrayBuffer) dessinPoser(z, o); }).catch(() => {});
+  return window.tel.livree.dessinRendu(z).then(o => { if (o instanceof ArrayBuffer) dessinPoser(z, o); else console.warn('Rendu du dessin : réponse inattendue', o); }).catch(e => console.warn('Rendu du dessin impossible :', e));
 }
 /* Message quand le moteur n'a rien pu faire, selon la commande */
 const DESSIN_REFUS = { annuler: 'Rien à annuler.', retablir: 'Rien à rétablir.', coller: 'Rien à coller : copie d’abord un objet (Ctrl + C).',
@@ -328,17 +333,17 @@ function dessinCouleurAffichee(hex){
   const n = parseInt(hex.slice(1), 16);
   pose('atelierHex', hex); pose('atelierR', String(n >> 16 & 255)); pose('atelierV', String(n >> 8 & 255)); pose('atelierB', String(n & 255));
   const p = document.querySelector('#atelierPanCouleur .at-pastille-grande');
-  if (p) { p.dataset.couleur = hex; p.style.background = hex; p.setAttribute('aria-label', 'Couleur de premier plan : ' + hex); }
+  if (p) { p.dataset.couleur = hex; p.style.background = hex; p.setAttribute('aria-label', 'Couleur de premier plan (fond des objets) : ' + hex); }
 }
 /* Couleur du fond ou du contour (panneau Couleur, roue chromatique) : prochains objets et sélection, en mode Dessin */
-function dessinPoserCouleur(quoi, hex){
+function dessinPoserCouleur(quoi, hex, muet){
   if (!dessinActif()) { atelierMessage('La couleur se pose en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.'); return; }
   dessinEnvoyer(async () => {
     const r = await window.tel.livree.dessinCouleur(quoi, hex).catch(er => ({ ok: false, error: er.message }));
     if (!r.ok) { atelierMessage(r.error); return; }
     if (quoi === 'fond') dessinCouleurAffichee(hex);
     await dessinReponse(r, true);
-    announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
+    if (!muet) announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
   });
 }
 /* Lignes du panneau Calques et des Propriétés propres au dessin (appelé par atelierMaj) */

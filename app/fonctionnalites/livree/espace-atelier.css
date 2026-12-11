@@ -237,12 +237,15 @@ ol.at-liste{counter-reset:none}
   .at-menu [aria-disabled="true"]{color:GrayText}
 }
 /* Roue chromatique (roue.js) : fenêtre ouverte depuis une pastille de couleur, rien à l'écran quand elle est fermée */
-.at-roue{position:fixed;z-index:45;width:208px;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
+.at-roue{position:fixed;z-index:45;width:208px;max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
 .at-roue[hidden]{display:none}
 .at-roue-tete{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .at-roue h2{margin:0;font-size:var(--fs-second);font-weight:var(--fw-demi);color:var(--text)}
-.at-roue .at-groupe .at-b{flex:1;border-color:var(--line)}
+.at-roue .at-groupe .at-b{flex:1}
+.at-roue .at-groupe .at-b:not([aria-pressed="true"]){border-color:var(--line)}
 .at-roue-disque{width:176px;height:176px;align-self:center;cursor:crosshair;touch-action:none;forced-color-adjust:none}
-.at-roue input[type="range"]{width:100%;accent-color:var(--text)}
+.at-roue .at-champ input[type="range"]{width:100%;height:auto;padding:0;border:0;background:none;accent-color:var(--text)}
+.at-roue span.at-pastille{cursor:default}
+@media (max-height:640px){ .at-roue-disque{width:120px;height:120px} }
 .at-roue .at-champ input[type="text"]{width:120px}
 .at-roue .at-rvb .at-champ input{width:56px}

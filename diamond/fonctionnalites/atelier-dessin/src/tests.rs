@@ -346,7 +346,8 @@ fn importer_un_svg_ne_lit_aucun_fichier() {
     let dir = dossier("svg-lien");
     std::fs::create_dir_all(&dir).unwrap();
     let png = dir.join("secret.png");
-    std::fs::write(&png, b"pas une image").unwrap();
+    // Vrai PNG 1 × 1 rouge opaque : lu, il laisserait taille et empreinte dans le lien (un fichier illisible n'en laisse pas)
+    std::fs::write(&png, [137u8, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]).unwrap();
     let (mut d, _) = Dessin::ouvrir(&dir, "k", 400, 200).unwrap();
     let chemin = png.to_string_lossy().replace('\\', "/");
     let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="50"><rect width="10" height="10"/><image href="file:///{chemin}" width="50" height="50"/><image xlink:href="{chemin}" width="50" height="50"/></svg>"##);

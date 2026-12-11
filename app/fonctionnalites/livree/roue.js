@@ -97,36 +97,52 @@ function roueCible(quoi){
 
 /* ---------- Ouverture et fermeture ---------- */
 const roueOuverte = () => !!(roue.el && !roue.el.hidden);
+/* Seule la pastille qui a ouvert la roue est « développée » (la barre des options peut l'avoir redessinée) */
 function roueOuvreurs(etat){
-  document.querySelectorAll('#v-livree [data-roue]').forEach(b => b.setAttribute('aria-expanded', String(etat && b.dataset.roue === roue.quoi)));
+  const o = roueOuvreurActuel();
+  document.querySelectorAll('#v-livree [data-roue]').forEach(b => b.setAttribute('aria-expanded', String(!!etat && b === o)));
 }
+const roueOuvreurActuel = () => roue.ouvreur && roue.ouvreur.isConnected ? roue.ouvreur : document.querySelector(`#v-livree [data-roue="${roue.quoi}"]`);
 function roueOuvrir(ouvreur){
   if (!roue.el) roueConstruire();
   roue.ouvreur = ouvreur;
   roue.el.hidden = false;
   roueCible(ouvreur.dataset.roue);
   roueOuvreurs(true);
-  // Placée sous la pastille (au-dessus s'il n'y a pas la place), toujours dans la fenêtre
-  const b = ouvreur.getBoundingClientRect(), r = roue.el.getBoundingClientRect(), marge = 8;
-  const haut = b.bottom + 6 + r.height <= innerHeight - marge ? b.bottom + 6 : Math.max(marge, b.top - 6 - r.height);
-  roue.el.style.top = `${Math.round(haut)}px`;
-  roue.el.style.left = `${Math.round(Math.max(marge, Math.min(b.left, innerWidth - r.width - marge)))}px`;
+  // Depuis le panneau Couleur : à gauche des panneaux ; ailleurs : sous la pastille (au-dessus s'il n'y a pas la place).
+  // Toujours dans la fenêtre (la roue défile si la fenêtre est trop basse, par exemple zoomée).
+  const b = ouvreur.getBoundingClientRect(), r = roue.el.getBoundingClientRect(), marge = 8, pan = ouvreur.closest('#atelierPanneaux');
+  const h = Math.min(r.height, innerHeight - 2 * marge);
+  let haut, gauche;
+  if (pan) { haut = b.top; gauche = pan.getBoundingClientRect().left - r.width - marge; }
+  else { haut = b.bottom + 6 + h <= innerHeight - marge ? b.bottom + 6 : b.top - 6 - h; gauche = b.left; }
+  roue.el.style.top = `${Math.round(Math.max(marge, Math.min(haut, innerHeight - h - marge)))}px`;
+  roue.el.style.left = `${Math.round(Math.max(marge, Math.min(gauche, innerWidth - r.width - marge)))}px`;
+  if (typeof dessinActif === 'function' && !dessinActif()) atelierMessage('La couleur se pose en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.');
   atEl('atelierRoueTeinte').focus();
 }
 function roueFermer(rendreFocus){
   if (!roueOuverte()) return;
+  if (roue.minuterie) { clearTimeout(roue.minuterie); roue.minuterie = 0; roueAppliquer(true); }
+  const o = roueOuvreurActuel();
   roue.el.hidden = true;
   roueOuvreurs(false);
-  if (!rendreFocus) return;
-  // La barre des options est redessinée souvent : la pastille d'origine peut avoir été remplacée
-  const o = roue.ouvreur && roue.ouvreur.isConnected ? roue.ouvreur : document.querySelector(`#v-livree [data-roue="${roue.quoi}"]`);
-  if (o) o.focus();
+  if (rendreFocus && o) o.focus();
+  return o;
 }
 
 /* ---------- Pose de la couleur ---------- */
-function roueAppliquer(){
+/* muet : pas d'annonce (curseurs, dont aria-valuetext dit déjà la valeur). Hors mode Dessin : la roue revient à la
+   couleur réellement posée. */
+function roueAppliquer(muet){
   roue.glisse = false;
-  if (typeof dessinPoserCouleur === 'function') dessinPoserCouleur(roue.quoi, roueHex(roueCouleur()));
+  if (typeof dessinActif === 'function' && !dessinActif()) { if (typeof dessinPoserCouleur === 'function') dessinPoserCouleur(roue.quoi, roueHex(roueCouleur())); roueCharger(roueCouleurActuelle(roue.quoi)); return; }
+  if (typeof dessinPoserCouleur === 'function') dessinPoserCouleur(roue.quoi, roueHex(roueCouleur()), muet);
+}
+/* Curseurs au clavier : une flèche = un pas d'aperçu ; la couleur est posée après une courte pause (un pas d'historique) */
+function roueAppliquerBientot(){
+  clearTimeout(roue.minuterie);
+  roue.minuterie = setTimeout(() => { roue.minuterie = 0; roueAppliquer(true); }, 400);
 }
 
 function roueBrancher(d){
@@ -142,21 +158,22 @@ function roueBrancher(d){
   disque.addEventListener('pointerdown', e => { if (e.button !== 0) return; disque.setPointerCapture(e.pointerId); roue.glisse = true; viser(e); e.preventDefault(); });
   disque.addEventListener('pointermove', e => { if (roue.glisse) viser(e); });
   disque.addEventListener('pointerup', e => { if (roue.glisse) { viser(e); roueAppliquer(); } });
-  disque.addEventListener('pointercancel', () => { roue.glisse = false; });
-  // Curseurs : aperçu pendant le geste, couleur posée au lâcher (ou à chaque pas du clavier)
+  disque.addEventListener('pointercancel', () => { roue.glisse = false; roueCharger(roueCouleurActuelle(roue.quoi)); });
+  // Curseurs : aperçu pendant le geste ; couleur posée après une pause (clavier) ou au lâcher (souris)
   const curseurs = { atelierRoueTeinte: (v) => { roue.h = v; }, atelierRoueSat: (v) => { roue.s = v / 100; }, atelierRoueLum: (v) => { roue.v = v / 100; } };
   d.addEventListener('input', e => { const f = curseurs[e.target.id]; if (f) { f(Number(e.target.value)); roueMaj(e.target); } });
   d.addEventListener('change', e => {
     const id = e.target.id;
-    if (curseurs[id]) { roueAppliquer(); return; }
+    if (curseurs[id]) { roueAppliquerBientot(); return; }
     if (id === 'atelierRoueHex') {
       const v = String(e.target.value).trim();
       if (!/^#?[0-9a-f]{6}$/i.test(v)) { roueMaj(); atelierMessage('Écris la couleur en hexadécimal, par exemple #1E3A5F.'); return; }
       roueCharger('#' + v.replace('#', '')); roueAppliquer(); return;
     }
     if (['atelierRoueR', 'atelierRoueV', 'atelierRoueB'].includes(id)) {
-      const v = ['atelierRoueR', 'atelierRoueV', 'atelierRoueB'].map(i => Math.round(Number(atEl(i).value)));
-      if (v.some(n => !Number.isFinite(n) || n < 0 || n > 255)) { roueMaj(); atelierMessage('Chaque valeur R, V, B va de 0 à 255.'); return; }
+      const champs = ['atelierRoueR', 'atelierRoueV', 'atelierRoueB'].map(i => String(atEl(i).value).trim());
+      const v = champs.map(t => Math.round(Number(t)));
+      if (champs.some(t => t === '') || v.some(n => !Number.isFinite(n) || n < 0 || n > 255)) { roueMaj(); atelierMessage('Chaque valeur R, V, B va de 0 à 255.'); return; }
       roueCharger(roueHex(v)); roueAppliquer();
     }
   });
@@ -165,11 +182,29 @@ function roueBrancher(d){
     if (q) { roueCible(q.dataset.roueQuoi); roueOuvreurs(true); return; }
     if (e.target.closest('[data-roue-fermer]')) roueFermer(true);
   });
-  // Échap referme (avant les raccourcis de l'atelier) et rend le focus à la pastille
-  d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); roueFermer(true); } });
-  // Fenêtre non modale : le focus ou un clic qui part ailleurs la referme, sans déplacer le focus
-  d.addEventListener('focusout', e => { const v = e.relatedTarget; if (v && !d.contains(v) && !v.closest('[data-roue]')) roueFermer(false); });
+  // Clavier : Échap referme et rend le focus à la pastille ; Tab après le dernier champ (ou Maj + Tab avant le premier)
+  // referme et reprend le parcours à la pastille, comme si la roue était juste après elle
+  d.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); roueFermer(true); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...d.querySelectorAll('button, input')].filter(x => !x.disabled);
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i === 0) { e.preventDefault(); roueFermer(true); }
+    else if (!e.shiftKey && i === f.length - 1) {
+      e.preventDefault();
+      const o = roueFermer(false);
+      const tous = [...document.querySelectorAll('#v-livree button:not([disabled]), #v-livree input:not([disabled]):not([type="file"]), #v-livree select:not([disabled]), #v-livree [tabindex="0"]')].filter(x => x.offsetParent !== null);
+      const suivant = o ? tous[tous.indexOf(o) + 1] : null;
+      (suivant || o || document.body).focus();
+    }
+  });
+  // Fenêtre non modale : le focus ou un clic qui part ailleurs (fenêtre comprise) la referme, sans déplacer le focus
+  d.addEventListener('focusout', e => {
+    const v = e.relatedTarget;
+    if (v ? !d.contains(v) && !v.closest('[data-roue]') : !document.hasFocus()) roueFermer(false);
+  });
   document.addEventListener('pointerdown', e => { if (roueOuverte() && !d.contains(e.target) && !e.target.closest('[data-roue]')) roueFermer(false); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && roueOuverte() && !d.contains(document.activeElement)) { e.preventDefault(); roueFermer(true); } }, true);
 }
 
 (function roueBrancherOuvreurs(){
