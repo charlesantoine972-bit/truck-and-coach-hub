@@ -1,7 +1,7 @@
 {
   "name": "truck-and-coach-hub",
   "private": true,
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Truck & Coach Hub Diamond (Tauri / Rust) - télémétrie, carrière, entreprise et mods pour ETS2 / ATS",
   "author": "charlesantoine972-bit",
   "repository": "https://github.com/charlesantoine972-bit/truck-and-coach-hub",

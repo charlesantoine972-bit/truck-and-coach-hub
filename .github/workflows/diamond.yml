@@ -28,7 +28,7 @@ on:
       etiquette:
         description: 'Étiquette de la Release (doit finir par -diamond.N)'
         type: string
-        default: 'v1.2.2-diamond.1'
+        default: 'v1.2.3-diamond.1'
 
 permissions:
   contents: read

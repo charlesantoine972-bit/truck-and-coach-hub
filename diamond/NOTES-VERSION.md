@@ -4,13 +4,22 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
-## Diamond, prochaine mise à jour — en préparation · VTC dans Entreprise
+## Diamond 1.2.3 — 11 décembre 2026 · VTC dans Entreprise, images du jeu
 
-Prochaine mise à jour, publiée sur décision de Charles. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+Mise à jour de la 1.2.2 : le groupe VTC rejoint Entreprise, et l'Atelier livrée comme le Catalogue du jeu montrent les images de ton jeu. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+
+**Nouveautés**
+
+- Images de ton jeu, lues dans ses fichiers, puis gardées dans le dossier de données de Diamond (jamais dans l'installeur) et refaites si le jeu change : logo de la marque au choix du véhicule et icônes des pièces et des accessoires dans l'Atelier livrée ; bannières et pastilles des DLC, icônes des genres et des accessoires dans le Catalogue du jeu. Si une image manque, l'affichage reste comme avant.
 
 **Changements**
 
-- Le groupe VTC (fiche chauffeur, Discord de la VTC, « Prêt pour le convoi ») est maintenant dans Entreprise : ouvre « Entreprise » dans le menu de l'espace du jeu, il est en bas. Ses pages ne changent pas.
+- Le groupe VTC (fiche chauffeur, Discord de la VTC, « Prêt pour le convoi ») est maintenant dans Entreprise : ouvre « Entreprise » dans le menu de l'espace du jeu, il est en bas. Ses pages ne changent pas. Menu réduit : l'entrée s'appelle « Entreprise et VTC ».
+- Discord de la VTC : la page précise que le salon et l'interrupteur sont les mêmes pour ETS2 et ATS.
+
+**Corrections**
+
+- « Prêt pour le convoi » : plus de cadre vide avant la première vérification.
 
 ## Diamond 1.2.2 — 11 décembre 2026 · Catalogue du jeu, nouvel Atelier livrée
 
