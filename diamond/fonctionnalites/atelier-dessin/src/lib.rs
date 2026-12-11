@@ -125,8 +125,9 @@ pub struct Dessin {
     instantane: Option<std::sync::Arc<Document>>,
     /// Une panique du moteur a interrompu une commande : le document n'est plus enregistré (le brouillon reste sauf).
     casse: bool,
-    /// Révision du document au dernier envoi de l'arbre des calques.
+    /// Révision du document au dernier calcul de l'arbre des calques, et empreinte de l'arbre envoyé.
     revision_arbre: u64,
+    empreinte_arbre: u64,
 }
 
 fn cadre(r: Rect) -> [f64; 4] { [r.x0, r.y0, r.x1, r.y1] }
@@ -161,7 +162,7 @@ impl Dessin {
         // (le blanc et le contour de 1 px du moteur ne se voyaient pas sur un template de 4096 px réduit à l'écran).
         session.paint.fill = Paint::solid(Color::from_hex(FOND_DE_DEPART).unwrap_or(Color::BLACK));
         session.paint.stroke_width = (cote / 512.0).round().max(1.0);
-        let mut d = Dessin { cle: cle.to_owned(), largeur, hauteur, session, empreintes: HashMap::new(), instantane: None, casse: false, revision_arbre: u64::MAX };
+        let mut d = Dessin { cle: cle.to_owned(), largeur, hauteur, session, empreintes: HashMap::new(), instantane: None, casse: false, revision_arbre: u64::MAX, empreinte_arbre: 0 };
         d.session.select_tool("selection", d.vue(1.0)).map_err(|e| e.to_string())?;
         d.empreintes = d.relever();
         d.instantane = d.session.doc().ok().map(|s| s.doc.clone());
@@ -178,20 +179,25 @@ impl Dessin {
 
     fn doc(&self) -> Option<&Document> { self.session.doc().ok().map(|s| &*s.doc) }
 
-    /// Adresse, cadre et parent de chaque objet et groupe (pas des calques) : un objet modifié, ou qui change de
-    /// groupe (masque, grouper, dissocier), compte dans la zone à redessiner.
+    /// Adresse, cadre, rang et parent de chaque objet et groupe (pas des calques) : un objet modifié, qui change de
+    /// groupe (masque, grouper, dissocier) ou d'ordre, ou dont le calque change de rang, de visibilité, d'opacité ou de
+    /// fusion, compte dans la zone à redessiner.
     fn relever(&self) -> HashMap<NodeId, (usize, Option<[f64; 4]>)> {
         fn parcourir(enfants: &[std::sync::Arc<vectorcraft_engine::doc::Node>], parent: usize, m: &mut HashMap<NodeId, (usize, Option<[f64; 4]>)>) {
-            for n in enfants {
+            for (rang, n) in enfants.iter().enumerate() {
                 let adresse = std::sync::Arc::as_ptr(n) as usize;
-                // Le parent entre dans l'empreinte : changer de groupe change l'empreinte
-                m.insert(n.id, (adresse ^ parent.rotate_left(17), n.visual_bounds().map(cadre)));
+                // Le parent et le rang entrent dans l'empreinte : changer de groupe ou d'ordre change l'empreinte
+                m.insert(n.id, (empreinte(&(adresse, parent, rang)) as usize, n.visual_bounds().map(cadre)));
                 if let Some(c) = n.children() { parcourir(c, adresse, m); }
             }
         }
         let mut m = HashMap::new();
         if let Some(doc) = self.doc() {
-            for l in &doc.layers { if let Some(c) = l.children() { parcourir(c, l.id.0 as usize, &mut m); } }
+            for (rang, l) in doc.layers.iter().enumerate() {
+                // Pas l'adresse du calque : elle change dès qu'un seul de ses objets change
+                let calque = empreinte(&(l.id.0, rang, l.visible, l.opacity.to_bits(), l.blend.label())) as usize;
+                if let Some(c) = l.children() { parcourir(c, calque, &mut m); }
+            }
         }
         m
     }
@@ -271,9 +277,7 @@ impl Dessin {
     pub fn commande(&mut self, nom: &str) -> Result<Value, String> {
         let cmd = COMMANDES.iter().find(|(a, _)| *a == nom).map(|(_, c)| *c).ok_or("Commande pas encore reliée.")?;
         let r = self.session.execute(cmd, &parametres(nom));
-        let mut v = self.reponse(1.0);
-        if let Err(e) = r { v["refus"] = Value::String(e.to_string()); }
-        Ok(v)
+        Ok(self.reponse_ou_refus(r))
     }
 
     /// Position (`x`, `y`) ou taille (`largeur`, `hauteur`) de la sélection, en pixels du template (coin haut gauche),
@@ -296,7 +300,18 @@ impl Dessin {
         let id = NodeId(id);
         self.doc().and_then(|d| d.node(id)).map(|_| id).ok_or_else(|| "Cet objet n’existe plus : la liste des calques a été mise à jour.".to_string())
     }
-    fn est_calque(&self, id: NodeId) -> bool { self.doc().is_some_and(|d| d.layers.iter().any(|l| l.id == id)) }
+    /// Calque ou sous-calque.
+    fn est_calque(&self, id: NodeId) -> bool { self.doc().and_then(|d| d.node(id)).is_some_and(Node::is_layer) }
+
+    /// Ni masqué ni verrouillé : lui-même, ses groupes et son calque.
+    fn libre(&self, id: NodeId) -> bool { self.doc().is_some_and(|d| d.ancestry(id).is_some_and(|a| a.iter().all(|x| d.node(*x).is_some_and(|n| n.visible && !n.locked)))) }
+
+    /// Retire de la sélection ce qui est masqué ou verrouillé (lui-même, son groupe ou son calque) : un objet que l'on
+    /// vient de verrouiller ne se modifie plus par les panneaux, comme il ne se choisit plus sur la toile.
+    fn lacher_verrouilles(&mut self) {
+        let hors: Vec<u64> = self.session.doc().map(|s| s.selection.objects.iter().filter(|i| !self.libre(**i)).map(|i| i.0).collect()).unwrap_or_default();
+        if !hors.is_empty() { let _ = self.session.execute("select.remove", &json!({ "ids": hors })); }
+    }
 
     /// Une propriété d'un calque ou d'un objet (panneaux Calques et Fond et contour). `id` absent : la sélection.
     /// `champ` : `visible` et `verrou` (vrai / faux), `nom` (texte), `opacite` (0 à 100), `fusion` (un nom de [`FUSIONS`]),
@@ -307,9 +322,7 @@ impl Dessin {
             let i = self.noeud(id.ok_or("Ligne inconnue.")?)?;
             if valeur.as_bool() != Some(true) { return Err("Valeur refusée.".into()); }
             let r = self.session.execute("layer.delete", &json!({ "ids": [i.0] }));
-            let mut v = self.reponse(1.0);
-            if let Err(e) = r { v["refus"] = Value::String(e.to_string()); }
-            return Ok(v);
+            return Ok(self.reponse_ou_refus(r));
         }
         let p = match champ {
             "visible" | "verrou" => { let b = valeur.as_bool().ok_or("Valeur refusée.")?; json!({ if champ == "visible" { "visible" } else { "locked" }: b }) }
@@ -323,8 +336,9 @@ impl Dessin {
             "fusion" => { let f = valeur.as_str().filter(|f| FUSIONS.contains(f)).ok_or("Mode de fusion inconnu.")?; json!({ "blend": f }) }
             "epaisseur" => {
                 let e = valeur.as_f64().filter(|e| e.is_finite() && (0.0..=1000.0).contains(e)).ok_or("L’épaisseur du contour va de 0 à 1000 px.")?;
-                self.session.paint.stroke_width = e;
+                // La sélection d'abord : si le moteur refuse, l'épaisseur des prochains objets ne change pas non plus
                 if self.nombre_selection() > 0 { self.session.execute("stroke.set", &json!({ "weight": e })).map_err(|e| e.to_string())?; }
+                self.session.paint.stroke_width = e;
                 return Ok(self.reponse(1.0));
             }
             _ => return Err("Champ inconnu.".into()),
@@ -348,14 +362,16 @@ impl Dessin {
             "opacite" => format!("Opacité de {quoi}"),
             _ => format!("Fusion de {quoi}"),
         };
-        let avant = self.session.doc().map_or(0, |s| s.history.undo.len());
+        // Étape ajoutée ou non : le document gardé par la dernière étape (la longueur ne bouge plus quand l'historique est plein)
+        let derniere = |s: &Session| s.doc().ok().and_then(|s| s.history.undo.last().map(|e| e.doc.clone()));
+        let avant = derniere(&self.session);
         let r = self.session.execute(cmd, &p);
         if r.is_ok() {
-            if let Ok(s) = self.session.doc_mut() { if s.history.undo.len() > avant { if let Some(e) = s.history.undo.last_mut() { e.label = etape; } } }
+            let nouvelle = match (&avant, derniere(&self.session)) { (Some(a), Some(b)) => !std::sync::Arc::ptr_eq(a, &b), (None, Some(_)) => true, _ => false };
+            if nouvelle { if let Some(e) = self.session.doc_mut().ok().and_then(|s| s.history.undo.last_mut()) { e.label = etape; } }
+            if matches!(champ, "visible" | "verrou") { self.lacher_verrouilles(); }
         }
-        let mut v = self.reponse(1.0);
-        if let Err(e) = r { v["refus"] = Value::String(e.to_string()); }
-        Ok(v)
+        Ok(self.reponse_ou_refus(r))
     }
 
     /// Range une ligne du panneau Calques au-dessus (`dessus`), au-dessous (`dessous`) ou dans (`dans`) une autre :
@@ -365,32 +381,36 @@ impl Dessin {
         let (id, cible) = (self.noeud(id)?, self.noeud(cible)?);
         if id == cible { return Err("Place refusée.".into()); }
         let r = self.session.execute("layer.move", &json!({ "ids": [id.0], "target": cible.0, "place": place }));
-        let mut v = self.reponse(1.0);
-        if let Err(e) = r { v["refus"] = Value::String(e.to_string()); }
-        Ok(v)
+        Ok(self.reponse_ou_refus(r))
     }
 
     /// Ligne choisie dans le panneau Calques : un objet devient la sélection de la toile (`ajouter` : l'ajoute ou le
-    /// retire, Ctrl + clic) ; un calque devient le calque actif (où vont les prochains objets). `None` : plus rien.
+    /// retire, Ctrl + clic) ; un calque devient le calque actif (où vont les prochains objets) et plus aucun objet
+    /// n'est choisi : les actions du panneau visent la ligne choisie. `None` : plus rien.
+    /// Une ligne masquée ou verrouillée (elle-même, son groupe ou son calque) ne se choisit pas : `refus`.
     pub fn choisir(&mut self, id: Option<u64>, ajouter: bool) -> Result<Value, String> {
         let r = match id {
             None => self.session.execute("select.none", &json!({})),
             Some(i) => {
                 let i = self.noeud(i)?;
-                if self.est_calque(i) { self.session.execute("layer.setCurrent", &json!({ "id": i.0 })) }
-                else if ajouter { self.session.execute("select.toggle", &json!({ "ids": [i.0] })) }
+                if self.est_calque(i) { self.session.execute("select.none", &json!({})).and_then(|_| self.session.execute("layer.setCurrent", &json!({ "id": i.0 }))) }
+                else if !self.libre(i) {
+                    // Le moteur l'accepterait : elle deviendrait modifiable par les panneaux
+                    if !ajouter { let _ = self.session.execute("select.none", &json!({})); }
+                    let mut v = self.reponse(1.0);
+                    v["refus"] = json!("hidden or locked");
+                    return Ok(v);
+                } else if ajouter { self.session.execute("select.toggle", &json!({ "ids": [i.0] })) }
                 else { self.session.execute("select.set", &json!({ "ids": [i.0] })) }
             }
         };
-        let mut v = self.reponse(1.0);
-        if let Err(e) = r { v["refus"] = Value::String(e.to_string()); }
-        Ok(v)
+        Ok(self.reponse_ou_refus(r))
     }
 
     /// Revient de `pas` étapes dans l'historique (négatif : annuler, positif : rétablir) : clic sur une ligne du panneau
     /// Historique. S'arrête au bout de l'historique.
     pub fn historique(&mut self, pas: i64) -> Result<Value, String> {
-        if pas == 0 || pas.abs() > PAS_MAX { return Err("Étape refusée.".into()); }
+        if pas == 0 || !(-PAS_MAX..=PAS_MAX).contains(&pas) { return Err("Étape refusée.".into()); }
         let cmd = if pas < 0 { "edit.undo" } else { "edit.redo" };
         for _ in 0..pas.abs() { if self.session.execute(cmd, &json!({})).is_err() { break; } }
         Ok(self.reponse(1.0))
@@ -430,16 +450,34 @@ impl Dessin {
         Ok(self.reponse(1.0))
     }
 
+    /// Réponse commune ; le moteur a refusé : `refus` (son texte, anglais) et `message` (en français) si la raison est connue.
+    fn reponse_ou_refus<T>(&mut self, r: Result<T, vectorcraft_engine::EngineError>) -> Value {
+        let mut v = self.reponse(1.0);
+        if let Err(e) = r {
+            let e = e.to_string();
+            if let Some(m) = refus_francais(&e) { v["message"] = json!(m); }
+            v["refus"] = Value::String(e);
+        }
+        v
+    }
+
     /// Réponse commune : zone à redessiner, repères, état.
     fn reponse(&mut self, zoom: f64) -> Value {
         let zone = self.zone_changee();
         let v = self.vue(zoom);
         let reperes: Vec<Value> = self.session.overlays(v).iter().filter_map(repere).collect();
-        // L'arbre des calques ne repart que s'il a pu changer (un survol du pointeur ne renvoie que le reste)
+        // L'arbre des calques ne repart que s'il a changé : ni au survol (même révision), ni pendant qu'on déplace un objet
+        // (nouvelle révision à chaque mouvement, mais les mêmes lignes)
+        let mut etat = self.etat_avec(false);
         let revision = self.session.doc().map_or(0, |s| s.revision);
-        let arbre = revision != self.revision_arbre;
-        self.revision_arbre = revision;
-        json!({ "zone": zone, "reperes": reperes, "etat": self.etat_avec(arbre) })
+        if revision != self.revision_arbre {
+            self.revision_arbre = revision;
+            if let Some((a, coupe)) = self.session.doc().ok().map(|s| (json!(arbre(&s.doc, &s.selection.objects)), lignes(&s.doc) > LIGNES_MAX)) {
+                let h = empreinte(&(a.to_string(), coupe));
+                if h != self.empreinte_arbre { self.empreinte_arbre = h; etat["arbre"] = a; etat["arbreCoupe"] = json!(coupe); }
+            }
+        }
+        json!({ "zone": zone, "reperes": reperes, "etat": etat })
     }
 
     /// État réel du document, pour les options de l'outil et les panneaux.
@@ -534,6 +572,23 @@ fn etape(nom: &str) -> String {
     }.to_owned()
 }
 
+/// Refus du moteur dont la raison est connue, en français (sinon l'interface dit quoi faire selon la commande).
+fn refus_francais(e: &str) -> Option<&'static str> {
+    if e.contains("at least one layer") { Some("Un dessin garde au moins un calque.") }
+    else if e.contains("can't go into itself") { Some("Une ligne ne va pas dans elle-même.") }
+    else if e.contains("can't go into") { Some("Cette ligne ne peut pas aller là : un calque ne va pas dans un groupe.") }
+    else if e.contains("is locked") { Some("Cette ligne ne peut pas aller là : un calque ou un groupe verrouillé ne reçoit rien.") }
+    else { None }
+}
+
+/// Empreinte d'une valeur, le temps de la session (jamais enregistrée).
+fn empreinte(v: &impl std::hash::Hash) -> u64 {
+    use std::hash::Hasher;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    v.hash(&mut h);
+    h.finish()
+}
+
 fn hex(p: &Paint) -> Option<String> { p.color().map(|c| c.to_hex()) }
 
 /// Peinture pour l'interface : `#rrggbb`, `aucune`, ou `autre` (dégradé, motif : pas modifiable ici).
@@ -558,9 +613,9 @@ fn nom_affiche(n: &Node) -> String {
     }
 }
 
-/// Nombre de lignes de l'arbre (calques compris).
+/// Nombre de lignes de l'arbre (calques compris ; les membres d'un tracé transparent n'y sont pas, comme dans [`arbre`]).
 fn lignes(doc: &Document) -> usize {
-    fn n(e: &[std::sync::Arc<Node>]) -> usize { e.iter().map(|x| 1 + x.children().map_or(0, |c| n(c))).sum() }
+    fn n(e: &[std::sync::Arc<Node>]) -> usize { e.iter().map(|x| 1 + if matches!(x.kind, NodeKind::Compound { .. }) { 0 } else { x.children().map_or(0, |c| n(c)) }).sum() }
     doc.layers.iter().map(|l| 1 + l.children().map_or(0, |c| n(c))).sum()
 }
 

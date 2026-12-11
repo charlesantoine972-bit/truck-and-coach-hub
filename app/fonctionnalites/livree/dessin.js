@@ -121,14 +121,15 @@ const DESSIN_REFUS = { annuler: 'Rien à annuler.', retablir: 'Rien à rétablir
   // Panneaux du lot C (calques.js)
   supprimer: 'Rien à supprimer : choisis d’abord un objet, sur la toile ou dans Calques.', dupliquer: 'Rien à dupliquer : choisis d’abord un objet, sur la toile ou dans Calques.',
   grouper: 'Choisis d’abord au moins deux objets, sur la toile ou dans Calques (Ctrl + clic), puis recommence.', 'nouveau-calque': 'Le nouveau calque n’a pas pu être créé.',
-  choisir: 'Cette ligne ne peut pas être choisie : elle est masquée ou verrouillée (œil, cadenas), ou dans un calque masqué ou verrouillé.',
+  choisir: 'Cet objet est masqué ou verrouillé, lui ou son calque : il ne se sélectionne pas sur la toile. Son œil ou son cadenas le libère.',
   ranger: 'Cette ligne ne peut pas aller là : un calque ou un groupe verrouillé ne reçoit rien.',
   objet: 'Ce changement n’a pas pu être fait sur cette ligne.' };
-async function dessinReponse(r, fin, nom){
+/* muet : l'appelant annonce lui-même le résultat (une seule annonce) */
+async function dessinReponse(r, fin, nom, muet){
   if (!r || !r.ok) { if (r && r.error) atelierMessage(r.error); return; }
   const d = r.data;
-  if (d.refus) { atelierMessage(DESSIN_REFUS[nom] || 'Rien n’a changé : choisis d’abord le ou les objets concernés avec la Sélection (V), puis recommence.'); console.info('Moteur de dessin :', d.refus); }
-  else if (fin && d.etat && d.etat.annuler[0] && d.etat.annuler[0] !== (dessin.etat && dessin.etat.annuler[0]) ) announce(`Fait : ${d.etat.annuler[0]}.`);
+  if (d.refus) { atelierMessage(d.message || DESSIN_REFUS[nom] || 'Rien n’a changé : choisis d’abord le ou les objets concernés avec la Sélection (V), puis recommence.'); console.info('Moteur de dessin :', d.refus); }
+  else if (fin && !muet && d.etat && d.etat.annuler[0] && d.etat.annuler[0] !== (dessin.etat && dessin.etat.annuler[0]) ) announce(`Fait : ${d.etat.annuler[0]}.`);
   if (d.etat) {
     // Arbre des calques absent : il n'a pas changé depuis la réponse précédente (survol du pointeur)
     if (!('arbre' in d.etat) && dessin.etat) { d.etat.arbre = dessin.etat.arbre; d.etat.arbreCoupe = dessin.etat.arbreCoupe; }
@@ -221,6 +222,9 @@ function dessinPointeur(sorte, e){
     dessinEnvoyer(async () => { const x = dessin.deplacement; dessin.deplacement = null; if (x) await dessinReponse(await window.tel.livree.dessinPointeur(x).catch(er => ({ ok: false, error: er.message }))); });
     return;
   }
+  // Relâché avant que le dernier mouvement soit parti : il part d'abord, au point du relâchement (sinon la forme reste plus
+  // petite que le geste, ou vide si le geste est rapide)
+  if (sorte === 'haut' && dessin.deplacement && dessin.deplacement.sorte === 'glisse') dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinPointeur({ ...ev, sorte: 'glisse' }).catch(er => ({ ok: false, error: er.message }))));
   dessin.deplacement = null;
   dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinPointeur(ev).catch(er => ({ ok: false, error: er.message })), sorte === 'haut'));
 }

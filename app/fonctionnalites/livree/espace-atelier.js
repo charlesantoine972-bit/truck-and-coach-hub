@@ -136,7 +136,7 @@ const ATELIER_MENUS = [
     { nom: 'Transformation libre', rac: 'Ctrl+T', nr: true }, { nom: 'Préférences de l’atelier…', nr: true },
   ] },
   { nom: 'Objet', items: [
-    { nom: 'Grouper', ...atD('grouper') }, { nom: 'Dissocier', ...atD('dissocier') }, '-',
+    { nom: 'Grouper', rac: 'Ctrl+G', ...atD('grouper') }, { nom: 'Dissocier', rac: 'Ctrl+Maj+G', ...atD('dissocier') }, '-',
     { nom: 'Refléter (symétrie gauche / droite)', ...atD('refleter') }, { nom: 'Aligner sur la pièce', ...atD('aligner') }, { nom: 'Décalage de tracé (liseré)…', nr: true }, '-',
     { nom: 'Unir les formes', ...atD('unir') }, { nom: 'Soustraire les formes', ...atD('soustraire') }, { nom: 'Intersection des formes', ...atD('intersection') }, '-',
     { nom: 'Masque d’écrêtage', ...atD('masque') }, { nom: 'Vectoriser le texte', ...atD('vectoriser') },
@@ -924,6 +924,7 @@ function atelierOuvrirAide(){
     <section><h3>Raccourcis</h3><dl>
       <dt>1, 2, 3, 4</dt><dd>Mode Dessin, Peinture, 3D, Matières (comme les lettres des outils : quand le focus est dans les outils, la toile, la vue 3D ou les options)</dd>
       <dt>Ctrl + I</dt><dd>Importer ma livrée</dd><dt>Ctrl + E</dt><dd>Créer le mod .scs</dd>
+      <dt>Ctrl + G</dt><dd>Grouper les objets choisis ; Ctrl + Maj + G : dissocier</dd>
       <dt>Ctrl + .</dt><dd>Afficher ou masquer la barre contextuelle</dd><dt>F6</dt><dd>Aller à la barre contextuelle ; F6 ou Échap revient</dd>
       <dt>F9</dt><dd>Masquer ou rouvrir la seconde vue (aperçu 3D ou template à plat)</dd>
       <dt>Ctrl + Alt + 0</dt><dd>Rétablir la disposition « Livrée » (aussi : Fenêtre, ↺ en bas de la bande d’icônes)</dd>
@@ -1001,6 +1002,17 @@ function atelierClavier(e){
     const o = ATELIER_OUTILS.find(x => x.touche === e.key.toUpperCase() && x.modes.split(' ').includes(atelier.mode));
     if (o) { e.preventDefault(); atelierChoisirOutil(o.id, true); }
   }
+}
+
+/* Ctrl + G : grouper, Ctrl + Maj + G : dissocier, comme dans les logiciels de dessin. Pris avant le raccourci « Changer de jeu »
+   de l'appli (Ctrl + G par défaut, raccourcis.js), dans cet espace seulement ; partout ailleurs il ne change pas */
+function atelierGrouperClavier(e){
+  if (state.view !== 'livree' || !(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'g') return;
+  if (document.querySelector('dialog[open]') || document.querySelector('[aria-modal="true"]:not(.hidden)') || atEl('atelierRetour').closest('[inert]')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.repeat || (e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]), select, textarea'))) return;
+  atelierFermerMenu(false);
+  dessinCommande(e.shiftKey ? 'dissocier' : 'grouper');
 }
 
 /* ---------- Branchement ---------- */
@@ -1179,6 +1191,7 @@ function atelierClavier(e){
   new ResizeObserver(() => atelierBornerFlottants()).observe(atEl('atelierTravail'));
   atEl('livreeImg').addEventListener('load', atelierMaj);
   document.addEventListener('keydown', atelierClavier);
+  window.addEventListener('keydown', atelierGrouperClavier, true);
   window.addEventListener('resize', () => { atelierFermerMenu(false); atelierSeconde(atelier.seconde); });
   // État de départ (disposition gardée sur ce PC, ou « Livrée »)
   atelierRendrePanneaux();

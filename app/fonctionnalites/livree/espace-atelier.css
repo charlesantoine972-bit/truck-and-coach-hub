@@ -377,6 +377,7 @@ ol.at-liste{counter-reset:none}
 .at-calque-b:hover,.at-calque-plier:hover{background:var(--hover)}
 .at-calque-b[aria-pressed="true"]{color:var(--text)}
 .at-calque-b[aria-disabled="true"]{cursor:default}
+.at-calque-b .at-plein{fill:currentColor}
 .at-calque-case{flex:none;width:24px;height:24px}
 span.at-calque-plier{cursor:default}
 span.at-calque-plier:hover{background:transparent}

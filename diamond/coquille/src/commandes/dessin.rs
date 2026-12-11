@@ -118,6 +118,8 @@ fn identifiant(v: &Value) -> Option<u64> { v.as_u64() }
 #[tauri::command]
 pub async fn dessin_objet(a: State<'_, Atelier>, evenement: Value) -> Result<Value, ()> {
     let e = evenement;
+    // Un identifiant présent mais invalide n'est pas « la sélection »
+    if !e["id"].is_null() && identifiant(&e["id"]).is_none() { return Ok(ok_data(Err("Ligne inconnue.".into()))); }
     Ok(ok_data(travail(&a, move |a| a.avec(|d| d.objet(identifiant(&e["id"]), &texte(&e["champ"]), &e["valeur"]))).await))
 }
 

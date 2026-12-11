@@ -427,6 +427,7 @@ fn monter_descendre_et_historique() {
     let (haut, bas) = (l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap());
     let r = d.ranger(bas, haut, "dessus").unwrap();
     assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    assert!(r["zone"].is_array(), "la toile est redessinée : {}", r["zone"]);
     let l = lignes_arbre(&r);
     assert_eq!((l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap()), (bas, haut), "l'ordre a changé");
     assert_eq!(r["etat"]["annuler"][0], "Ordre des calques");
@@ -441,6 +442,7 @@ fn monter_descendre_et_historique() {
     assert_eq!(r["etat"]["retablir"].as_array().unwrap().len(), 1);
     assert!(d.historique(0).is_err());
     assert!(d.historique(10_000).is_err());
+    assert!(d.historique(i64::MIN).is_err() && d.historique(i64::MAX).is_err());
     let r = d.historique(-150).unwrap();
     assert_eq!(r["etat"]["objets"], 0, "s'arrête au début de l'historique");
 }
@@ -484,4 +486,81 @@ fn nouveau_calque_dupliquer_supprimer_une_ligne() {
     let objet = lignes_arbre(&r)[1]["id"].as_u64().unwrap();
     let r = d.objet(Some(objet), "supprimer", &json!(true)).unwrap();
     assert_eq!(r["etat"]["objets"], 3);
+}
+
+/// Un objet verrouillé ou masqué n'est plus choisi (il ne se modifie plus par les panneaux) et ne se choisit plus.
+#[test]
+fn verrouiller_ou_masquer_lache_la_selection() {
+    let mut d = deux_formes();
+    d.commande("aucun").unwrap();
+    let r = d.commande("tout").unwrap();
+    assert_eq!(r["etat"]["selection"], 2);
+    let l = lignes_arbre(&r);
+    let (haut, bas) = (l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap());
+    let r = d.objet(Some(haut), "verrou", &json!(true)).unwrap();
+    assert_eq!(r["etat"]["selection"], 1);
+    assert_eq!(r["etat"]["aspect"]["id"], bas, "l'autre reste choisi");
+    assert_eq!(r["etat"]["annuler"][0], "Verrouiller « Rectangle »");
+    let r = d.choisir(Some(haut), false).unwrap();
+    assert!(r.get("refus").is_some() && r["etat"]["selection"] == 0, "verrouillé : ne se choisit pas");
+    d.choisir(Some(bas), false).unwrap();
+    let r = d.objet(Some(bas), "visible", &json!(false)).unwrap();
+    assert_eq!(r["etat"]["selection"], 0);
+    // Le calque entier
+    d.objet(Some(bas), "visible", &json!(true)).unwrap();
+    d.choisir(Some(bas), false).unwrap();
+    let calque = l[0]["id"].as_u64().unwrap();
+    let r = d.objet(Some(calque), "visible", &json!(false)).unwrap();
+    assert_eq!(r["etat"]["selection"], 0);
+    assert!(r["zone"].is_array(), "calque masqué : la toile est redessinée");
+    assert_eq!(alpha(&mut d, 150, 140), 0);
+}
+
+#[test]
+fn choisir_un_calque_vide_la_selection_et_refus_en_francais() {
+    let mut d = deux_formes();
+    d.commande("aucun").unwrap();
+    let r = d.commande("tout").unwrap();
+    let l = lignes_arbre(&r);
+    let (calque, haut) = (l[0]["id"].as_u64().unwrap(), l[1]["id"].as_u64().unwrap());
+    let r = d.choisir(Some(calque), false).unwrap();
+    assert_eq!(r["etat"]["selection"], 0, "les actions du panneau visent le calque choisi");
+    let r = d.objet(Some(calque), "supprimer", &json!(true)).unwrap();
+    assert_eq!(r["message"], "Un dessin garde au moins un calque.", "{}", r["refus"]);
+    let r = d.ranger(calque, haut, "dessus").unwrap();
+    assert_eq!(r["message"], "Une ligne ne va pas dans elle-même.", "{}", r["refus"]);
+    // Un sous-calque est un calque : il devient actif
+    let r = d.commande("nouveau-calque").unwrap();
+    let nouveau = r["etat"]["calqueActif"].as_u64().unwrap();
+    let r = d.ranger(nouveau, haut, "dessus").unwrap();
+    assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    d.choisir(Some(calque), false).unwrap();
+    let r = d.choisir(Some(nouveau), false).unwrap();
+    assert_eq!(r["etat"]["calqueActif"], nouveau);
+    let r = d.objet(Some(nouveau), "nom", &json!("Logos")).unwrap();
+    assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    assert_eq!(r["etat"]["annuler"][0], "Renommer « Calque 2 »");
+    // Objet disparu après Ctrl + Z
+    d.commande("tout").unwrap();
+    let r = d.commande("dupliquer").unwrap();
+    let copie = r["etat"]["aspect"]["id"].as_u64().unwrap();
+    d.commande("annuler").unwrap();
+    assert!(d.objet(Some(copie), "visible", &json!(false)).is_err());
+    assert!(d.choisir(Some(copie), false).is_err());
+}
+
+#[test]
+fn arbre_renvoye_seulement_s_il_change() {
+    let mut d = deux_formes();
+    d.commande("aucun").unwrap();
+    d.outil("selection").unwrap();
+    let m = mods(false, false, false);
+    let r = d.pointeur("bas", 150.0, 140.0, m, 1.0).unwrap();
+    assert_eq!(r["etat"]["selection"], 1);
+    d.pointeur("glisse", 155.0, 145.0, m, 1.0).unwrap();
+    let r = d.pointeur("glisse", 160.0, 150.0, m, 1.0).unwrap();
+    assert!(r["etat"].get("arbre").is_none(), "déplacer un objet ne change pas les lignes");
+    d.pointeur("haut", 160.0, 150.0, m, 1.0).unwrap();
+    let r = d.commande("aucun").unwrap();
+    assert!(r["etat"].get("arbre").is_some(), "la ligne choisie a changé");
 }
