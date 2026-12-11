@@ -2,7 +2,7 @@
 # sur la branche main et le garde comme artefact (onglet Actions → ce run → « Artifacts »).
 # Release : SEULEMENT sur décision de Charles, soit avec le bouton « Run workflow » (onglet Actions →
 # Diamond → branche main → cocher « Publier »), soit en poussant une étiquette « vX.Y.Z-diamond.N ».
-# Elle est publiée en pré-version, jamais « latest ». Le mot « diamond » dans l'étiquette est un
+# Elle est publiée en Release complète (« latest ») depuis la 1.2.1 (décision de Charles du 10 décembre) ; les brouillons restent en pré-version. Le mot « diamond » dans l'étiquette est un
 # canal à part. La version officielle et la bêta (Electron) vivent sur le dépôt telemetrie-entreprise.
 # Brouillon (demande de Charles, 9 décembre) : étiquette « brouillon-vX.Y.Z-diamond.N » ou case « Brouillon »
 # du bouton « Run workflow ». La Release est créée en brouillon : visible seulement des propriétaires du dépôt,
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       publier:
-        description: 'Publier une Release Diamond (pré-version) avec l''installateur'
+        description: 'Publier une Release Diamond (Release complète) avec l''installateur'
         type: boolean
         default: false
       brouillon:
@@ -154,7 +154,7 @@ jobs:
             Start-Process -FilePath (Resolve-Path Truck-and-Coach-Hub-Launcher.exe) -ArgumentList $args -Wait
             "Benchmark $mode : $(Get-Content $sortie -Raw)"
           }
-      - name: Release Diamond (pré-version, seulement sur décision de Charles)
+      - name: Release Diamond (Release complète, brouillons en pré-version ; seulement sur décision de Charles)
         if: ((startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/brouillon-v')) && contains(github.ref, '-diamond.')) || (github.event_name == 'workflow_dispatch' && (inputs.publier || inputs.brouillon) && github.ref == 'refs/heads/main')
         shell: pwsh
         env:
@@ -205,9 +205,10 @@ jobs:
           # Message de la Release : notes-release/<étiquette>.md s'il existe, sinon toutes les notes de version.
           $notes = "notes-release/$tag.md"
           if (-not (Test-Path $notes)) { $notes = 'NOTES-VERSION.md' }
-          $options = @('--prerelease', '--latest=false')
+          # Release complète (décision de Charles, 10 décembre : « Release complète ») ; les brouillons restent en pré-version.
+          $options = @('--latest')
           if ($brouillon) {
-            $options += '--draft'; $titre += ' (brouillon)'
+            $options = @('--prerelease', '--latest=false', '--draft'); $titre += ' (brouillon)'
             # Avertissement en tête : publier ce brouillon le ferait partir chez tous les joueurs (mise à jour automatique).
             $avert = "> **Brouillon de test — NE PAS cliquer « Publish release ».** Publier ce brouillon l'enverrait à toutes les Diamond installées. Pour la vraie sortie : pousser l'étiquette ``$tag`` (le brouillon est alors remplacé par une Release neuve), ou supprimer ce brouillon.`n`n"
             Set-Content -Encoding utf8NoBOM notes-brouillon.md ($avert + (Get-Content $notes -Raw))

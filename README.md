@@ -32,7 +32,7 @@ tests/, tools/ tests de l'interface, simulateur de télémétrie, outils d'acces
 - `npm test` (à la racine) : tests de l'interface.
 - `npm run simulateur` : faux jeu qui envoie de la télémétrie.
 
-Le workflow `.github/workflows/diamond.yml` construit l'installeur Windows à chaque push sur `main`. Une Release (pré-version) n'est publiée que par une étiquette `vX.Y.Z-diamond.N` ou par « Run workflow » avec « Publier » coché. Le message de la Release vient de `diamond/notes-release/<étiquette>.md` s'il existe.
+Le workflow `.github/workflows/diamond.yml` construit l'installeur Windows à chaque push sur `main`. Une Release (Release complète depuis la 1.2.1 ; les brouillons restent en pré-version) n'est publiée que par une étiquette `vX.Y.Z-diamond.N` ou par « Run workflow » avec « Publier » coché. Le message de la Release vient de `diamond/notes-release/<étiquette>.md` s'il existe.
 
 ## Signaler un problème
 
