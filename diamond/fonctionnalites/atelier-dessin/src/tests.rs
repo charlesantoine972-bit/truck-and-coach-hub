@@ -366,3 +366,122 @@ fn importer_un_svg_ne_lit_aucun_fichier() {
     liens(&serde_json::from_str(&texte).unwrap(), &mut n);
     assert_eq!(n, 2, "les deux images liées sont des emplacements");
 }
+
+/// Lignes de l'arbre des calques, à plat (du dessus vers le dessous).
+fn lignes_arbre(r: &Value) -> Vec<Value> {
+    fn plat(v: &[Value], o: &mut Vec<Value>) { for x in v { o.push(x.clone()); if let Some(e) = x["enfants"].as_array() { plat(e, o); } } }
+    let mut o = Vec::new();
+    plat(r["etat"]["arbre"].as_array().expect("arbre"), &mut o);
+    o
+}
+
+#[test]
+fn arbre_des_calques_et_proprietes_d_un_objet() {
+    let mut d = deux_formes();
+    let r = d.commande("aucun").unwrap();
+    let l = lignes_arbre(&r);
+    assert_eq!(l[0]["sorte"], "Calque", "un calque en tête : {l:?}");
+    assert!(l[0]["nom"].as_str().unwrap().starts_with("Calque"), "nom traduit : {}", l[0]["nom"]);
+    assert_eq!(l.len(), 3, "un calque, deux rectangles");
+    let (haut, bas) = (l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap());
+    // Choisir dans le panneau = sélection de la toile
+    let r = d.choisir(Some(haut), false).unwrap();
+    assert_eq!(r["etat"]["selection"], 1);
+    assert_eq!(r["etat"]["aspect"]["id"], haut);
+    let r = d.choisir(Some(bas), true).unwrap();
+    assert_eq!(r["etat"]["selection"], 2, "Ctrl + clic ajoute");
+    d.choisir(Some(haut), false).unwrap();
+    // Renommer, opacité, fusion, masquer, verrouiller
+    let r = d.objet(Some(haut), "nom", &json!("Bande bleue")).unwrap();
+    assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    assert_eq!(lignes_arbre(&r)[1]["nom"], "Bande bleue");
+    assert_eq!(r["etat"]["annuler"][0], "Renommer « Rectangle »", "étape d'historique nommée");
+    assert!(d.objet(Some(haut), "nom", &json!("  ")).is_err());
+    assert!(d.objet(Some(haut), "nom", &json!("a\nb")).is_err());
+    let r = d.objet(None, "opacite", &json!(40)).unwrap();
+    assert_eq!(lignes_arbre(&r)[1]["opacite"], 40.0);
+    assert!(d.objet(None, "opacite", &json!(140)).is_err());
+    let r = d.objet(None, "fusion", &json!("Multiply")).unwrap();
+    assert_eq!(r["etat"]["aspect"]["fusion"], "Multiply");
+    assert!(d.objet(None, "fusion", &json!("Magie")).is_err());
+    let r = d.objet(Some(bas), "verrou", &json!(true)).unwrap();
+    assert_eq!(lignes_arbre(&r)[2]["verrou"], true);
+    let r = d.objet(Some(haut), "visible", &json!(false)).unwrap();
+    assert_eq!(lignes_arbre(&r)[1]["visible"], false);
+    assert_eq!(alpha(&mut d, 150, 140), 0, "objet masqué : plus peint");
+    assert!(d.objet(Some(999_999), "visible", &json!(true)).is_err(), "objet inconnu");
+    // Un calque se renomme et se verrouille par ses options
+    let calque = l[0]["id"].as_u64().unwrap();
+    let r = d.objet(Some(calque), "nom", &json!("Logos")).unwrap();
+    assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    assert_eq!(lignes_arbre(&r)[0]["nom"], "Logos");
+    let r = d.choisir(Some(calque), false).unwrap();
+    assert_eq!(r["etat"]["calqueActif"], calque);
+}
+
+#[test]
+fn monter_descendre_et_historique() {
+    let mut d = deux_formes();
+    let r = d.commande("aucun").unwrap();
+    let l = lignes_arbre(&r);
+    let (haut, bas) = (l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap());
+    let r = d.ranger(bas, haut, "dessus").unwrap();
+    assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    let l = lignes_arbre(&r);
+    assert_eq!((l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap()), (bas, haut), "l'ordre a changé");
+    assert_eq!(r["etat"]["annuler"][0], "Ordre des calques");
+    assert!(d.ranger(bas, bas, "dessus").is_err());
+    assert!(d.ranger(bas, haut, "ailleurs").is_err());
+    // Historique : revenir trois étapes en arrière puis deux en avant
+    let avant = r["etat"]["annuler"].as_array().unwrap().len();
+    let r = d.historique(-3).unwrap();
+    assert_eq!(r["etat"]["annuler"].as_array().unwrap().len(), avant - 3);
+    assert_eq!(r["etat"]["retablir"].as_array().unwrap().len(), 3);
+    let r = d.historique(2).unwrap();
+    assert_eq!(r["etat"]["retablir"].as_array().unwrap().len(), 1);
+    assert!(d.historique(0).is_err());
+    assert!(d.historique(10_000).is_err());
+    let r = d.historique(-150).unwrap();
+    assert_eq!(r["etat"]["objets"], 0, "s'arrête au début de l'historique");
+}
+
+#[test]
+fn fond_et_contour_aucune_epaisseur_rotation() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("aspect"), "k", 200, 200).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (20.0, 20.0), (120.0, 120.0));
+    let r = d.couleur("contour", "#ff0000").unwrap();
+    assert_eq!(r["etat"]["aspect"]["contour"], "#ff0000");
+    let r = d.objet(None, "epaisseur", &json!(6)).unwrap();
+    assert_eq!(r["etat"]["aspect"]["epaisseur"], 6.0);
+    assert_eq!(r["etat"]["epaisseur"], 6.0, "aussi pour les prochains objets");
+    assert!(d.objet(None, "epaisseur", &json!(-1)).is_err());
+    let r = d.couleur("fond", "aucune").unwrap();
+    assert_eq!(r["etat"]["aspect"]["fond"], "aucune");
+    assert!(r["etat"]["fond"].is_null(), "prochains objets sans fond");
+    assert_eq!(alpha(&mut d, 70, 70), 0, "plus de fond au centre");
+    let r = d.cadre("rotation", 30.0).unwrap();
+    assert!((r["etat"]["aspect"]["rotation"].as_f64().unwrap() - 30.0).abs() < 0.01, "{}", r["etat"]["aspect"]);
+    assert!(d.cadre("rotation", 1000.0).is_err());
+}
+
+#[test]
+fn nouveau_calque_dupliquer_supprimer_une_ligne() {
+    let mut d = deux_formes();
+    let r = d.commande("dupliquer").unwrap();
+    assert!(r.get("refus").is_none(), "dupliquer : {}", r["refus"]);
+    assert_eq!(r["etat"]["objets"], 4);
+    let r = d.commande("nouveau-calque").unwrap();
+    assert!(r.get("refus").is_none(), "nouveau calque : {}", r["refus"]);
+    let calques: Vec<Value> = r["etat"]["arbre"].as_array().unwrap().clone();
+    assert_eq!(calques.len(), 2, "deux calques");
+    let nouveau = calques[0]["id"].as_u64().unwrap();
+    assert_eq!(r["etat"]["calqueActif"], nouveau, "le nouveau calque est actif");
+    assert!(d.objet(Some(nouveau), "supprimer", &json!(false)).is_err());
+    let r = d.objet(Some(nouveau), "supprimer", &json!(true)).unwrap();
+    assert!(r.get("refus").is_none(), "{}", r["refus"]);
+    assert_eq!(r["etat"]["arbre"].as_array().unwrap().len(), 1);
+    let objet = lignes_arbre(&r)[1]["id"].as_u64().unwrap();
+    let r = d.objet(Some(objet), "supprimer", &json!(true)).unwrap();
+    assert_eq!(r["etat"]["objets"], 3);
+}

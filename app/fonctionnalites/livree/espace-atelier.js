@@ -12,11 +12,11 @@
 const atEl = (id) => document.getElementById(id);
 /* Disposition (coquille de l'atelier, décision de Charles du 11 décembre 2026 : « Oui, avec les correctifs »).
    Panneaux en groupes à onglets ; disposition « Livrée » : Couleur, Calques, Pièces devant (VALIDÉ). Nuancier : lot B
-   (roue.js) ; « Fond et contour » de la maquette viendra avec le lot C. Une disposition gardée d'avant le Nuancier reste
-   valide : le Nuancier est alors proposé par Fenêtre et la bande d'icônes. */
-const ATELIER_PANNEAUX = { couleur: 'atelierPanCouleur', nuancier: 'atelierPanNuancier', calques: 'atelierPanCalques', pieces: 'atelierPanPieces', proprietes: 'atelierPanProprietes', historique: 'atelierPanHistorique' };
-const ATELIER_PAN_NOMS = { couleur: 'Couleur', nuancier: 'Nuancier', calques: 'Calques', pieces: 'Pièces', proprietes: 'Propriétés', historique: 'Historique' };
-const ATELIER_LIVREE = [['couleur', 'nuancier'], ['calques', 'historique'], ['pieces', 'proprietes']];
+   (roue.js) ; « Fond et contour » : lot C (calques.js), entre Calques et Historique comme dans la maquette. Une disposition
+   gardée d'avant le Nuancier ou « Fond et contour » reste valide : le panneau absent est proposé par Fenêtre et la bande d'icônes. */
+const ATELIER_PANNEAUX = { couleur: 'atelierPanCouleur', nuancier: 'atelierPanNuancier', calques: 'atelierPanCalques', aspect: 'atelierPanAspect', pieces: 'atelierPanPieces', proprietes: 'atelierPanProprietes', historique: 'atelierPanHistorique' };
+const ATELIER_PAN_NOMS = { couleur: 'Couleur', nuancier: 'Nuancier', calques: 'Calques', aspect: 'Fond et contour', pieces: 'Pièces', proprietes: 'Propriétés', historique: 'Historique' };
+const ATELIER_LIVREE = [['couleur', 'nuancier'], ['calques', 'aspect', 'historique'], ['pieces', 'proprietes']];
 const ATELIER_DISPO = () => ({
   groupes: ATELIER_LIVREE.map((o, i) => ({ id: 'g' + i, onglets: o.slice(), actif: o[0], flottant: false, replie: false, x: 0, y: 0 })),
   icones: false, bandeau: true, barre: { libre: false, epingle: false, x: 0, y: 0 }, options: 'haut', secondeVisible: true, secondeRepliee: false, regles: true, seconde: 300,
@@ -75,7 +75,7 @@ const ATELIER_OUTILS = [
   { id: 'remplissage', nom: 'Remplissage', touche: 'G', groupe: 3, modes: 'dessin peinture 3d', famille: 'remplissage', d: 'M5 11l7-7 7 7-7 7zM19 15c0 2 1 3 1 4', astuce: '<b>Clic</b> pour remplir avec la couleur ou le motif' },
   { id: 'degrade', nom: 'Dégradé', touche: 'D', groupe: 3, modes: 'dessin peinture', famille: 'remplissage', d: 'M4 4h16v16H4zM4 20L20 4', astuce: '<b>Glisser</b> pour tracer le dégradé' },
   { id: 'decalcomanie', nom: 'Décalcomanie', touche: 'K', groupe: 3, modes: '3d', famille: 'decal', d: 'M4 4h12l4 4v12H4zM16 4v4h4', astuce: '<b>Clic</b> sur la carrosserie pour poser un logo ou une image' },
-  { id: 'pipette', nom: 'Pipette', touche: 'I', groupe: 4, modes: 'dessin peinture 3d', famille: 'pipette', d: 'M14 4l6 6-9 9H5v-6z', astuce: '<b>Clic</b> pour prendre une couleur' },
+  { id: 'pipette', nom: 'Pipette', touche: 'I', groupe: 4, modes: 'dessin peinture 3d', famille: 'pipette', relie: (m) => typeof dessinOutilRelie === 'function' && dessinOutilRelie('pipette', m), d: 'M14 4l6 6-9 9H5v-6z', astuce: '<b>Clic</b> pour prendre une couleur' },
   { id: 'main', nom: 'Main', touche: 'H', groupe: 4, modes: 'dessin peinture 3d matieres', famille: 'vue', relie: (m) => m === '3d' || (typeof dessinOutilRelie === 'function' && dessinOutilRelie('main', m)), d: 'M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-5a1.5 1.5 0 012.5-1.5L8 13', astuce: '<b>Glisser</b> pour te déplacer (en 3D : tourner autour du véhicule)' },
   { id: 'zoom', nom: 'Zoom', touche: 'Z', groupe: 4, modes: 'dessin peinture 3d matieres', famille: 'vue', relie: (m) => m === '3d' || (typeof dessinOutilRelie === 'function' && dessinOutilRelie('zoom', m)), d: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4M8 11h6M11 8v6', astuce: '<b>Clic</b> : zoom avant · <b>Alt + clic</b> : zoom arrière' },
 ];
@@ -88,13 +88,14 @@ const ATELIER_DESSIN_AIDE = {
   texte: 'clic sur la toile, puis tape ton texte (polices installées sur ce PC) ; Échap pour finir.',
   main: 'glisser pour déplacer la toile ; molette pour défiler, Ctrl + molette pour zoomer.',
   zoom: 'clic pour zoomer, Alt + clic pour dézoomer.',
+  pipette: 'clic sur la toile pour prendre la couleur affichée (ton dessin sur ta livrée) ; elle va sur le fond ou le contour choisi dans le panneau Couleur.',
 };
 const atelierOutil = (id) => ATELIER_OUTILS.find(o => o.id === id) || ATELIER_OUTILS[0];
 const atelierRelie = (o) => !!(o.relie && o.relie(atelier.mode));
 
 /* Options de l'outil, par famille : [sorte, nom, valeur] ; « | » = séparateur */
 const ATELIER_OPTIONS = {
-  objet: [['pastille', 'Fond', '#FFFFFF'], ['pastille', 'Contour', '#1E3A5F'], ['champ', 'Opacité', '100 %'], '|', ['champ', 'X', '0 px', 'Position X'], ['champ', 'Y', '0 px', 'Position Y'], ['champ', 'L', '0 px', 'Largeur'], ['champ', 'H', '0 px', 'Hauteur'], ['champ', 'Rotation', '0°'], '|', ['aligner']],
+  objet: [['pastille', 'Fond', '#FFFFFF'], ['pastille', 'Contour', '#1E3A5F'], ['champ', 'Opacité', '100 %', 'Opacité de l’objet'], '|', ['champ', 'X', '0 px', 'Position X'], ['champ', 'Y', '0 px', 'Position Y'], ['champ', 'L', '0 px', 'Largeur'], ['champ', 'H', '0 px', 'Hauteur'], ['champ', 'Rotation', '0°', 'Rotation'], '|', ['aligner']],
   pixels: [['champ', 'Adoucir', '0 px'], ['champ', 'Tolérance', '32'], ['case', 'Pixels voisins seulement']],
   peinture: [['champ', 'Taille', '40 px'], ['champ', 'Dureté', '80 %'], ['champ', 'Opacité', '100 %'], '|', ['bascule', 'Symétrie G/D']],
   remplissage: [['champ', 'Tolérance', '32'], ['champ', 'Opacité', '100 %'], ['case', 'Toute la pièce']],
@@ -850,8 +851,8 @@ function atelierMaj(){
   atEl('atelierDoc').textContent = r ? `${r.nom}${t ? ' · ' + t.nom : ''}${imp ? ' — avec ta livrée' : ''}` : 'Aucun véhicule';
   atEl('atelierTaille').textContent = taille ? `Template ${taille}${t ? (t.sorte === 'accessoire' ? ' (accessoire)' : ' (cabine)') : ''}` : 'Aucun template';
   const li = (titre, detail, on) => `<li${on ? ' class="on"' : ''}><span>${atEsc(titre)}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}</li>`;
-  atEl('atelierCalques').innerHTML = !t ? li('Aucun calque', 'Prépare un véhicule et choisis une pièce.')
-    : li('Template du jeu', 'Verrouillé · toujours au-dessus · jamais exporté') + (typeof dessinCalques === 'function' ? dessinCalques(li) : '') + (imp ? li('Ma livrée', imp.nom, true) : li('Pas encore de livrée', '« Importer ma livrée… » dans la barre contextuelle ou le menu Fichier.'));
+  // Calques, Fond et contour, transformation des Propriétés : calques.js (lot C)
+  if (typeof calquesRendre === 'function') calquesRendre();
   atEl('atelierPieceInfo').textContent = !t ? 'Aucune pièce affichée.'
     : `${t.nom} — ${t.sorte === 'accessoire' ? 'accessoire à texture propre' : 'cabine, caisse ou châssis'}${t.mod ? '' : ' ; ne peut pas porter de livrée seule dans le mod'}${taille ? ` ; ${taille} px` : ''}.`;
   const avec = r ? r.templates.filter(x => livree.livrees.has(x.fichier)) : [];
@@ -871,8 +872,10 @@ function atelierHisto(texte){
 function atelierRendreHisto(){
   const ol = atEl('atelierHistorique'); if (!ol) return;
   const e = typeof dessinActif === 'function' && dessinActif() ? dessin.etat : null;
-  const moteur = e ? e.retablir.slice().reverse().map(n => `<li><span>${atEsc(n)}</span><small>annulé</small></li>`).join('') + e.annuler.map((n, i) => `<li${i === 0 ? ' class="on"' : ''}><span>${atEsc(n)}</span><small>dessin</small></li>`).join('') : '';
-  ol.innerHTML = moteur + atelier.historique.slice().reverse().map((x, i) => `<li${i === 0 && !moteur ? ' class="on"' : ''}><span>${atEsc(x.texte)}</span><small>${x.h}</small></li>`).join('');
+  // Dessin ouvert : les étapes du moteur, cliquables (calques.js, lot C) ; sinon le journal de l'atelier
+  ol.classList.toggle('at-histo-etapes', !!e);
+  if (e && typeof histoRendre === 'function') { histoRendre(ol, e); return; }
+  ol.innerHTML = atelier.historique.slice().reverse().map((x, i) => `<li${i === 0 ? ' class="on"' : ''}><span>${atEsc(x.texte)}</span><small>${x.h}</small></li>`).join('');
 }
 
 /* ---------- Fenêtres ---------- */
@@ -907,14 +910,17 @@ function atelierOuvrirAide(){
       <li>Importer ta livrée (PNG, JPEG, WebP) et la voir sur le véhicule et sur la toile, sous le template.</li>
       <li>Dessiner en vectoriel en mode Dessin (moteur de VectorCraft) : Sélection, Sélection directe, Plume, Formes (rectangle), Texte (polices de ce PC) ; annuler, rétablir, couper, copier, coller, grouper, refléter, aligner sur la pièce, unir, soustraire, intersection (menus Édition, Objet, Sélection).</li>
       <li>Choisir la couleur du fond et du contour dans le panneau Couleur : roue (anneau de teinte, carré saturation et luminosité), curseurs T, S, L, hexadécimal, R, V, B, couleurs récentes, « Échanger » ; les pastilles Fond et Contour des options de l’outil y mènent.</li>
+      <li>« Aucune » retire le fond ou le contour ; la Pipette (I) prend la couleur affichée sur la toile, en mode Dessin. Hors mode Dessin, la couleur choisie reste dans la roue sans être posée : « Nouvelle nuance » peut la garder.</li>
       <li>Garder ses couleurs dans le Nuancier (groupes « Livrée » et « Couleurs de base », nouvelle nuance, supprimer la nuance), gardé sur ce PC.</li>
+      <li>Panneau Calques : les calques, groupes et objets du dessin ; œil, cadenas, renommer (F2), monter et descendre (boutons, Alt + ↑ ↓, glisser), nouveau calque, dupliquer, grouper, dissocier, supprimer ; opacité et mode de fusion de l’objet choisi. Choisir une ligne choisit l’objet sur la toile.</li>
+      <li>Panneau Fond et contour (fond, contour, épaisseur, opacité de la sélection) ; Propriétés (position, taille, rotation) ; Historique (clic ou Entrée sur une étape pour y revenir).</li>
       <li>Importer un logo ou un dessin SVG en formes modifiables (menu Fichier).</li>
       <li>Zoomer et déplacer la toile à plat (outils Main et Zoom, menu Affichage, Ctrl + molette).</li>
       <li>Ton dessin est gardé : il est enregistré pièce par pièce et retrouvé à la réouverture.</li>
       <li>« Créer le mod .scs » avec les livrées importées et les pièces dessinées (le dessin passe aussi sur l’aperçu 3D).</li>
       <li>Menus, panneaux en groupes à onglets (ancrés ou flottants, réduits en icônes), règles, barre contextuelle (masquable, déplaçable), options de l’outil (en haut, en bas, masquées), seconde vue (repliable, masquable, largeur réglable), « Rétablir la disposition », retour à l’espace précédent. La disposition est gardée sur ce PC.</li>
     </ul></section>
-    <section><h3>Affiché pour l’essai, pas encore relié</h3><p>Les outils de peinture en pixels (pinceau, crayon, gomme, remplissage, dégradé, sélections de pixels, pipette, décalcomanie) et les autres commandes et réglages : ils sont à leur place définitive et affichent « pas encore relié » quand on les utilise. Ils seront reliés aux moteurs un par un, sans changer l’écran.</p></section>
+    <section><h3>Affiché pour l’essai, pas encore relié</h3><p>Les outils de peinture en pixels (pinceau, crayon, gomme, remplissage, dégradé, sélections de pixels, décalcomanie ; la pipette hors du mode Dessin), les projets de livrée (Nouveau, Ouvrir, Enregistrer) et les autres commandes et réglages : ils sont à leur place définitive et affichent « pas encore relié » quand on les utilise. Ils seront reliés aux moteurs un par un, sans changer l’écran.</p></section>
     <section><h3>Raccourcis</h3><dl>
       <dt>1, 2, 3, 4</dt><dd>Mode Dessin, Peinture, 3D, Matières (comme les lettres des outils : quand le focus est dans les outils, la toile, la vue 3D ou les options)</dd>
       <dt>Ctrl + I</dt><dd>Importer ma livrée</dd><dt>Ctrl + E</dt><dd>Créer le mod .scs</dd>
@@ -1117,15 +1123,17 @@ function atelierClavier(e){
   const AIDE_FOCUS = [['#atelierBandeauPoignee', 'Flèches : déplacer · Maj + flèches : grand pas · Tab : actions de la barre · Échap : revenir'],
     ['#atelierBandeauBarre', 'Flèches : d’une action à l’autre · Maj + Tab : poignée pour déplacer · F6 ou Échap : revenir · × masque (Ctrl + . la réaffiche)'],
     ['[data-grp-poignee]', 'Flèches : déplacer le groupe · Maj + flèches : grand pas'],
-    ['#atelierRoueAnneau', '← → teinte · Maj : 15° · posée après une pause'],
-    ['#atelierRoueCarre', '← → saturation · ↑ ↓ luminosité · Maj : 10 % · posée après une pause']];
+    // Hors mode Dessin, la couleur reste dans la roue sans être posée (P5 (b), P10 de ux-researcher, lot C)
+    ['#atelierRoueAnneau', () => `← → teinte · Maj : 15° · ${atelierAidePose()}`],
+    ['#atelierRoueCarre', () => `← → saturation · ↑ ↓ luminosité · Maj : 10 % · ${atelierAidePose()}`]];
+  const atelierAidePose = () => { const r = typeof dessinRaisonCouleur === 'function' ? dessinRaisonCouleur() : null; return r ? r.court : 'posée après une pause'; };
   let astuceOutil = null;
   const astuceRendre = () => { if (astuceOutil !== null) { atEl('atelierAstuce').innerHTML = astuceOutil; astuceOutil = null; } };
   sec.addEventListener('focusin', e => {
     const a = AIDE_FOCUS.find(([q]) => e.target.closest(q));
     if (!a) { astuceRendre(); return; }
     if (astuceOutil === null) astuceOutil = atEl('atelierAstuce').innerHTML;
-    atEl('atelierAstuce').textContent = a[1];
+    atEl('atelierAstuce').textContent = typeof a[1] === 'function' ? a[1]() : a[1];
   });
   sec.addEventListener('focusout', e => { if (!e.relatedTarget || !sec.contains(e.relatedTarget)) astuceRendre(); });
   // Seconde vue : repli (▾ / ‹) et × (F9 la rouvre)

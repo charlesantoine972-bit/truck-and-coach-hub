@@ -5,7 +5,8 @@
    - Toile WebGL (d'après tools/banc-toile) : Rust renvoie seulement la zone qui a changé, posée par texSubImage2D.
    - Repères du moteur (poignées, tracé en cours, cadre de sélection) dessinés sur un calque 2D au-dessus du template.
    - Outils reliés en mode Dessin : Sélection, Sélection directe, Plume, Formes (rectangle), Texte ; Main et Zoom en Dessin et
-     Peinture (vue à plat). Les outils de peinture en pixels restent « pas encore reliés ».
+     Peinture (vue à plat) ; Pipette en Dessin (lot C : couleur affichée sur la toile). Les outils de peinture en pixels
+     restent « pas encore reliés ». Panneaux Calques, Fond et contour, Propriétés, Historique : calques.js (lot C).
    - Sortie : dessinImagePiece() donne le dessin à la taille du template (sans le calque template), pour l'aperçu 3D et le mod .scs. */
 
 const dessin = {
@@ -19,7 +20,8 @@ const dessin = {
 };
 const dessinDispo = () => !!(window.tel && window.tel.livree && window.tel.livree.dessinOuvrir);
 const DESSIN_OUTILS = ['selection', 'direct', 'plume', 'formes', 'texte'];
-const dessinOutilRelie = (id, mode) => dessinDispo() && (DESSIN_OUTILS.includes(id) ? mode === 'dessin' : ['main', 'zoom'].includes(id) && ['dessin', 'peinture'].includes(mode));
+// Pipette (lot C) : prend la couleur affichée sur la toile, en mode Dessin (ce n'est pas un outil du moteur)
+const dessinOutilRelie = (id, mode) => dessinDispo() && (DESSIN_OUTILS.includes(id) || id === 'pipette' ? mode === 'dessin' : ['main', 'zoom'].includes(id) && ['dessin', 'peinture'].includes(mode));
 const dessinActif = () => dessinDispo() && atelier.mode === 'dessin' && !!dessin.cle;
 const dessinCle = (t) => `${livree.jeu}/${t.fichier}`;
 
@@ -115,13 +117,23 @@ function dessinRedemander(z){
 const DESSIN_REFUS = { annuler: 'Rien à annuler.', retablir: 'Rien à rétablir.', coller: 'Rien à coller : copie d’abord un objet (Ctrl + C).',
   dissocier: 'Rien à dissocier : choisis d’abord un groupe avec la Sélection (V).', vectoriser: 'Rien à vectoriser : choisis d’abord un texte avec la Sélection (V).',
   unir: 'Choisis d’abord au moins deux formes avec la Sélection (V), puis recommence.', soustraire: 'Choisis d’abord au moins deux formes avec la Sélection (V), puis recommence.',
-  intersection: 'Choisis d’abord au moins deux formes avec la Sélection (V), puis recommence.', masque: 'Choisis d’abord au moins deux objets avec la Sélection (V) : celui du dessus sert de masque.' };
+  intersection: 'Choisis d’abord au moins deux formes avec la Sélection (V), puis recommence.', masque: 'Choisis d’abord au moins deux objets avec la Sélection (V) : celui du dessus sert de masque.',
+  // Panneaux du lot C (calques.js)
+  supprimer: 'Rien à supprimer : choisis d’abord un objet, sur la toile ou dans Calques.', dupliquer: 'Rien à dupliquer : choisis d’abord un objet, sur la toile ou dans Calques.',
+  grouper: 'Choisis d’abord au moins deux objets, sur la toile ou dans Calques (Ctrl + clic), puis recommence.', 'nouveau-calque': 'Le nouveau calque n’a pas pu être créé.',
+  choisir: 'Cette ligne ne peut pas être choisie : elle est masquée ou verrouillée (œil, cadenas), ou dans un calque masqué ou verrouillé.',
+  ranger: 'Cette ligne ne peut pas aller là : un calque ou un groupe verrouillé ne reçoit rien.',
+  objet: 'Ce changement n’a pas pu être fait sur cette ligne.' };
 async function dessinReponse(r, fin, nom){
   if (!r || !r.ok) { if (r && r.error) atelierMessage(r.error); return; }
   const d = r.data;
   if (d.refus) { atelierMessage(DESSIN_REFUS[nom] || 'Rien n’a changé : choisis d’abord le ou les objets concernés avec la Sélection (V), puis recommence.'); console.info('Moteur de dessin :', d.refus); }
   else if (fin && d.etat && d.etat.annuler[0] && d.etat.annuler[0] !== (dessin.etat && dessin.etat.annuler[0]) ) announce(`Fait : ${d.etat.annuler[0]}.`);
-  if (d.etat) { dessin.etat = d.etat; dessin.dessinees.set(dessin.fichier, d.etat.objets || 0); }
+  if (d.etat) {
+    // Arbre des calques absent : il n'a pas changé depuis la réponse précédente (survol du pointeur)
+    if (!('arbre' in d.etat) && dessin.etat) { d.etat.arbre = dessin.etat.arbre; d.etat.arbreCoupe = dessin.etat.arbreCoupe; }
+    dessin.etat = d.etat; dessin.dessinees.set(dessin.fichier, d.etat.objets || 0);
+  }
   if (d.reperes) dessin.reperes = d.reperes;
   dessinReperes();
   dessinMajInterface();
@@ -218,6 +230,7 @@ function dessinBrancherToile(){
     if (atEl('livreeFeuille').hidden || atelier.mode === '3d' || e.button !== 0) return;
     if (atelier.outil === 'main' && dessinDispo()) { dessin.main = { x: e.clientX - dessin.vue.x, y: e.clientY - dessin.vue.y }; toile.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (atelier.outil === 'zoom' && dessinDispo()) { dessinZoomer(e.altKey ? 1 / 1.25 : 1.25, e.clientX, e.clientY); e.preventDefault(); return; }
+    if (atelier.outil === 'pipette' && dessinActif()) { e.preventDefault(); dessinPipette(e); return; }
     if (!dessinActif() || !DESSIN_OUTILS.includes(atelier.outil)) return;
     toile.tabIndex = -1; toile.focus({ preventScroll: true });
     dessin.saisie = atelier.outil === 'texte';   // la frappe va au texte dès ce clic, sans attendre la réponse du moteur
@@ -259,6 +272,25 @@ function dessinBrancherToile(){
       dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinTexte(e.key, zoom).catch(er => ({ ok: false, error: er.message })), true));
     }
   }, true);
+}
+
+/* Pipette (lot C) : la couleur affichée au point cliqué, sans le template (un guide, jamais exporté) : le dessin du moteur
+   posé sur la livrée importée (sa copie réduite de la toile), sinon sur le blanc de base du camion ; elle va sur le proxy
+   choisi du panneau Couleur (couleurPrendre, roue.js), comme une nuance */
+async function dessinPipette(e){
+  const p = dessinPoint(e), x = Math.floor(p.x), y = Math.floor(p.y);
+  if (x < 0 || y < 0 || x >= dessin.l || y >= dessin.h) return;
+  await dessin.file;   // les gestes déjà envoyés sont faits
+  const o = await window.tel.livree.dessinRendu([x, y, 1, 1]).catch(() => null);
+  const d = o instanceof ArrayBuffer && o.byteLength === 4 ? new Uint8Array(o) : new Uint8Array(4);
+  let base = roueLire(DESSIN_BLANC_DE_BASE);
+  const c = atEl('atelierLivreeToile');
+  if (c && c.width) {
+    const px = c.getContext('2d').getImageData(Math.min(c.width - 1, Math.floor(x * c.width / dessin.l)), Math.min(c.height - 1, Math.floor(y * c.height / dessin.h)), 1, 1).data, a = px[3] / 255;
+    base = base.map((b, i) => Math.round(px[i] * a + b * (1 - a)));
+  }
+  const a = d[3] / 255, hex = roueHex(base.map((b, i) => Math.round(d[i] * a + b * (1 - a))));
+  if (typeof couleurPrendre === 'function') couleurPrendre(hex);
 }
 
 /* ---------- Repères du moteur (au-dessus du template) ---------- */
@@ -322,7 +354,11 @@ function dessinMajInterface(){
   const champ = (aria, v) => { const i = document.querySelector(`#atelierOptions input[aria-label="${aria}"]`); if (i && document.activeElement !== i) { i.value = v; i.defaultValue = v; } };
   const c = e && e.cadre, px = (n) => `${Math.round(n)} px`;
   champ('Position X', c ? px(c[0]) : '0 px'); champ('Position Y', c ? px(c[1]) : '0 px'); champ('Largeur', c ? px(c[2]) : '0 px'); champ('Hauteur', c ? px(c[3]) : '0 px');
-  const past = (nom, v) => { const b = document.querySelector(`#atelierOptions .at-pastille[aria-labelledby="atOpt${nom}"]`); if (b && v) { b.dataset.couleur = v; b.style.background = v; const s = atEl(`atOpt${nom}Val`); if (s) s.textContent = v; } };
+  // Rotation et opacité de la sélection (lot C)
+  const a = e && e.selection ? e.aspect : null;
+  champ('Rotation', a ? `${Math.round((a.rotation || 0) * 10) / 10}°` : '0°'); champ('Opacité de l’objet', a ? `${a.opacite} %` : '100 %');
+  // « Aucune » (lot C) : pastille barrée, texte « aucun »
+  const past = (nom, v) => { const b = document.querySelector(`#atelierOptions .at-pastille[aria-labelledby="atOpt${nom}"]`); if (!b || v === undefined) return; b.dataset.couleur = v || ''; b.style.background = v || ''; b.classList.toggle('at-aucune', !v); const s = atEl(`atOpt${nom}Val`); if (s) s.textContent = v || 'aucun'; };
   if (e) { past('Fond', e.fond); past('Contour', e.contour); if (typeof couleurMoteur === 'function') couleurMoteur(e.fond, e.contour); }
   if (typeof couleurMajEtat === 'function') couleurMajEtat();   // mention « pas posée : … » du panneau Couleur (pièce ouverte ou fermée)
   if (typeof atelierMaj === 'function' && !dessinMajInterface.dedans) { dessinMajInterface.dedans = true; try { atelierMaj(); } finally { dessinMajInterface.dedans = false; } }
@@ -352,21 +388,16 @@ function dessinPoserCouleur(quoi, hex, muet){
     pose = true;
     await dessinReponse(r, true);
     if (typeof muet === 'string') announce(muet);
+    else if (!muet && hex === 'aucune') announce(`${quoi === 'fond' ? 'Aucun fond' : 'Aucun contour'}${r.data.etat.selection ? ' (aussi pour la sélection)' : ' pour les prochains objets'}.`);
     else if (!muet) announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
   }).then(() => pose);
 }
-/* Lignes du panneau Calques et des Propriétés propres au dessin (appelé par atelierMaj) */
-function dessinCalques(li){
-  const e = dessinActif() ? dessin.etat : null;
-  if (!e) return '';
-  return e.calques.map(c => li(`Dessin : ${c.nom || 'calque'}`, `${c.objets} objet${c.objets > 1 ? 's' : ''}${c.verrou ? ' · verrouillé' : ''}${c.visible ? '' : ' · masqué'}`, true)).join('');
-}
+/* Lignes des Propriétés propres au dessin (appelé par atelierMaj) ; position, taille et rotation : « Transformation »
+   (calques.js) ; le panneau Calques : calques.js */
 function dessinProprietes(){
   const e = dessinActif() ? dessin.etat : null;
   if (!e) return [];
-  const c = e.cadre;
-  return [['Objets dessinés', String(e.objets)], ['Sélection', e.selection ? `${e.selection} objet${e.selection > 1 ? 's' : ''}` : 'aucune'],
-    ...(c ? [['Position', `${Math.round(c[0])}, ${Math.round(c[1])} px`], ['Dimensions', `${Math.round(c[2])} × ${Math.round(c[3])} px`]] : [])];
+  return [['Objets dessinés', String(e.objets)], ['Sélection', e.selection ? `${e.selection} objet${e.selection > 1 ? 's' : ''}` : 'aucune']];
 }
 
 /* ---------- Sortie : le dessin en pixels à la taille du template (aperçu 3D, mod .scs) ---------- */
@@ -449,15 +480,16 @@ function dessinImporterSvg(){
   if (!atEl('v-livree')) return;
   dessinBrancherToile();
   // Panneau Couleur (hexadécimal, R V B, roue) : roue.js, par dessinPoserCouleur
-  const CHAMPS = { 'Position X': 'x', 'Position Y': 'y', 'Largeur': 'largeur', 'Hauteur': 'hauteur' };
+  const CHAMPS = { 'Position X': 'x', 'Position Y': 'y', 'Largeur': 'largeur', 'Hauteur': 'hauteur', 'Rotation': 'rotation', 'Opacité de l’objet': 'opacite' };
   atEl('v-livree').addEventListener('change', (e) => {
     const i = e.target.closest('#atelierOptions input[aria-label]'), champ = i && CHAMPS[i.getAttribute('aria-label')];
     if (!champ || !dessinActif()) return;
     e.stopImmediatePropagation();
     const v = parseFloat(String(i.value).replace(',', '.'));
-    if (!Number.isFinite(v)) { i.value = i.defaultValue; atelierMessage('Écris un nombre de pixels, par exemple 120.'); return; }
+    if (!Number.isFinite(v)) { i.value = i.defaultValue; atelierMessage(champ === 'rotation' ? 'Écris un angle en degrés, par exemple 15.' : champ === 'opacite' ? 'Écris une opacité de 0 à 100 %.' : 'Écris un nombre de pixels, par exemple 120.'); return; }
     dessinEnvoyer(async () => {
-      const r = await window.tel.livree.dessinCadre(champ, v).catch(er => ({ ok: false, error: er.message }));
+      // Opacité : celle des objets choisis (dessinObjet) ; le reste : leur cadre (dessinCadre)
+      const r = await (champ === 'opacite' ? window.tel.livree.dessinObjet({ champ, valeur: v }) : window.tel.livree.dessinCadre(champ, v)).catch(er => ({ ok: false, error: er.message }));
       if (!r.ok) { i.value = i.defaultValue; atelierMessage(r.error); return; }
       await dessinReponse(r, true);
     });

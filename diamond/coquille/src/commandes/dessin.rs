@@ -108,3 +108,43 @@ pub async fn dessin_enregistrer(a: State<'_, Atelier>) -> Result<Value, ()> {
 pub async fn dessin_importer_svg(a: State<'_, Atelier>, texte: String) -> Result<Value, ()> {
     Ok(ok_data(travail(&a, move |a| a.avec(|d| d.importer_svg(&texte))).await))
 }
+
+/* Lot C de l'Atelier : panneaux Calques, Fond et contour, Historique. Les identifiants d'objets viennent de l'état
+   renvoyé par le moteur ; chacun est vérifié par `tch_atelier_dessin` avant usage. */
+fn identifiant(v: &Value) -> Option<u64> { v.as_u64() }
+
+/// `livree.dessinObjet({id?, champ, valeur})` → `{ok, data: {zone, reperes, etat, refus?}}` : visible, verrou, nom,
+/// opacité, fusion d'un calque ou d'un objet (`id` absent : la sélection), ou épaisseur du contour.
+#[tauri::command]
+pub async fn dessin_objet(a: State<'_, Atelier>, evenement: Value) -> Result<Value, ()> {
+    let e = evenement;
+    Ok(ok_data(travail(&a, move |a| a.avec(|d| d.objet(identifiant(&e["id"]), &texte(&e["champ"]), &e["valeur"]))).await))
+}
+
+/// `livree.dessinRanger({id, cible, place})` → `{ok, data: {zone, reperes, etat, refus?}}` : place `dessus`, `dessous`, `dans`.
+#[tauri::command]
+pub async fn dessin_ranger(a: State<'_, Atelier>, evenement: Value) -> Result<Value, ()> {
+    let e = evenement;
+    let (id, cible) = (identifiant(&e["id"]), identifiant(&e["cible"]));
+    Ok(ok_data(travail(&a, move |a| match (id, cible) {
+        (Some(i), Some(c)) => a.avec(|d| d.ranger(i, c, &texte(&e["place"]))),
+        _ => Err("Ligne inconnue.".into()),
+    }).await))
+}
+
+/// `livree.dessinChoisir({id?, ajouter})` → `{ok, data: {zone, reperes, etat, refus?}}` : ligne choisie dans le panneau
+/// Calques (objet : sélection de la toile ; calque : calque actif ; sans `id` : plus rien de choisi).
+#[tauri::command]
+pub async fn dessin_choisir(a: State<'_, Atelier>, evenement: Value) -> Result<Value, ()> {
+    let e = evenement;
+    let (id, ajouter) = (identifiant(&e["id"]), oui(&e["ajouter"]));
+    if !e["id"].is_null() && id.is_none() { return Ok(ok_data(Err("Ligne inconnue.".into()))); }
+    Ok(ok_data(travail(&a, move |a| a.avec(|d| d.choisir(id, ajouter))).await))
+}
+
+/// `livree.dessinHistorique(pas)` → `{ok, data: {zone, reperes, etat}}` : `pas` < 0 annule, > 0 rétablit (200 au plus).
+#[tauri::command]
+pub async fn dessin_historique(a: State<'_, Atelier>, pas: Value) -> Result<Value, ()> {
+    let p = pas.as_i64().unwrap_or(0);
+    Ok(ok_data(travail(&a, move |a| a.avec(|d| d.historique(p))).await))
+}

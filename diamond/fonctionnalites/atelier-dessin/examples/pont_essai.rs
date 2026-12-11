@@ -45,6 +45,10 @@ fn main() {
             "cadre" => (None, atelier.avec(|d| d.cadre(&s(&e["champ"]), n(&e["valeur"])))),
             "enregistrer" => (None, atelier.enregistrer().map(Value::Bool)),
             "importer-svg" => (None, atelier.avec(|d| d.importer_svg(&s(&e["texte"])))),
+            "objet" => (None, atelier.avec(|d| d.objet(e["id"].as_u64(), &s(&e["champ"]), &e["valeur"]))),
+            "ranger" => (None, atelier.avec(|d| d.ranger(e["id"].as_u64().unwrap_or(u64::MAX), e["cible"].as_u64().unwrap_or(u64::MAX), &s(&e["place"])))),
+            "choisir" => (None, atelier.avec(|d| d.choisir(e["id"].as_u64(), e["ajouter"].as_bool().unwrap_or(false)))),
+            "historique" => (None, atelier.avec(|d| d.historique(e["pas"].as_i64().unwrap_or(0)))),
             "image" => match atelier.image(&s(&e["cle"]), u(&e["largeur"]), u(&e["hauteur"])) {
                 Ok(p) => (Some(p), Ok(Value::Null)),
                 Err(x) => (None, Err(x)),

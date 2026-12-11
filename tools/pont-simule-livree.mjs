@@ -81,6 +81,7 @@ const PONT = `<script>
       dessinOuvrir: (cle, largeur, hauteur) => j('ouvrir', { cle, largeur, hauteur }), dessinOutil: (outil) => j('outil', { outil }),
       dessinPointeur: (e) => j('pointeur', e), dessinTouche: (e) => j('touche', e), dessinTexte: (texte, zoom) => j('texte', { texte, zoom }),
       dessinCommande: (nom) => j('commande', { nom }), dessinCouleur: (quoi, hex) => j('couleur', { quoi, hex }), dessinEnregistrer: () => j('enregistrer', {}), dessinImporterSvg: (texte) => j('importer-svg', { texte }), dessinCadre: (champ, valeur) => j('cadre', { champ, valeur }),
+      dessinObjet: (e) => j('objet', e), dessinRanger: (e) => j('ranger', e), dessinChoisir: (e) => j('choisir', e), dessinHistorique: (pas) => j('historique', { pas }),
       dessinImage: async (cle, largeur, hauteur) => { const r = await d('image', { cle, largeur, hauteur }); if ((r.headers.get('content-type') || '').includes('json')) { const e = await r.json(); throw new Error(e.error); } return r.arrayBuffer(); },
       dessinRendu: async (z) => { const r = await d('rendu', z); if ((r.headers.get('content-type') || '').includes('json')) { const e = await r.json(); throw new Error(e.error); } return r.arrayBuffer(); },
     });

@@ -635,6 +635,7 @@
           <button type="button" data-panneau="couleur" aria-pressed="true" aria-controls="atelierPanCouleur" aria-label="Couleur" title="Couleur"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-3 3-5a9 9 0 00-9-7z"/></svg></button>
           <button type="button" data-panneau="nuancier" aria-pressed="false" aria-controls="atelierPanNuancier" aria-label="Nuancier" title="Nuancier"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
           <button type="button" data-panneau="calques" aria-pressed="true" aria-controls="atelierPanCalques" aria-label="Calques" title="Calques"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+          <button type="button" data-panneau="aspect" aria-pressed="false" aria-controls="atelierPanAspect" aria-label="Fond et contour" title="Fond et contour"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM8 8h8v8H8z"/></svg></button>
           <button type="button" data-panneau="pieces" aria-pressed="true" aria-controls="atelierPanPieces" aria-label="Pièces" title="Pièces"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7"/></svg></button>
           <button type="button" data-panneau="proprietes" aria-pressed="false" aria-controls="atelierPanProprietes" aria-label="Propriétés" title="Propriétés"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
           <button type="button" data-panneau="historique" aria-pressed="false" aria-controls="atelierPanHistorique" aria-label="Historique" title="Historique"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9M3 4v5h5M12 7v5l3 3"/></svg></button>
@@ -658,7 +659,7 @@
               </div>
               <div class="at-coul-actions">
                 <button type="button" class="at-b" id="atelierEchanger" title="Échanger les couleurs du fond et du contour"><span aria-hidden="true">⇄</span> Échanger</button>
-                <button type="button" class="at-b" data-nr="Aucune couleur" data-nr-sorte="commande" title="Aucune couleur pour le fond ou le contour choisi"><span aria-hidden="true">⌀</span> Aucune</button>
+                <button type="button" class="at-b" id="atelierAucune" title="Aucune couleur pour le fond ou le contour choisi"><span aria-hidden="true">⌀</span> Aucune</button>
                 <button type="button" class="at-b" id="atelierPipette" title="Pipette (I)">Pipette</button>
               </div>
             </div>
@@ -701,11 +702,41 @@
           </section>
           <section class="at-pan" id="atelierPanCalques" aria-labelledby="atelierPanCalquesT">
             <h2 id="atelierPanCalquesT">Calques</h2>
-            <ul class="at-liste" id="atelierCalques"></ul>
+            <!-- Lot C (calques.js) : opacité et fusion de l'objet choisi, arbre du dessin relié au moteur, actions -->
+            <div class="at-calques-reglages">
+              <label class="at-champ" for="atelierCalqueOpacite"><span>Opacité</span><input type="number" id="atelierCalqueOpacite" min="0" max="100" step="1" value="100" aria-describedby="atelierCalqueReglagesAide"></label>
+              <label class="at-champ" for="atelierCalqueFusion"><span>Fusion</span><select id="atelierCalqueFusion" aria-describedby="atelierCalqueReglagesAide"></select></label>
+            </div>
+            <span id="atelierCalqueReglagesAide" hidden>De l'objet choisi, sur la toile ou dans la liste des calques.</span>
+            <ul class="at-calques" id="atelierCalques" aria-label="Calques, du dessus vers le dessous" aria-describedby="atelierCalquesAide"></ul>
+            <p class="at-legende" id="atelierCalquesAide">Flèches : d’une ligne à l’autre · Ctrl + clic : ajouter · Alt + ↑ ↓ ou glisser : déplacer · F2 ou double-clic : renommer</p>
+            <div class="at-calques-actions" id="atelierCalquesActions" role="toolbar" aria-label="Actions des calques">
+              <button type="button" class="at-b at-b-icone" data-calques="nouveau" aria-label="Nouveau calque" title="Nouveau calque"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" class="at-b at-b-icone" data-calques="dupliquer" tabindex="-1" aria-label="Dupliquer" title="Dupliquer l'objet choisi"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button>
+              <button type="button" class="at-b at-b-icone" data-calques="monter" tabindex="-1" aria-label="Monter (Alt + ↑)" title="Monter (Alt + ↑)" aria-keyshortcuts="Alt+ArrowUp"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+              <button type="button" class="at-b at-b-icone" data-calques="descendre" tabindex="-1" aria-label="Descendre (Alt + ↓)" title="Descendre (Alt + ↓)" aria-keyshortcuts="Alt+ArrowDown"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+              <button type="button" class="at-b at-b-icone" data-calques="grouper" tabindex="-1" aria-label="Grouper" title="Grouper les objets choisis"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3zM7 7h5v5H7zM12 12h5v5h-5z"/></svg></button>
+              <button type="button" class="at-b at-b-icone" data-calques="dissocier" tabindex="-1" aria-label="Dissocier" title="Dissocier le groupe choisi"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 13h7v7h-7z"/></svg></button>
+              <button type="button" class="at-b at-b-icone" data-calques="supprimer" tabindex="-1" aria-label="Supprimer" title="Supprimer la ligne choisie"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+            </div>
+          </section>
+          <section class="at-pan" id="atelierPanAspect" aria-labelledby="atelierPanAspectT" hidden>
+            <h2 id="atelierPanAspectT">Fond et contour</h2>
+            <!-- Lot C (calques.js) : fond, contour, épaisseur du contour et opacité de la sélection (sinon des prochains objets) -->
+            <p class="at-legende at-aspect-titre" id="atelierAspectTitre">Prochains objets</p>
+            <div class="at-aspect" role="group" aria-labelledby="atelierPanAspectT atelierAspectTitre">
+              <span class="at-aspect-nom" id="atelierAspectFondT">Fond</span>
+              <button type="button" class="at-pastille" id="atelierAspectFond" data-aspect="fond" data-couleur="#FFFFFF" aria-labelledby="atelierAspectFondT" aria-describedby="atelierAspectFondVal" title="Choisir dans le panneau Couleur"></button>
+              <span class="at-aspect-val" id="atelierAspectFondVal">#FFFFFF</span>
+              <button type="button" class="at-b" data-aspect-aucun="fond" aria-label="Aucun fond">Aucun</button>
+              <span class="at-aspect-nom" id="atelierAspectContourT">Contour</span>
+              <button type="button" class="at-pastille" id="atelierAspectContour" data-aspect="contour" data-couleur="#1E3A5F" aria-labelledby="atelierAspectContourT" aria-describedby="atelierAspectContourVal" title="Choisir dans le panneau Couleur"></button>
+              <span class="at-aspect-val" id="atelierAspectContourVal">#1E3A5F</span>
+              <button type="button" class="at-b" data-aspect-aucun="contour" aria-label="Aucun contour">Aucun</button>
+            </div>
             <div class="at-ligne">
-              <button type="button" class="at-b" data-nr="Nouveau calque" data-nr-sorte="commande">Nouveau</button>
-              <button type="button" class="at-b" data-nr="Dupliquer le calque" data-nr-sorte="commande">Dupliquer</button>
-              <button type="button" class="at-b" data-nr="Supprimer le calque" data-nr-sorte="commande">Supprimer</button>
+              <label class="at-champ" for="atelierAspectEpaisseur"><span>Épaisseur du contour</span><input type="number" id="atelierAspectEpaisseur" min="0" max="1000" step="1" value="8"><span aria-hidden="true">px</span></label>
+              <label class="at-champ" for="atelierAspectOpacite"><span>Opacité</span><input type="number" id="atelierAspectOpacite" min="0" max="100" step="1" value="100"><span aria-hidden="true">%</span></label>
             </div>
           </section>
           <section class="at-pan" id="atelierPanPieces" aria-labelledby="atelierPanPiecesT">
@@ -728,13 +759,24 @@
           </section>
           <section class="at-pan" id="atelierPanProprietes" aria-labelledby="atelierPanProprietesT" hidden>
             <h2 id="atelierPanProprietesT">Propriétés</h2>
+            <!-- Lot C (calques.js) : transformation de la sélection (position, taille, rotation), reliée au moteur -->
+            <p class="at-legende" id="atelierTransfoTitre">Aucune sélection</p>
+            <div class="at-transfo" id="atelierTransfo" role="group" aria-labelledby="atelierTransfoT atelierTransfoTitre" hidden>
+              <h3 class="at-sous-titre" id="atelierTransfoT">Transformation</h3>
+              <label class="at-champ" for="atelierTransfoX"><span>X</span><input type="number" id="atelierTransfoX" data-transfo="x" aria-label="Position X (px)"></label>
+              <label class="at-champ" for="atelierTransfoY"><span>Y</span><input type="number" id="atelierTransfoY" data-transfo="y" aria-label="Position Y (px)"></label>
+              <label class="at-champ" for="atelierTransfoL"><span>L</span><input type="number" id="atelierTransfoL" data-transfo="largeur" min="1" aria-label="Largeur (px)"></label>
+              <label class="at-champ" for="atelierTransfoH"><span>H</span><input type="number" id="atelierTransfoH" data-transfo="hauteur" min="1" aria-label="Hauteur (px)"></label>
+              <label class="at-champ" for="atelierTransfoR"><span>Rotation</span><input type="number" id="atelierTransfoR" data-transfo="rotation" min="-360" max="360" aria-label="Rotation (degrés)"></label>
+            </div>
             <dl class="at-props" id="atelierProps"></dl>
             <label class="livree-case"><input type="checkbox" data-nr="Rester dans la pièce (masque)" data-nr-sorte="reglage"> Rester dans la pièce (masque)</label>
             <label class="livree-case"><input type="checkbox" data-nr="Copie en miroir côté droit" data-nr-sorte="reglage"> Copie en miroir côté droit</label>
           </section>
           <section class="at-pan" id="atelierPanHistorique" aria-labelledby="atelierPanHistoriqueT" hidden>
             <h2 id="atelierPanHistoriqueT">Historique</h2>
-            <ol class="at-liste" id="atelierHistorique"></ol>
+            <ol class="at-liste at-histo" id="atelierHistorique" aria-describedby="atelierHistoriqueAide"></ol>
+            <p class="at-legende" id="atelierHistoriqueAide">Clic ou Entrée sur une étape : revenir à cet état · Ctrl + Z, Ctrl + Y</p>
             <div class="at-ligne">
               <button type="button" class="at-b" data-dessin="annuler">Annuler</button>
               <button type="button" class="at-b" data-dessin="retablir">Rétablir</button>
@@ -1370,6 +1412,7 @@
 <script src="fonctionnalites/livree/espace-atelier.js"></script>
 <script src="fonctionnalites/livree/dessin.js"></script>
 <script src="fonctionnalites/livree/roue.js"></script>
+<script src="fonctionnalites/livree/calques.js"></script>
 <script src="fonctionnalites/modes/suivi.js"></script>
 <script src="fonctionnalites/carte/carte.js"></script>
 <script src="fonctionnalites/parametres/parametres.js"></script>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dessin-objet"
+description = "Enables the dessin_objet command without any pre-configured scope."
+commands.allow = ["dessin_objet"]
+
+[[permission]]
+identifier = "deny-dessin-objet"
+description = "Denies the dessin_objet command without any pre-configured scope."
+commands.deny = ["dessin_objet"]

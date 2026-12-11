@@ -133,6 +133,7 @@ fn main() {
             catalogue::catalogue_dlc, catalogue::catalogue_vehicules, catalogue::catalogue_accessoires, catalogue::catalogue_livrees, catalogue::catalogue_image,
             livree::livree_vehicules, livree::livree_generer, livree::livree_apercu, livree::livree_modele, livree::livree_exporter, livree::livree_creer_mod,
             dessin::dessin_ouvrir, dessin::dessin_outil, dessin::dessin_pointeur, dessin::dessin_touche, dessin::dessin_texte, dessin::dessin_commande, dessin::dessin_couleur, dessin::dessin_cadre, dessin::dessin_rendu, dessin::dessin_image, dessin::dessin_enregistrer, dessin::dessin_importer_svg,
+            dessin::dessin_objet, dessin::dessin_ranger, dessin::dessin_choisir, dessin::dessin_historique,
             parametres_locaux::locaux_preferences, parametres_locaux::locaux_preferences_ecrire, parametres_locaux::locaux_notifier,
             parametres_locaux::locaux_alerte_hud, parametres_locaux::locaux_stockage, parametres_locaux::locaux_nettoyer,
             parametres_locaux::locaux_ouvrir_dossier, parametres_locaux::locaux_exporter, parametres_locaux::locaux_importer,

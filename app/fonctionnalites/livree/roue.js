@@ -1,13 +1,16 @@
 /* Atelier livrée — panneaux Couleur et Nuancier (lot B de la coquille, décision de Charles du 11 décembre 2026 : « Oui, avec
    les correctifs » ; consigne VALIDÉE de la maquette : roue chromatique, nuancier). REFERENTIEL-UI.md § 18.5.
-   - Couleur : proxy Fond / Contour (choisir, échanger ; « Aucune » pas encore relié : le moteur ne pose pas de couleur vide),
-     roue (anneau de teinte autour d'un carré saturation / luminosité, souris et clavier), curseurs T / S / L, hexadécimal,
-     R V B, couleurs récentes, bouton Pipette (choisit l'outil Pipette).
+   - Couleur : proxy Fond / Contour (choisir, échanger, « Aucune » : pas de fond ou pas de contour, lot C), roue (anneau de
+     teinte autour d'un carré saturation / luminosité, souris et clavier), curseurs T / S / L, hexadécimal, R V B, couleurs
+     récentes, bouton Pipette (choisit l'outil Pipette, relié en mode Dessin au lot C : couleurPrendre).
    - Une seule roue : celle du panneau. Les pastilles Fond / Contour des options de l'outil (data-roue) amènent le panneau
      Couleur devant, sur le bon proxy, au lieu d'ouvrir une fenêtre (la roue flottante du 11 décembre est remplacée).
    - La couleur part au moteur de dessin (dessinPoserCouleur, dessin.js) au lâcher de la souris, après une courte pause au
-     clavier, ou à la validation d'un champ : un pas d'historique par geste. Hors mode Dessin, le panneau revient à la couleur
-     réellement posée (un message dit quoi faire).
+     clavier, ou à la validation d'un champ : un pas d'historique par geste. Hors mode Dessin (P5 (b) de ux-researcher, décision
+     VALIDÉE « On garde ce que UX Researcher a dit », lot C) : la roue garde la couleur choisie sans la poser, pour « Nouvelle
+     nuance » ; ses quatre conditions : 1) les carrés Fond / Contour et la barre du haut gardent la couleur posée, seule la roue
+     garde l'aperçu ; 2) le titre de la roue dit « pas posée » ; 3) en passant en mode Dessin, rien n'est posé tout seul ;
+     4) si le moteur refuse la couleur, le panneau revient toujours à la couleur posée.
    - Nuancier : groupes « Livrée » (vide au départ) et « Couleurs de base », grille, « Nouvelle nuance » (couleur affichée du
      proxy choisi, dans « Livrée »), « Supprimer la nuance » (celle choisie) ; clic sur une nuance = couleur du proxy choisi.
      Gardé sur ce PC avec les couleurs récentes (store, clé atelierCouleurs). Plus tard : bibliothèques, nuances globales. */
@@ -36,7 +39,8 @@ const roueHexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
 /* ---------- État : couleurs posées (celles du moteur en mode Dessin), proxy choisi, aperçu en cours, nuancier ---------- */
 const COULEUR_DEPART = Object.fromEntries((ATELIER_OPTIONS.objet || []).filter(o => Array.isArray(o) && o[0] === 'pastille').map(o => [o[1] === 'Fond' ? 'fond' : 'contour', o[2]]));
-const couleur = { quoi: 'fond', fond: COULEUR_DEPART.fond || '#FFFFFF', contour: COULEUR_DEPART.contour || '#1E3A5F', h: 0, s: 0, v: 0, geste: null, minuterie: 0, anneau: null, choisie: null, curseurSouris: false, recenteEnAttente: null };
+const couleur = { quoi: 'fond', fond: COULEUR_DEPART.fond || '#FFFFFF', contour: COULEUR_DEPART.contour || '#1E3A5F', h: 0, s: 0, v: 0, geste: null, minuterie: 0, anneau: null, choisie: null, curseurSouris: false, recenteEnAttente: null,
+  nonPosee: false, refusDit: null, aucun: { fond: false, contour: false } };
 const couleurDonnees = (function couleurLireDonnees(){
   const d = store.get('atelierCouleurs', {}) || {};
   const nuances = (l) => Array.isArray(l) ? [...new Set(l.filter(roueHexOk).map(x => x.toUpperCase()))] : null;
@@ -99,11 +103,14 @@ function roueDessiner(){
 function couleurProxys(apercu){
   ['fond', 'contour'].forEach(q => {
     const b = atEl(q === 'fond' ? 'atelierProxyFond' : 'atelierProxyContour'); if (!b) return;
-    const hex = q === couleur.quoi && apercu ? apercu : couleur[q];
-    b.dataset.couleur = hex;
-    if (q === 'fond') b.style.background = hex; else b.style.borderColor = hex;
+    // Hors mode Dessin, le carré garde la couleur posée : seule la roue montre l'aperçu (P5 (b), condition 1)
+    const apercuIci = q === couleur.quoi && apercu && couleurMoteurPret() && !couleur.nonPosee && apercu !== couleur[q];
+    const aucun = !apercuIci && couleur.aucun[q], hex = apercuIci ? apercu : couleur[q];
+    b.dataset.couleur = aucun ? '' : hex;
+    if (q === 'fond') b.style.background = aucun ? '' : hex; else b.style.borderColor = aucun ? '' : hex;
+    b.classList.toggle('at-aucune', aucun);
     b.setAttribute('aria-pressed', String(q === couleur.quoi));
-    b.setAttribute('aria-label', `${q === 'fond' ? 'Fond' : 'Contour'} : ${hex}`);
+    b.setAttribute('aria-label', `${q === 'fond' ? 'Fond' : 'Contour'} : ${aucun ? 'aucun' : hex}`);
     // Un seul arrêt de tabulation pour Fond / Contour : celui qui a le focus, sinon celui qu'on modifie
     const f = document.activeElement, dedans = b.parentElement.contains(f) ? f : null;
     b.tabIndex = (dedans ? b === dedans : q === couleur.quoi) ? 0 : -1;
@@ -128,10 +135,23 @@ function couleurApercu(sauf){
 }
 function couleurAfficher(){
   if (!atEl('atelierRoue')) return;
-  atEl('atelierRoueT').textContent = `Couleur du ${COULEUR_NOMS[couleur.quoi]}`;
+  couleurMajTitre();
   couleurApercu();
   couleurRendreRecentes();
   couleurMajEtat();
+}
+/* Titre de la roue : « — pas posée » tant que la roue garde une couleur que le moteur n'a pas reçue (P5 (b), condition 2) */
+function couleurMajTitre(){
+  const t = atEl('atelierRoueT'); if (!t) return;
+  const r = couleur.nonPosee && typeof dessinRaisonCouleur === 'function' ? dessinRaisonCouleur() : null;
+  t.textContent = `Couleur du ${COULEUR_NOMS[couleur.quoi]}${couleur.nonPosee ? ` — pas posée${r && r.court === 'se pose en mode Dessin' ? ' (mode Dessin)' : ''}` : ''}`;
+  t.title = t.textContent;
+}
+/* La couleur de la roue n'est plus « pas posée » (posée, abandonnée, autre proxy) */
+function couleurPosee(){
+  if (!couleur.nonPosee) return;
+  couleur.nonPosee = false; couleur.refusDit = null;
+  couleurMajTitre();
 }
 /* Mention à côté du titre de la roue : vide quand la couleur peut être posée, sinon pourquoi (version courte) */
 function couleurMajEtat(){
@@ -139,6 +159,7 @@ function couleurMajEtat(){
   const r = typeof dessinRaisonCouleur === 'function' ? dessinRaisonCouleur() : null;
   e.textContent = r ? r.court : '';
   e.title = r ? r.long : '';   // texte complet si la ligne est coupée
+  couleurMajTitre();
 }
 function couleurPastilles(liste, nom, choisie){
   return liste.map(hex => `<button type="button" class="at-pastille" data-nuance="${hex}" data-couleur="${hex}" aria-label="${nom} ${hex}" title="${hex}"${choisie !== undefined ? ` aria-pressed="${hex === choisie}"` : ''} tabindex="-1"></button>`).join('');
@@ -198,15 +219,28 @@ const couleurMoteurPret = () => typeof dessinActif === 'function' && dessinActif
 function couleurPoser(muet, source = 'geste'){
   clearTimeout(couleur.minuterie); couleur.minuterie = 0;
   const hex = couleurActuelle(), quoi = couleur.quoi;
-  if (!couleurMoteurPret()) { atelierMessage(`${dessinMessageCouleur()} Le ${COULEUR_NOMS[quoi]} reste ${couleur[quoi]}.`); couleurRevenir(); return; }
-  if (hex === couleur[quoi]) { if (source === 'geste') couleurFinGeste(); return; }   // rien n'a changé : pas de pas d'historique vide
-  dessinPoserCouleur(quoi, hex, muet).then(ok => { if (ok) couleurRetenir(hex, source); });
+  if (!couleurMoteurPret()) { couleurGarderSansPoser(); return; }
+  if (hex === couleur[quoi] && !couleur.aucun[quoi]) { couleurPosee(); if (source === 'geste') couleurFinGeste(); return; }   // rien n'a changé : pas de pas d'historique vide
+  dessinPoserCouleur(quoi, hex, muet).then(ok => { if (ok) { couleurPosee(); couleurRetenir(hex, source); } });
+}
+/* Hors mode Dessin (P5 (b)) : la roue garde la couleur choisie, rien n'est posé ; « Nouvelle nuance » peut la garder.
+   Le message n'est dit qu'au premier refus pour une même raison ; le titre de la roue le rappelle ensuite. */
+function couleurGarderSansPoser(){
+  const r = typeof dessinRaisonCouleur === 'function' ? dessinRaisonCouleur() : null;
+  couleur.nonPosee = !!r && couleurActuelle() !== couleur[couleur.quoi];
+  couleurMajTitre();
+  if (!couleur.nonPosee || couleur.refusDit === (r && r.court)) return;
+  couleur.refusDit = r.court;
+  atelierMessage(r.court === 'se pose en mode Dessin' ? 'La couleur se pose en mode Dessin : elle reste dans le panneau, « Nouvelle nuance » peut la garder.'
+    : `${r.long} Elle reste dans le panneau ; « Nouvelle nuance » peut la garder.`);
 }
 /* Abandonne l'aperçu en cours (pause du clavier comprise) et revient à la couleur posée ; appelé aussi par dessin.js
    quand le moteur refuse une couleur */
 function couleurRevenir(){
   clearTimeout(couleur.minuterie); couleur.minuterie = 0;
+  couleur.nonPosee = false; couleur.refusDit = null;
   couleurCharger(couleur[couleur.quoi]);
+  couleurMajTitre();
   couleurApercu();
 }
 /* Clavier (roue, curseurs) : une flèche = un pas d'aperçu ; la couleur est posée après une courte pause (un pas d'historique) */
@@ -239,10 +273,14 @@ function couleurFinGeste(){
 /* Appelé par dessin.js à chaque réponse du moteur : couleurs réelles du fond et du contour (prochains objets, sélection) */
 function couleurMoteur(fond, contour){
   let change = false;
-  [['fond', fond], ['contour', contour]].forEach(([q, v]) => { if (roueHexOk(v) && v.toUpperCase() !== couleur[q]) { couleur[q] = v.toUpperCase(); change = true; } });
+  [['fond', fond], ['contour', contour]].forEach(([q, v]) => {
+    const aucun = v == null;   // « Aucune » : pas de fond ou pas de contour (la roue garde la dernière couleur)
+    if (aucun !== couleur.aucun[q]) { couleur.aucun[q] = aucun; change = true; }
+    if (roueHexOk(v) && v.toUpperCase() !== couleur[q]) { couleur[q] = v.toUpperCase(); change = true; }
+  });
   if (!change || !atEl('atelierRoue')) return;
-  // Pendant un geste (glisser, pause du clavier), la roue garde l'aperçu en cours
-  if (!couleur.geste && !couleur.minuterie) couleurCharger(couleur[couleur.quoi]);
+  // Pendant un geste (glisser, pause du clavier), ou tant qu'elle garde une couleur pas posée, la roue garde son aperçu
+  if (!couleur.geste && !couleur.minuterie && !couleur.nonPosee) couleurCharger(couleur[couleur.quoi]);
   couleurApercu();
 }
 
@@ -250,6 +288,7 @@ function couleurMoteur(fond, contour){
 function couleurChoisirProxy(quoi){
   couleurFinGeste();   // la couleur en attente part d'abord sur l'ancien proxy (fin du geste)
   couleur.quoi = quoi;
+  couleur.nonPosee = false; couleur.refusDit = null;
   couleurCharger(couleur[quoi]);
   couleurAfficher();
   nuancierRendre();
@@ -257,12 +296,25 @@ function couleurChoisirProxy(quoi){
 /* Le moteur n'a pas de commande d'échange : deux poses, donc deux pas d'historique (deux Ctrl + Z). L'annonce vient de la
    réponse du moteur à la seconde pose ; un refus est affiché par dessinPoserCouleur. */
 function couleurEchanger(){
+  if (!couleurMoteurPret()) { atelierMessage(dessinMessageCouleur()); return; }   // la couleur gardée dans la roue reste
   couleurRevenir();   // un aperçu en attente (pause du clavier) est abandonné, pas posé
-  if (!couleurMoteurPret()) { atelierMessage(dessinMessageCouleur()); return; }
   const { fond, contour } = couleur;
   if (fond === contour) { atelierMessage(`Rien à échanger : le fond et le contour ont la même couleur (${fond}).`); return; }
   // La seconde couleur ne part que si la première a été posée (sinon le fond et le contour finiraient identiques)
   dessinPoserCouleur('fond', contour, true).then(ok => { if (ok) dessinPoserCouleur('contour', fond, `Fond et contour échangés : fond ${contour}, contour ${fond}.`); });
+}
+/* « Aucune » (lot C) : pas de fond ou pas de contour, pour la sélection et les prochains objets (proxy choisi, ou quoi) */
+function couleurAucune(quoi = couleur.quoi){
+  if (!couleurMoteurPret()) { atelierMessage(dessinMessageCouleur()); return; }
+  if (couleur.aucun[quoi] && !(dessin.etat && dessin.etat.selection)) { atelierMessage(`Le ${COULEUR_NOMS[quoi]} est déjà sur « aucun » pour les prochains objets.`); return; }
+  couleurRevenir();
+  dessinPoserCouleur(quoi, 'aucune');
+}
+/* Pipette (dessin.js) : couleur prise sur la toile, posée sur le proxy choisi comme une nuance */
+function couleurPrendre(hex){
+  couleurCharger(hex); couleurApercu();
+  if (hex === couleur[couleur.quoi] && !couleur.aucun[couleur.quoi]) { announce(`Pipette : ${hex}, déjà la couleur du ${COULEUR_NOMS[couleur.quoi]}.`); return; }
+  couleurPoser(`Pipette : ${hex} pris pour le ${COULEUR_NOMS[couleur.quoi]}.`, 'reprise');
 }
 function couleurPipette(){
   const o = ATELIER_OUTILS.find(x => x.id === 'pipette');
@@ -373,6 +425,7 @@ function nuancierSupprimer(){
     const p = e.target.closest('[data-proxy]'); if (p) { couleurChoisirProxy(p.dataset.proxy); return; }
     if (e.target.closest('#atelierEchanger')) { couleurEchanger(); return; }
     if (e.target.closest('#atelierPipette')) { couleurPipette(); return; }
+    if (e.target.closest('#atelierAucune')) { couleurAucune(); return; }
     const n = e.target.closest('#atelierRecentes [data-nuance]'); if (n) { couleurItinerantMaj(n.parentElement, n); couleurPoserHex(n.dataset.nuance); }
   });
   // Nuancier : clic = choisir la nuance et la poser sur le proxy choisi
