@@ -109,11 +109,15 @@ Chaque lot : un commit poussé, `npm test` et `cargo test --workspace` verts, ca
 3. Ctrl + . (barre contextuelle, VALIDÉ) demande Maj sur un clavier AZERTY : le garder ou en choisir un autre ?
 4. F9 pour la seconde vue (proposé) : d'accord ?
 
-## 8. Revue de l'équipe (en cours)
+## 8. Revue de l'équipe
 
 - **v1** (avant la consigne validée) : `ui-designer`, `ux-researcher`, `accessibility-auditor`, puis `designer-parcours` étape 3 (joué par un agent généraliste qui suit sa fiche : l'agent n'est pas chargé dans cette session ; pas d'étape 1 séparée). Corrigé : éléments VALIDÉS remis (bouton scindé, « Préparer les templates », « Retirer ma livrée », panneaux Couleur, Calques, Pièces), contrastes, focus, rôles des menus. Contesté par `designer-parcours` : filtrer les menus contre le « J'aime bien » de Charles ; bouton « Rouvrir la barre » permanent (retiré) ; « Verrouiller la position » (redevenu « Épingler »).
 - **v2** (consigne validée) : `ui-designer` (pastille 24 px, cadenas à 2,9:1, barre non bornée, libellés anglais, termes propres à Adobe « Aspect » et « Peinture dynamique »), `ux-researcher` (menus encore trop larges, doublons dans Fichier, Ctrl + S, « Importer un logo… », Aligner / Refléter dans Objet, classement de 11 entrées corrigé), `accessibility-auditor` (retour du focus après dialogue et menu ≡, Échap de la barre, séparateur visible, alternatives à un clic au glisser, nom du bouton de thème, onglets Début / Fin). **Tout a été corrigé dans la maquette** (version `1796951564-c081`), sauf : focus roulant de la bande d'icônes déjà en place, `--a-ctl-strong` (PROPOSITION), « Ombre portée » / « Lueur externe » dans Effet (PROPOSITION `ux-researcher`).
-- **Pas encore fait** : `designer-parcours` étape 3 sur la v2 (arrêté pour la pause), gardien.
+- **`designer-parcours` sur la v2** (reprise du 11 décembre ; joué par un agent généraliste qui suit sa fiche ; rapports dans `verif/parcours/2026-12-11-designer-livree-maquette-atelier/`, non versionnés).
+  - **Étape 1** (designer de livrée, sans le code, navigateur intégré, captures seulement) : couleur en hexadécimal gardée dans le nuancier : réussi (5 actions) ; fermer un panneau, déplacer la barre, tout rétablir : réussi avec difficulté (~28 touches) ; au clavier seul : réussi avec difficulté. Moments difficiles : P1 calque nommé d'après l'ancienne couleur (« Bande jaune » devenue bleue) ; P2 coche de Fenêtre = « onglet devant », pas « panneau ouvert » ; P3 Tab dans la planche change la sélection ; P4 F6 à deviner ; P5 poignée de la barre : seule la flèche droite agit, sans retour ; P6 pas de sortie de la barre (≈ 20 Maj + Tab) ; P7 beaucoup de flèches jusqu'à « Rétablir la disposition » ; P8 messages en petit en bas à gauche.
+  - **Étape 3 (contradicteur)** : tenus : la plupart des avis des trois agents. **Contestés** : `ui-designer` « barre non bornée » (la correction crée P5 ; décalage qui s'accumule sans effet, bornes fixes 640 / 470 px ; à 1024 × 768 la barre passe sous la seconde vue, « … » et × cachés) ; `ux-researcher` « menus trop larges » (la gêne vient de la navigation : pas de première lettre, § 18.8) ; `accessibility-auditor` alternatives au glisser (poignée horizontale seulement) et Début / Fin sans première lettre. **Ratés par les trois** : P2, P3, P4, P8, et l'affichage à 1024 × 768 (onglets qui se chevauchent, « Préparer les templates » coupé). **Contre-propositions** (PROPOSITIONS, VALIDÉ touché : non, sauf mention) : borner la barre sur la taille réelle de la vue et annoncer sa position ; planche = un seul arrêt de tabulation, le focus ne sélectionne rien ; afficher « F6 » dans l'aide et l'info-bulle, F10 pour aller à « Fichier » (variante « F6 une seconde fois ramène d'où l'on vient » : **VALIDÉ touché : oui**) ; première lettre dans les menus et raccourci pour « Rétablir la disposition » ; coche de Fenêtre = panneau présent ; messages remis au-dessus de la toile sans troncature (retour au VALIDÉ § 18.7, que la v2 avait déplacé). Non vérifiable : contrastes du thème clair de la maquette, mission 1 au clavier, vrai lecteur d'écran, tout ce qui dépend du jeu et du pont Rust.
+  - Pas d'étape 2 : la maquette n'a pas encore de code dans l'appli où chercher des causes ; les causes citées viennent des sources de la maquette.
+  - **Non tranché** (règle de la revue de l'équipe) : ces objections sont présentées à Charles à côté des avis des agents ; la maquette n'a pas été modifiée après l'étape 3.
 
 ## 9. Note de reprise (pause du 11 décembre, demandée par Charles)
 
@@ -124,9 +128,4 @@ Chaque lot : un commit poussé, `npm test` et `cargo test --workspace` verts, ca
 - Sources de la maquette (gabarit, script, construction, lecteur local, extraction des menus) : dossier de notes partagé de la session de pilotage, `atelier-maquette-vc-sources/` (le dossier temporaire de la session peut être vidé).
 - Tableau de bord : entrée « Charles rouvre l'interface de l'Atelier » avec ses citations et la consigne VALIDÉE.
 
-**Reste à faire**
-- `designer-parcours` étape 3 sur la v2, puis présenter à Charles avis et objections sans trancher.
-- Compléter la section 8, lancer `gardien-brief-app`, commit final (sans « EN COURS »), push.
-- Réponse à Charles : possible, lien, effort, revue de l'équipe, questions de la section 7.
-
-**Prochaine étape** : relancer `designer-parcours` étape 3 sur la v2 (lecteur local : `node serve.js <dossier des sources>` sur le port 5213, puis `local.html`).
+**Reprise du 11 décembre (session « reprise »)** : `designer-parcours` étapes 1 et 3 faites (section 8), gardien lancé, présentation à Charles. **Prochaine étape** : réponse de Charles sur les questions de la section 7 et sur les objections du contradicteur (section 8) ; aucun lot A à G commencé.
