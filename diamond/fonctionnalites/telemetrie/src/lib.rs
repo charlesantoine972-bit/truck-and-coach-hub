@@ -21,6 +21,7 @@ pub use reprise::{dossiers_classiques, reprendre_historique};
 
 use serde_json::Value;
 use socket2::{Domain, Protocol, Socket, Type};
+use std::collections::HashMap;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,6 +37,8 @@ struct Interne {
     etat: Mutex<Etat>,
     arret: AtomicBool,
     fil: Mutex<Option<JoinHandle<()>>>,
+    /// Boîte noire : résumés des enregistrements déjà lus (identifiant → résumé).
+    resumes: Mutex<HashMap<String, Value>>,
 }
 
 impl Drop for Interne {
@@ -94,7 +97,7 @@ fn ecouter(sock: UdpSocket, faible: Weak<Interne>) {
 
 impl Telemetrie {
     fn avec_etat(etat: Etat) -> Self {
-        Telemetrie { interne: Arc::new(Interne { etat: Mutex::new(etat), arret: AtomicBool::new(false), fil: Mutex::new(None) }) }
+        Telemetrie { interne: Arc::new(Interne { etat: Mutex::new(etat), arret: AtomicBool::new(false), fil: Mutex::new(None), resumes: Mutex::new(HashMap::new()) }) }
     }
 
     /// Écoute le port du plugin, sans historique sur disque.
@@ -182,7 +185,7 @@ impl Telemetrie {
     /// Boîte noire (lot 4.6) : enregistrements gardés, du plus récent au plus ancien, sans les relevés.
     /// Les fichiers sont lus hors du verrou : la réception des messages du jeu n'attend pas.
     pub fn boite_noire(&self) -> Value {
-        match self.avec(|e| e.dossier_boite()) { Some(d) => boite_noire::liste(&d), None => self.avec(|e| e.boite_liste_memoire()) }
+        match self.avec(|e| e.dossier_boite()) { Some(d) => boite_noire::liste(&d, &mut self.interne.resumes.lock().unwrap_or_else(|p| p.into_inner())), None => self.avec(|e| e.boite_liste_memoire()) }
     }
 
     /// Boîte noire : enregistrement complet (relevés en colonnes), `None` s'il n'existe pas.
@@ -196,7 +199,7 @@ impl Telemetrie {
     }
 
     /// « Marquer ce moment » : garde les 60 dernières secondes (et les 5 suivantes). `false` si le jeu
-    /// n'envoie rien ou si un moment vient d'être marqué (moins de 10 s).
+    /// n'envoie rien ou est en pause depuis plus de 3 s.
     pub fn marquer_moment(&self) -> bool { self.avec(|e| e.moment(boite_noire::Genre::Marque, Instant::now(), Value::Null)) }
 
     /// Dernière erreur d'écriture de la boîte noire, s'il y en a une.

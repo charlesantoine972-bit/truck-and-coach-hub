@@ -35,11 +35,13 @@ pub enum Evenement {
     Historique(Value),
     /// Nouveau (lot 4.6) : moment repéré par la boîte noire (`genre`, `at`, `kmh`, `limite`, `x`, `z`, détail).
     Moment(Value),
+    /// Nouveau (lot 4.7) : enregistrement de la boîte noire écrit (son identifiant), ou écriture ratée (la raison).
+    Enregistrement(Result<String, String>),
 }
 
 impl Evenement {
     pub fn nom(&self) -> &'static str {
-        match self { Evenement::Car(_) => "coachVehicle", Evenement::PasCar(_) => "notCoachVehicle", Evenement::Jeu(_) => "event", Evenement::Mission(_) => "job", Evenement::Historique(_) => "history", Evenement::Moment(_) => "moment" }
+        match self { Evenement::Car(_) => "coachVehicle", Evenement::PasCar(_) => "notCoachVehicle", Evenement::Jeu(_) => "event", Evenement::Mission(_) => "job", Evenement::Historique(_) => "history", Evenement::Moment(_) => "moment", Evenement::Enregistrement(_) => "boite-noire" }
     }
 }
 
@@ -275,6 +277,7 @@ impl Etat {
         if self.derniere_sauvegarde.is_none_or(|d| t.duration_since(d) >= SAUVEGARDE) {
             self.derniere_sauvegarde = Some(t);
             self.sauver();
+            self.boite_ecrire(false);
         }
         self.boite_tic(t);
     }

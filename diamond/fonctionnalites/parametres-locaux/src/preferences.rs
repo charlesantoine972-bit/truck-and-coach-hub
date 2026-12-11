@@ -15,6 +15,7 @@ pub fn defauts() -> Value {
         "raccourcisJeu": false,
         "toucheHud": { "ctrl": true, "alt": true, "shift": false, "code": "KeyH" },
         "toucheBandeau": { "ctrl": true, "alt": true, "shift": false, "code": "KeyB" },
+        "toucheMoment": { "ctrl": true, "alt": true, "shift": false, "code": "KeyM" },
     })
 }
 
@@ -35,6 +36,13 @@ pub fn code_valide(code: &str) -> bool {
     lettre || chiffre || f
 }
 
+/// Touches des raccourcis en jeu, toutes différentes.
+const TOUCHES: [&str; 3] = ["toucheHud", "toucheBandeau", "toucheMoment"];
+
+fn touches_distinctes(v: &Value) -> bool {
+    TOUCHES.iter().enumerate().all(|(i, a)| TOUCHES[i + 1..].iter().all(|b| v[*a] != v[*b]))
+}
+
 fn verifier(cle: &str, v: &Value) -> Result<Value, String> {
     let bool_ = || v.as_bool().map(Value::Bool).ok_or_else(|| format!("« {cle} » doit valoir vrai ou faux."));
     let parmi = |liste: &[&str]| v.as_str().filter(|s| liste.contains(s)).map(|s| json!(s)).ok_or_else(|| format!("Valeur refusée pour « {cle} »."));
@@ -45,7 +53,7 @@ fn verifier(cle: &str, v: &Value) -> Result<Value, String> {
         "sauvegardeGarder" => nombre(&[3, 7, 14, 30]),
         "journalNiveau" => parmi(&["erreurs", "normal", "detaille"]),
         "journalJours" => nombre(&[7, 30, 90]),
-        "toucheHud" | "toucheBandeau" => if touche_valide(v) {
+        "toucheHud" | "toucheBandeau" | "toucheMoment" => if touche_valide(v) {
             let o = v.as_object().map(|o| o.clone()).unwrap_or_default();
             let b = |k: &str| o.get(k).and_then(Value::as_bool).unwrap_or(false);
             Ok(json!({ "ctrl": b("ctrl"), "alt": b("alt"), "shift": b("shift"), "code": o["code"] }))
@@ -70,6 +78,12 @@ impl Preferences {
         let lu = lu.unwrap_or_default();
         let mut valeurs = defauts();
         for (k, v) in lu { if let Ok(propre) = verifier(&k, &v) { valeurs[k.as_str()] = propre; } }
+        // « Marquer ce moment » est arrivé après les deux autres : si le joueur utilise déjà sa touche de départ,
+        // on en prend une libre (sinon plus aucune préférence ne pourrait être enregistrée).
+        for code in ["KeyK", "KeyJ"] {
+            if touches_distinctes(&valeurs) { break; }
+            valeurs["toucheMoment"] = json!({ "ctrl": true, "alt": true, "shift": false, "code": code });
+        }
         Preferences { fichier, valeurs }
     }
 
@@ -80,7 +94,7 @@ impl Preferences {
         let p = patch.as_object().ok_or("Préférences invalides.")?;
         let mut nouveau = self.valeurs.clone();
         for (k, v) in p { nouveau[k.as_str()] = verifier(k, v)?; }
-        if nouveau["toucheHud"] == nouveau["toucheBandeau"] { return Err("Les deux raccourcis en jeu doivent être différents.".into()); }
+        if !touches_distinctes(&nouveau) { return Err("Les raccourcis en jeu doivent être différents.".into()); }
         let texte = serde_json::to_string_pretty(&nouveau).map_err(|_| "Préférences invalides.".to_string())?;
         tch_parametres::stockage::ecrire_atomique(&self.fichier, &texte).map_err(|e| format!("Préférences non enregistrées : {e}."))?;
         self.valeurs = nouveau;
@@ -138,6 +152,18 @@ mod tests {
         assert!(!d.join(FICHIER).exists());
         let garde = std::fs::read_dir(&d).unwrap().flatten().find(|e| e.file_name().to_string_lossy().contains(".corrompu-")).unwrap();
         assert_eq!(std::fs::read_to_string(garde.path()).unwrap(), "{ abîmé");
+    }
+
+    #[test]
+    fn touche_moment_libre_meme_si_sa_touche_de_depart_est_prise() {
+        let d = dossier("prefs-moment");
+        let prise = json!({ "ctrl": true, "alt": true, "shift": false, "code": "KeyM" });
+        std::fs::write(d.join(FICHIER), json!({ "toucheHud": prise }).to_string()).unwrap();
+        let mut p = Preferences::charger(&d);
+        assert_eq!(p.valeurs()["toucheHud"], prise, "le choix du joueur ne bouge pas");
+        assert_eq!(p.valeurs()["toucheMoment"]["code"], "KeyK");
+        assert!(p.modifier(&json!({ "majRecherche": false })).is_ok());
+        assert!(p.modifier(&json!({ "toucheMoment": prise })).is_err(), "deux fois la même touche");
     }
 
     #[test]

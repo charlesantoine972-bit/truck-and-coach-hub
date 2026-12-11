@@ -51,6 +51,7 @@
 <link rel="stylesheet" href="commun/cadre.css">
 <link rel="stylesheet" href="fonctionnalites/vtc/vtc.css">
 <link rel="stylesheet" href="fonctionnalites/catalogue/catalogue.css">
+<link rel="stylesheet" href="fonctionnalites/boite-noire/boite-noire.css">
 <link rel="stylesheet" href="hud-mission.css">
 <script src="units.js"></script>
 <script src="mission-time.js"></script>
@@ -179,6 +180,8 @@
         <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="atelier" id="sideBtnAtelier"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7.5a5.5 5.5 0 0 1 7.66-5.06.75.75 0 0 1 .24 1.22L16.3 6.25l1.44 1.44 2.59-2.59a.75.75 0 0 1 1.22.24 5.49 5.49 0 0 1-6.35 7.5l-8.3 8.32a2.87 2.87 0 1 1-4.07-4.06l8.31-8.31Q11 8.16 11 7.5m5.5-4a4 4 0 0 0-3.8 5.27c.1.27.03.57-.18.77L3.9 18.16a1.37 1.37 0 0 0 1.94 1.94l8.63-8.62c.2-.2.5-.27.76-.18a4 4 0 0 0 5.25-4.22l-1.85 1.85c-.48.48-1.28.48-1.76 0l-1.8-1.8a1.25 1.25 0 0 1 0-1.76l1.85-1.85z"/></svg></span><span class="sp-nom">Santé de la partie</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <!-- Catalogue du jeu (Bloc 4, lot 4.5b ; exception au Gel de l’existant décidée par Charles le 11 décembre) — fonctionnalites/catalogue/ -->
         <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="catalogue" id="sideBtnCatalogue"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/><path d="M6.5 8h2M6.5 11h2M15.5 8h2M15.5 11h2"/></svg></span><span class="sp-nom">Catalogue du jeu</span><span class="sp-coche" aria-hidden="true">✓</span></button>
+        <!-- Boîte noire (Bloc 4, lot 4.7 ; exception au Gel de l’existant décidée par Charles le 12 décembre) — fonctionnalites/boite-noire/ -->
+        <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="boite" id="sideBtnBoite"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/></svg></span><span class="sp-nom">Boîte noire</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <button type="button" class="spaceitem" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="livree" id="sideBtnLivree"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/><path d="M5.5 13.5l3-3 2 2"/></svg></span><span class="sp-nom">Atelier livrée</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <button type="button" class="spaceitem hidden" role="menuitemradio" aria-checked="false" tabindex="-1" data-side-btn="editeur" id="sideBtnEditeur"><span class="sp-ic" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="sp-nom">Éditeur de partie</span><span class="sp-coche" aria-hidden="true">✓</span></button>
         <div class="sp-sep" role="separator"></div>
@@ -220,6 +223,9 @@
       <button class="navbtn" data-view="catalogue-dlc"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 20 7.5v9L12 20.5 4 16.5v-9z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/></svg><span>DLC</span></button>
       <button class="navbtn" data-view="catalogue-camions"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span>Camions</span></button>
       <button class="navbtn" data-view="catalogue-remorques"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="10" rx="1"/><path d="M17 12h5"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="11" cy="17.5" r="1.8"/></svg><span>Remorques</span></button>
+    </nav>
+    <nav class="navscroll hidden" id="navBoite" aria-label="Boîte noire">
+      <button class="navbtn" data-view="boite-moments"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/></svg><span>Moments</span></button>
     </nav>
     <nav class="navscroll hidden" id="navLivree" aria-label="Atelier livrée">
       <button class="navbtn" data-view="livree"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/><path d="M5.5 13.5l3-3 2 2"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Templates</span></button>
@@ -419,6 +425,30 @@
         <label class="field cat-choix" for="catRemModele">Modèle du jeu<select id="catRemModele"></select></label>
         <p class="cat-etat" id="catRemEtat" role="status"></p>
         <div class="cat-fiche" id="catRemFiche"></div>
+      </div>
+    </section>
+    <!-- ===== Fonctionnalité : Boîte noire (Bloc 4, lots 4.7 et 4.8) — fonctionnalites/boite-noire/ ===== -->
+    <section id="v-boite-moments" class="hidden">
+      <h1 id="bnTitre" tabindex="-1">Moments</h1>
+      <div class="bn-pile" id="bnVueListe">
+        <p class="soft page-chapo">L’appli garde la dernière minute de conduite quand il se passe quelque chose, ou quand tu le demandes. Les 100 derniers moments sont gardés ; ceux que tu marques ne sont jamais effacés tout seuls.</p>
+        <section class="panel" aria-labelledby="bnMarquerTitre">
+          <h2 id="bnMarquerTitre">Garder la dernière minute</h2>
+          <p class="muted" id="bnAide"></p>
+          <div><button type="button" class="btn primary" id="bnMarquer">Marquer ce moment</button></div>
+          <p class="bn-etat" id="bnEtatMarque" role="status"></p>
+        </section>
+        <section class="panel" aria-labelledby="bnListeTitre">
+          <h2 id="bnListeTitre">Moments gardés</h2>
+          <label class="field bn-filtre hidden" id="bnFiltreBloc" for="bnFiltre">Afficher<select id="bnFiltre"><option value="tous">Tous les moments</option><option value="marque">Marqués par toi</option><option value="choc">Chocs</option><option value="amende">Amendes</option><option value="freinage">Freinages brusques</option><option value="volant">Coups de volant</option><option value="vitesse">Excès de vitesse</option><option value="livraison">Livraisons</option></select></label>
+          <p class="bn-etat" id="bnEtat" role="status"></p>
+          <div id="bnListe"></div>
+        </section>
+      </div>
+      <div class="bn-pile hidden" id="bnVueDetail">
+        <div><button type="button" class="btn" id="bnRetour">← Tous les moments</button></div>
+        <h2 id="bnDetailTitre" tabindex="-1"></h2>
+        <div class="bn-pile" id="bnDetailCorps"></div>
       </div>
     </section>
     <!-- ===== Fonctionnalité : VTC (lot 11 de la 1.2) — fonctionnalites/vtc/ (groupe du menu d’Entreprise) ===== -->
@@ -1409,6 +1439,7 @@
 <script src="fonctionnalites/vtc/convoi.js"></script>
 <script src="fonctionnalites/vtc/vtc.js"></script>
 <script src="fonctionnalites/catalogue/catalogue.js"></script>
+<script src="fonctionnalites/boite-noire/boite-noire.js"></script>
 <script src="demarrage.js"></script>
 <script src="game-content-ui.js"></script>
 </body>

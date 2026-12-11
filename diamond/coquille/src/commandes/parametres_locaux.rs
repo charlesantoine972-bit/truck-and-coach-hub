@@ -24,7 +24,7 @@ pub fn locaux_preferences(l: State<Locaux>) -> Value { l.prefs() }
 pub fn locaux_preferences_ecrire(app: AppHandle, l: State<Locaux>, patch: Value) -> Value {
     let r = verrou(&l.prefs).modifier(&patch);
     let Ok(prefs) = r else { return ok_data(r) };
-    let touches = ["raccourcisJeu", "toucheHud", "toucheBandeau"].iter().any(|k| patch.get(*k).is_some());
+    let touches = ["raccourcisJeu", "toucheHud", "toucheBandeau", "toucheMoment"].iter().any(|k| patch.get(*k).is_some());
     let avertissement = if touches { locaux::appliquer_raccourcis(&app).err() } else { None };
     json!({ "ok": true, "data": prefs, "avertissement": avertissement })
 }

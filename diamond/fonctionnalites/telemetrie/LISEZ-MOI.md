@@ -41,9 +41,12 @@ Les réglages ont la forme de `getSettings()` ; la crate ne lit pas `reglages.js
 - Moments repérés : **choc** (une pièce ou la cargaison prend 0,2 % d'un coup, même véhicule), **amende**, **freinage** brusque
   (0,45 g au-dessus de 20 km/h), **volant** (0,45 g latéral au-dessus de 30 km/h), **vitesse** (20 km/h de trop pendant 3 s),
   **livraison**, **marque** (bouton). Le plugin n'envoie ni pédale ni volant : freinage et volant sont lus à l'accélération.
-  Seuils à régler en vrai jeu. Même genre ignoré 10 s ; chaque moment est aussi un évènement `moment`.
+  Seuils à régler en vrai jeu. Même genre ignoré 10 s (sauf la marque du joueur, jamais refusée pour cette raison) ; chaque moment est aussi un évènement `moment`.
 - Enregistrement écrit 5 s après le premier moment (les suivants s'y ajoutent), relevés en colonnes, temps en ms depuis
   le moment : `<données>/Boîte noire/<ms>-<genre>.json` (écriture sûre), 100 au plus, les plus anciens effacés.
+- Un enregistrement qui contient un moment **marqué par le joueur** n'est jamais effacé tout seul et ne compte pas dans les 100 :
+  son fichier s'appelle `<ms>-marque.json`, même s'il a commencé par un autre moment. La marque prolonge l'enregistrement ouvert : 5 s sont gardées après elle.
+- Écriture ratée : l'enregistrement reste en mémoire et il est retenté toutes les 10 s ; évènement `boite-noire` (identifiant ou raison).
 - **Limite** : après plus de 3 s sans relevé (pause, chargement, jeu réduit), la mémoire repart de zéro, et un moment qui arrive
   alors est ignoré : marque du joueur, ou livraison et amende annoncées après un écran du jeu. À vérifier en vrai jeu.
 

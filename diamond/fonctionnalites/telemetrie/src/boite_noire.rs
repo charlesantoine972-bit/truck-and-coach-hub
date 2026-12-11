@@ -10,7 +10,7 @@ use crate::historique::ecrire_atomique;
 use crate::js::{arrondi, en_nombre, fini, lire, nombre, texte, vrai};
 use crate::mission::{cle_jeu, nom_vehicule};
 use serde_json::{json, Map, Value};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -19,7 +19,8 @@ pub const DOSSIER: &str = "Boîte noire";
 /// Mémoire avant le moment, et temps encore enregistré après (on voit ce qui suit le choc).
 pub const AVANT: Duration = Duration::from_secs(60);
 pub const APRES: Duration = Duration::from_secs(5);
-/// Nombre d'enregistrements gardés (les plus anciens sont effacés).
+/// Nombre d'enregistrements gardés (les plus anciens sont effacés). Ceux qui contiennent un moment marqué par
+/// le joueur ne comptent pas et ne sont jamais effacés tout seuls (décision de Charles, 12 décembre).
 pub const GARDES: usize = 100;
 /// Même genre de moment ignoré pendant ce délai (un choc fait monter les dégâts plusieurs fois de suite).
 const REBOND: Duration = Duration::from_secs(10);
@@ -96,6 +97,8 @@ pub(crate) struct BoiteNoire {
     freinage_arme: bool,
     volant_arme: bool,
     en_memoire: VecDeque<Value>,
+    /// Enregistrements dont l'écriture a échoué, à retenter.
+    a_ecrire: VecDeque<Value>,
     pub(crate) erreur: Option<String>,
 }
 
@@ -104,7 +107,7 @@ impl Default for BoiteNoire {
         BoiteNoire {
             releves: VecDeque::new(), en_cours: None, derniers: [None; Genre::TOUS.len()], usures_avant: None, vehicule_avant: None,
             exces_depuis: None, exces_signale: false, freinage_arme: true, volant_arme: true,
-            en_memoire: VecDeque::new(), erreur: None,
+            en_memoire: VecDeque::new(), a_ecrire: VecDeque::new(), erreur: None,
         }
     }
 }
@@ -132,7 +135,8 @@ fn identite(s: &Value) -> String {
 
 fn arrondi_n(x: f64, n: i32) -> f64 { let p = 10f64.powi(n); (x * p).round() / p }
 
-/// Identifiant d'enregistrement, seule forme acceptée pour un nom de fichier : `<ms>-<genre>`.
+/// Identifiant d'enregistrement, seule forme acceptée pour un nom de fichier : `<ms>-<genre>`. Le genre est celui
+/// du premier moment, ou « marque » dès que le joueur a marqué un moment dedans (le nom suffit alors à le protéger).
 fn id_valide(id: &str) -> bool { horodatage_id(id).is_some() }
 
 /// Heure (ms) d'un identifiant valide.
@@ -173,7 +177,9 @@ impl Etat {
             regulateur: fini(s.get("cruise")).map_or(0.0, |c| c * 3.6),
             x, z, degats: u[8].max(0.0), usure,
         });
-        while b.releves.front().is_some_and(|r| t.duration_since(r.t) > AVANT + APRES) { b.releves.pop_front(); }
+        // Un enregistrement ouvert garde ses 60 s d'avant, même prolongé par une marque.
+        let debut = b.en_cours.as_ref().map(|e| e.debut);
+        while b.releves.front().is_some_and(|r| t.duration_since(r.t) > AVANT + APRES && debut.is_none_or(|d| d.duration_since(r.t) > AVANT)) { b.releves.pop_front(); }
 
         // Choc : une pièce ou la cargaison prend d'un coup (même véhicule, même remorque, même cargaison).
         let id = identite(s);
@@ -216,7 +222,10 @@ impl Etat {
     pub(crate) fn moment(&mut self, genre: Genre, t: Instant, detail: Value) -> bool {
         let ms = self.ms();
         let r = genre.rang();
-        if self.boite.derniers[r].is_some_and(|d| t.duration_since(d) < REBOND) { return false; }
+        // Marque du joueur : jamais refusée pour cause de délai. Seconde pression sur le même enregistrement : déjà gardé.
+        if genre == Genre::Marque {
+            if self.boite.en_cours.as_ref().is_some_and(|e| e.moments.iter().any(|m| m["genre"] == genre.nom())) { return true; }
+        } else if self.boite.derniers[r].is_some_and(|d| t.duration_since(d) < REBOND) { return false; }
         let Some(dernier) = self.boite.releves.back().copied() else { return false };
         if t.duration_since(dernier.t) > COUPURE { return false; }
         self.boite.derniers[r] = Some(t);
@@ -224,7 +233,11 @@ impl Etat {
             "limite": dernier.limite.map_or(Value::Null, |l| nombre(l.round())), "x": nombre(arrondi(dernier.x)), "z": nombre(arrondi(dernier.z)) });
         if let (Some(o), Value::Object(d)) = (m.as_object_mut(), detail) { o.extend(d); }
         self.emettre(Evenement::Moment(m.clone()));
-        if let Some(e) = self.boite.en_cours.as_mut() { e.moments.push(m); return true; }
+        if let Some(e) = self.boite.en_cours.as_mut() {
+            e.moments.push(m);
+            if genre == Genre::Marque { e.fin = t + APRES; } // les 5 s qui suivent la marque sont gardées aussi
+            return true;
+        }
         let contexte = self.contexte_boite();
         self.boite.en_cours = Some(EnCours { fin: t + APRES, debut: t, moments: vec![m], contexte });
         true
@@ -253,8 +266,35 @@ impl Etat {
         let Some(e) = self.boite.en_cours.take() else { return };
         let enr = enregistrement(&self.boite.releves, e);
         match self.dossier_boite() {
-            Some(d) => self.boite.erreur = ranger(&d, &enr).err().map(|e| format!("Boîte noire : {e}")),
+            Some(_) => { self.boite.a_ecrire.push_back(enr); self.boite_ecrire(true); }
             None => { let m = &mut self.boite.en_memoire; m.push_front(enr); m.truncate(EN_MEMOIRE); }
+        }
+    }
+
+    /// Écrit les enregistrements en attente. Une écriture ratée (disque plein, antivirus…) n'est pas perdue : elle est
+    /// retentée toutes les 10 s avec la sauvegarde. L'erreur est signalée une fois (`signaler`), pas à chaque essai.
+    pub(crate) fn boite_ecrire(&mut self, signaler: bool) {
+        let Some(d) = self.dossier_boite() else { return };
+        while let Some(enr) = self.boite.a_ecrire.front() {
+            match ranger(&d, enr) {
+                Ok(()) => {
+                    let id = enr["id"].as_str().unwrap_or_default().to_string();
+                    self.boite.a_ecrire.pop_front();
+                    self.boite.erreur = None;
+                    self.emettre(Evenement::Enregistrement(Ok(id)));
+                }
+                Err(e) => {
+                    let e = e.to_string();
+                    if signaler { self.emettre(Evenement::Enregistrement(Err(e.clone()))); }
+                    self.boite.erreur = Some(e);
+                    break;
+                }
+            }
+        }
+        // Borné : on abandonne d'abord le plus ancien que le joueur n'a pas marqué.
+        while self.boite.a_ecrire.len() > EN_MEMOIRE {
+            let i = self.boite.a_ecrire.iter().position(|e| e["marque"] != true).unwrap_or(0);
+            self.boite.a_ecrire.remove(i);
         }
     }
 
@@ -273,8 +313,21 @@ impl Etat {
 // Accès au disque : `liste`, `lire_un` et `supprimer` sont appelés par `Telemetrie` hors du verrou de l'état
 // (le fil de réception n'attend pas) ; l'écriture (`ranger`) se fait sous le verrou, comme celle de donnees.json.
 
-/// Liste des enregistrements du dossier, du plus récent au plus ancien (sans les relevés).
-pub(crate) fn liste(dossier: &Path) -> Value { Value::Array(lire_tous(dossier).iter().map(resume).collect()) }
+/// Liste des enregistrements du dossier, du plus récent au plus ancien (sans les relevés). Un enregistrement ne change
+/// plus une fois écrit : son résumé est gardé dans `connus`, et seuls les nouveaux fichiers sont lus.
+pub(crate) fn liste(dossier: &Path, connus: &mut HashMap<String, Value>) -> Value {
+    let presents: Vec<(String, PathBuf)> = fichiers(dossier).into_iter().filter_map(|f| Some((f.file_stem()?.to_str()?.to_string(), f))).collect();
+    connus.retain(|id, _| presents.iter().any(|(p, _)| p == id));
+    for (id, f) in presents {
+        if connus.contains_key(&id) { continue; }
+        // Un fichier abîmé ou illisible est sauté.
+        let lu = std::fs::read(&f).ok().and_then(|o| serde_json::from_slice::<Value>(&o).ok()).filter(|v| v["id"] == id.as_str() && v["moments"].is_array());
+        if let Some(v) = lu { connus.insert(id, resume(&v)); }
+    }
+    let mut l: Vec<Value> = connus.values().cloned().collect();
+    l.sort_by_key(|v| std::cmp::Reverse(v["at"].as_u64().unwrap_or(0)));
+    Value::Array(l)
+}
 
 /// Enregistrement complet, `None` s'il n'existe pas, est illisible, ou si l'identifiant est refusé.
 pub(crate) fn lire_un(dossier: &Path, id: &str) -> Option<Value> {
@@ -306,11 +359,13 @@ fn enregistrement(releves: &VecDeque<Releve>, e: EnCours) -> Value {
         "degats": col(&|r| nombre(arrondi_n(r.degats, 4))),
         "usure": col(&|r| nombre(arrondi_n(r.usure, 4))),
     });
+    let marque = e.moments.iter().any(|m| m["genre"] == Genre::Marque.nom());
     let mut o = Map::new();
-    o.insert("id".into(), json!(format!("{at}-{genre}")));
+    o.insert("id".into(), json!(format!("{at}-{}", if marque { Genre::Marque.nom() } else { &genre })));
     o.insert("version".into(), json!(1));
     o.insert("at".into(), json!(at));
     o.insert("genre".into(), json!(genre));
+    o.insert("marque".into(), json!(marque));
     o.extend(e.contexte);
     o.insert("moments".into(), Value::Array(e.moments));
     o.insert("releves".into(), releves);
@@ -331,12 +386,13 @@ fn resume(e: &Value) -> Value {
     Value::Object(r)
 }
 
-/// Écrit l'enregistrement (écriture sûre), puis efface les plus anciens au-delà de `GARDES`.
+/// Écrit l'enregistrement (écriture sûre), puis efface les plus anciens au-delà de `GARDES`, sauf les marqués.
 fn ranger(dossier: &Path, enr: &Value) -> std::io::Result<()> {
     std::fs::create_dir_all(dossier)?;
     let id = enr["id"].as_str().filter(|i| id_valide(i)).ok_or_else(|| std::io::Error::other("identifiant invalide"))?;
     ecrire_atomique(&dossier.join(format!("{id}.json")), &serde_json::to_vec(enr).map_err(std::io::Error::other)?)?;
     let mut fichiers = fichiers(dossier);
+    fichiers.retain(|f| !f.file_stem().and_then(|s| s.to_str()).is_some_and(marque_par_le_joueur));
     if fichiers.len() > GARDES {
         fichiers.sort_by_key(|f| f.file_stem().and_then(|s| s.to_str()).and_then(horodatage_id).unwrap_or(0));
         for f in &fichiers[..fichiers.len() - GARDES] { let _ = std::fs::remove_file(f); }
@@ -350,22 +406,15 @@ fn ranger(dossier: &Path, enr: &Value) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Enregistrement à ne jamais effacer tout seul : `<ms>-marque`.
+fn marque_par_le_joueur(id: &str) -> bool { id.split_once('-').is_some_and(|(_, g)| g == Genre::Marque.nom()) }
+
 /// Fichiers d'enregistrement du dossier (`<ms>-<genre>.json`).
 fn fichiers(dossier: &Path) -> Vec<PathBuf> {
     let Ok(l) = std::fs::read_dir(dossier) else { return Vec::new() };
     l.filter_map(Result::ok).map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "json") && p.file_stem().and_then(|s| s.to_str()).is_some_and(id_valide))
         .collect()
-}
-
-/// Tous les enregistrements lisibles, du plus récent au plus ancien (un fichier abîmé est sauté).
-fn lire_tous(dossier: &Path) -> Vec<Value> {
-    let mut l: Vec<Value> = fichiers(dossier).iter()
-        .filter_map(|f| std::fs::read(f).ok().and_then(|o| serde_json::from_slice::<Value>(&o).ok()))
-        .filter(|v| v.is_object())
-        .collect();
-    l.sort_by_key(|v| std::cmp::Reverse(v["at"].as_u64().unwrap_or(0)));
-    l
 }
 
 #[cfg(test)]
@@ -385,7 +434,7 @@ mod tests {
     fn rouler(e: &mut Etat, t0: Instant, de: u64, a: u64, s: &Value) { for i in de..a { envoyer(e, s, t0 + Duration::from_millis(i * 100)); } }
     // Mêmes chemins que `Telemetrie` (disque s'il y a un dossier, sinon mémoire).
     impl Etat {
-        fn boite_liste(&self) -> Value { match self.dossier_boite() { Some(d) => liste(&d), None => self.boite_liste_memoire() } }
+        fn boite_liste(&self) -> Value { match self.dossier_boite() { Some(d) => liste(&d, &mut HashMap::new()), None => self.boite_liste_memoire() } }
         fn boite_lire(&self, id: &str) -> Option<Value> { match self.dossier_boite() { Some(d) => lire_un(&d, id), None => self.boite_lire_memoire(id) } }
         fn boite_supprimer(&mut self, id: &str) -> bool { match self.dossier_boite() { Some(d) => supprimer(&d, id), None => self.boite_supprimer_memoire(id) } }
     }
@@ -472,16 +521,91 @@ mod tests {
     }
 
     #[test]
+    fn moments_marques_jamais_effaces_ni_comptes() {
+        let b = historique::tests::dossier("boite-marques").join(DOSSIER);
+        for i in 0..5u64 { ranger(&b, &json!({ "id": format!("{i}-marque"), "at": i })).unwrap(); }
+        for i in 0..(GARDES as u64 + 5) { ranger(&b, &json!({ "id": format!("{}-choc", 1000 + i), "at": 1000 + i })).unwrap(); }
+        assert_eq!(fichiers(&b).len(), GARDES + 5, "100 enregistrements automatiques, plus les 5 marqués");
+        assert!(b.join("0-marque.json").exists(), "le plus ancien est marqué : gardé");
+        assert!(supprimer(&b, "0-marque"), "le joueur peut toujours l'effacer lui-même");
+    }
+
+    #[test]
+    fn marque_pendant_un_choc_protege_l_enregistrement() {
+        let mut e = Etat::nouveau(None);
+        let t0 = Instant::now();
+        rouler(&mut e, t0, 0, 100, &etat(70.0, json!({})));
+        let choc = etat(40.0, json!({ "cargoDamage": 0.05 }));
+        rouler(&mut e, t0, 100, 120, &choc);
+        assert!(e.moment(Genre::Marque, t0 + Duration::from_millis(12_000), Value::Null));
+        rouler(&mut e, t0, 121, 180, &choc);
+        let l = e.boite_liste();
+        assert_eq!(l.as_array().unwrap().len(), 1);
+        assert_eq!(l[0]["genre"], "choc");
+        assert_eq!(l[0]["marque"], true);
+        assert!(marque_par_le_joueur(l[0]["id"].as_str().unwrap()));
+    }
+
+    #[test]
+    fn marques_rapprochees_jamais_refusees_et_5_s_gardees() {
+        let mut e = Etat::nouveau(None);
+        let t0 = Instant::now();
+        rouler(&mut e, t0, 0, 700, &etat(70.0, json!({})));
+        let t = |s: f64| t0 + Duration::from_secs_f64(70.0 + s);
+        let route = |e: &mut Etat, de: f64, a: f64| rouler(e, t0, 700 + (de * 10.0) as u64, 700 + (a * 10.0) as u64, &etat(70.0, json!({})));
+        assert!(e.moment(Genre::Marque, t(0.0), Value::Null));
+        assert!(e.moment(Genre::Marque, t(0.1), Value::Null), "seconde pression : déjà gardé");
+        route(&mut e, 0.0, 8.0);
+        assert!(e.moment(Genre::Amende, t(8.0), Value::Null)); // nouvel enregistrement, 8 s après la première marque
+        route(&mut e, 8.0, 12.0);
+        assert!(e.moment(Genre::Marque, t(12.0), Value::Null), "moins de 10 s… ou plus : jamais refusée");
+        route(&mut e, 12.0, 20.0);
+        let l = e.boite_liste();
+        assert_eq!(l.as_array().unwrap().len(), 2);
+        assert_eq!((l[0]["genre"].as_str(), l[0]["marque"].as_bool()), (Some("amende"), Some(true)));
+        assert_eq!(l[1]["moments"].as_array().unwrap().len(), 1, "une seule marque pour deux pressions");
+        let enr = e.boite_lire(l[0]["id"].as_str().unwrap()).unwrap();
+        let temps = enr["releves"]["t"].as_array().unwrap();
+        assert!(temps[0].as_i64().unwrap() <= -59_900, "60 s d'avant gardées malgré la prolongation");
+        assert!(temps.last().unwrap().as_i64().unwrap() >= 8_800, "5 s après la marque posée 4 s plus tard");
+    }
+
+    #[test]
+    fn ecriture_ratee_retentee_et_signalee_une_fois() {
+        let d = historique::tests::dossier("boite-ratee");
+        std::fs::write(d.join(DOSSIER), b"un fichier a la place du dossier").unwrap();
+        let mut e = Etat::nouveau(Some(d.clone()));
+        let t0 = Instant::now();
+        rouler(&mut e, t0, 0, 100, &etat(70.0, json!({})));
+        assert!(e.moment(Genre::Marque, t0 + Duration::from_secs(10), Value::Null));
+        rouler(&mut e, t0, 100, 400, &etat(70.0, json!({}))); // 30 s : plusieurs essais
+        let erreurs = e.prendre_evenements().iter().filter(|v| matches!(v, Evenement::Enregistrement(Err(_)))).count();
+        assert_eq!(erreurs, 1);
+        assert!(e.boite.erreur.is_some());
+        std::fs::remove_file(d.join(DOSSIER)).unwrap(); // le problème est réglé
+        rouler(&mut e, t0, 400, 520, &etat(70.0, json!({})));
+        assert_eq!(genres(&e), vec!["marque"], "rien n'est perdu");
+        assert!(e.boite.erreur.is_none());
+    }
+
+    #[test]
     fn nombre_borne_sur_disque() {
         let d = historique::tests::dossier("boite-borne");
         let b = d.join(DOSSIER);
         for i in 0..(GARDES as u64 + 5) {
-            ranger(&b, &json!({ "id": format!("{}-choc", 1000 + i), "at": 1000 + i })).unwrap();
+            ranger(&b, &json!({ "id": format!("{}-choc", 1000 + i), "at": 1000 + i, "moments": [] })).unwrap();
         }
         assert_eq!(fichiers(&b).len(), GARDES);
         assert!(!b.join("1000-choc.json").exists(), "les plus anciens sont effacés");
         std::fs::write(b.join("2000-choc.json"), b"{pas du json").unwrap();
-        assert_eq!(lire_tous(&b).len(), GARDES, "fichier abîmé sauté");
+        let mut connus = HashMap::new();
+        assert_eq!(liste(&b, &mut connus).as_array().unwrap().len(), GARDES, "fichier abîmé sauté");
+        // Liste gardée : un fichier effacé disparaît, un nouveau apparaît.
+        assert!(supprimer(&b, "1050-choc"));
+        ranger(&b, &json!({ "id": "3000-amende", "at": 3000, "moments": [] })).unwrap();
+        let l = liste(&b, &mut connus);
+        assert_eq!(l[0]["id"], "3000-amende");
+        assert!(!l.as_array().unwrap().iter().any(|e| e["id"] == "1050-choc"));
     }
 
     #[test]

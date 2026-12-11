@@ -3,6 +3,7 @@
 pub mod acces;
 pub mod atelier;
 pub mod carte;
+pub mod boite;
 pub mod catalogue;
 pub mod dessin;
 pub mod general;

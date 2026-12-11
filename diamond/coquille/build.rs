@@ -21,6 +21,7 @@ const COMMANDES: &[&str] = &[
         "locaux_copies", "locaux_copie_restaurer", "locaux_journal", "locaux_diagnostic", "locaux_exporter_tableau",
         "vtc_fiche_exporter", "vtc_webhook_etat", "vtc_webhook_enregistrer", "vtc_webhook_effacer",
         "vtc_webhook_activer", "vtc_webhook_essai", "vtc_webhook_semaine",
+        "boite_liste", "boite_lire", "boite_supprimer", "boite_marquer",
 ];
 
 /// Notes de version de Diamond (../NOTES-VERSION.md) converties pour l'écran « Notes de version » de l'appli :

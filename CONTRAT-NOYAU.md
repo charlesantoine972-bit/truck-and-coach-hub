@@ -187,6 +187,18 @@ Toutes ces fonctions répondent `{ok, data}` (jamais de rejet). Les modification
 | ⚠ `atelier.convoy(game)` | appel | `atelier:convoy` | `main.js:644` | Lit le nombre de places en convoi (`g_max_convoy_size` dans `config.cfg`). | jeu | `data = {found, size}` | jeu invalide → S11 |
 | ⚠ `atelier.setConvoy(game, big)` | appel | `atelier:setConvoy` | `main.js:645` | Règle le convoi à 128 places (`big` vrai) ou 8 (copie de `config.cfg` avant). | jeu, vrai/faux | `data = {found, size}` | jeu ouvert, `config.cfg` absent, jeu invalide → S11 |
 
+## Boîte noire (`boite.*`, crate `tch-telemetrie`) — Bloc 4, lots 4.6 à 4.8 (12 décembre 2026)
+
+Diamond seulement. Enregistrements gardés pendant la conduite (60 s avant un moment, 5 s après), dans `<données de l'appli>/Boîte noire/`. Aucun chemin ne vient de l'interface : l'identifiant (`<ms>-<genre>`) est vérifié par le noyau. Genres : `choc`, `amende`, `freinage`, `volant`, `vitesse`, `livraison`, `marque`.
+
+| Fonction | Type | Commande Rust | Rôle | Reçoit | Renvoie |
+|---|---|---|---|---|---|
+| `boite.liste()` | appel | `boite_liste` | Enregistrements, du plus récent au plus ancien, sans les relevés. | rien | `{ok, data: {enregistrements: [{id, at, genre, marque, jeu, camion, mission?: {from, to, cargo}, moments: [{genre, at, kmh, limite, x, z, piece?, hausse?, montant?, infraction?, g?}], nbReleves}], erreur}}` ; `erreur` = dernière écriture ratée, ou `null` |
+| `boite.lire(id)` | appel | `boite_lire` | Un enregistrement complet. | `id` | `{ok, data}` : les mêmes champs, plus `releves` en colonnes (`t` en ms autour du moment, `kmh`, `limite`, `lon` et `lat` en g, `rpm`, `rapport`, `regulateur`, `x`, `z`, `degats`, `usure`) |
+| ⚠ `boite.supprimer(id)` | appel | `boite_supprimer` | Efface un enregistrement. | `id` | `{ok, data: true}` |
+| `boite.marquer()` | appel | `boite_marquer` | « Marquer ce moment », comme le raccourci en jeu. | rien | vrai, ou faux si le jeu n'envoie rien ou est en pause |
+| `boite.onEnregistrement(cb)` | événement | `boite-noire` | Un enregistrement vient d'être écrit. | — | son `id` |
+
 ## Diamond seulement : paramètres locaux (`locaux.*`)
 
 Fonctions ajoutées par Diamond (`diamond/coquille/src/pont.js` → `diamond/coquille/src/commandes/parametres_locaux.rs`, logique dans `diamond/fonctionnalites/parametres-locaux/`) pour les options des Paramètres qui marchent sur ce PC. Elles **n'existent pas** dans la version classique : l'interface (`app/fonctionnalites/parametres/locaux/`) vérifie toujours leur présence (`plTel('locaux.…')`) et affiche une phrase claire sinon. Aucune ne reçoit de chemin : les dossiers sont fixés côté Rust et les fichiers choisis passent par la boîte de dialogue du système. Réponses `{ok, data}` sauf mention.
@@ -208,7 +220,7 @@ Fonctions ajoutées par Diamond (`diamond/coquille/src/pont.js` → `diamond/coq
 | `locaux.journal(niveau, corps)` | appel | `locaux_journal` | Une ligne de l'interface dans le journal (si le niveau est retenu). | `'erreur'`, `'info'` ou `'detail'` ; texte | vrai |
 | ⚠ `locaux.diagnostic(avecReglages, interface)` | appel | `locaux_diagnostic` | Rapport texte (versions, système, plugin, jeu, journaux ; réglages masqués si demandés), enregistré où le joueur choisit. | vrai / faux ; clés `tch.*` | `data = {fichier}` ou `null` |
 | ⚠ `locaux.exporterTableau(contenu)` | appel | `locaux_exporter_tableau` | Changements du tableau de bord (Paramètres → Avancé, mode développeur) enregistrés où le joueur choisit. Contenu vérifié : JSON, 1 Mo au plus. Branchée dans le pont le 9 décembre 2026 (constat f des agents). | texte JSON | `data = {fichier}` ou `null` (annulé) |
-| `locaux.onRaccourci(cb)` | événement | `raccourci-jeu` | Raccourci en jeu pressé (tauri-plugin-global-shortcut). | — | `'hud'` ou `'bandeau'` |
+| `locaux.onRaccourci(cb)` | événement | `raccourci-jeu` | Raccourci en jeu pressé (tauri-plugin-global-shortcut). Le raccourci « Marquer ce moment » (`toucheMoment`) n'envoie rien ici : le cœur garde le moment lui-même. | — | `'hud'` ou `'bandeau'` |
 
 ## Diamond seulement : Entreprise → VTC (`vtc.*`, lot 11 de la 1.2)
 

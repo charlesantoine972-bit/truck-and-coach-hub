@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-boite-lire"
+description = "Enables the boite_lire command without any pre-configured scope."
+commands.allow = ["boite_lire"]
+
+[[permission]]
+identifier = "deny-boite-lire"
+description = "Denies the boite_lire command without any pre-configured scope."
+commands.deny = ["boite_lire"]

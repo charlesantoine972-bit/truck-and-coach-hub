@@ -60,11 +60,13 @@
     'vtc.exporterFiche': ['vtc_fiche_exporter', 'format', 'donnees'], 'vtc.webhook': ['vtc_webhook_etat'],
     'vtc.webhookEnregistrer': ['vtc_webhook_enregistrer', 'adresse'], 'vtc.webhookEffacer': ['vtc_webhook_effacer'],
     'vtc.webhookActiver': ['vtc_webhook_activer', 'on'], 'vtc.webhookEssai': ['vtc_webhook_essai'],
-    'vtc.webhookSemaine': ['vtc_webhook_semaine']
+    'vtc.webhookSemaine': ['vtc_webhook_semaine'],
+    // Espace « Boîte noire » (Bloc 4, lots 4.7 et 4.8).
+    'boite.liste': ['boite_liste'], 'boite.lire': ['boite_lire', 'id'], 'boite.supprimer': ['boite_supprimer', 'id'], 'boite.marquer': ['boite_marquer']
   };
   // Abonnements : nom du contrat → événement émis par Rust.
   const EVENEMENTS = { onSettingsChanged: 'settings-changed', onSystemAccent: 'system-accent', onHud: 'hud',
-    'mods.onProgression': 'mods-progression', 'livree.onProgression': 'livree-progression', 'tchMap.onProgression': 'tchmap-progression', 'locaux.onRaccourci': 'raccourci-jeu' };
+    'mods.onProgression': 'mods-progression', 'livree.onProgression': 'livree-progression', 'tchMap.onProgression': 'tchmap-progression', 'locaux.onRaccourci': 'raccourci-jeu', 'boite.onEnregistrement': 'boite-noire' };
   const appel = ([cmd, ...params]) => (...a) => {
     const args = {};
     params.forEach((p, i) => { args[p] = a[i] === undefined ? null : a[i]; });
@@ -100,7 +102,8 @@
       'convoy', 'setConvoy'],
     locaux: ['preferences', 'setPreferences', 'notifier', 'alerteHud', 'stockage', 'nettoyer', 'ouvrirDossier', 'exporter', 'importer',
       'importerConfirmer', 'copies', 'restaurer', 'journal', 'diagnostic', 'onRaccourci', 'exporterTableau'],
-    vtc: ['exporterFiche', 'webhook', 'webhookEnregistrer', 'webhookEffacer', 'webhookActiver', 'webhookEssai', 'webhookSemaine']
+    vtc: ['exporterFiche', 'webhook', 'webhookEnregistrer', 'webhookEffacer', 'webhookActiver', 'webhookEssai', 'webhookSemaine'],
+    boite: ['liste', 'lire', 'supprimer', 'marquer', 'onEnregistrement']
   };
   const tel = {};
   for (const [groupe, noms] of Object.entries(CONTRAT)) {
