@@ -15,7 +15,7 @@ Version à venir : elle sortira avec toutes ses nouveautés (lots 5 à 11 dont l
 - Atelier livrée : roue chromatique pour la couleur du fond et du contour, et import d'un logo ou d'un dessin SVG en formes modifiables.
 - Atelier livrée : « Créer le mod .scs » met ta livrée dans le jeu.
 - Plugin du jeu propre à Diamond, écrit en Rust.
-- Groupe VTC dans Entreprise : fiche chauffeur, rapport Discord de la VTC et « Prêt pour le convoi ».
+- Groupe VTC dans le menu de l’espace du jeu : fiche chauffeur, rapport Discord de la VTC et « Prêt pour le convoi ».
 
 **Améliorations**
 
