@@ -113,6 +113,7 @@ function livreeOublierResultat(){
   livreeConfigAfficher();
   livree.apercu++;
   livEl('livreeTemplate').innerHTML = '';
+  livreeIconePiece();
   livreeApercuVide('Choisis un véhicule, prépare ses templates, puis choisis une cabine ou un accessoire (panneau Pièces, à droite).');
 }
 
@@ -155,6 +156,7 @@ async function livreeListe(voulu){
   }).join('');
   if (liste.some(v => v.id === garde)) sel.value = garde;
   livreeBoutons();
+  livreeLogo();
   if (voulu && sel.value === voulu) { sel.onchange(); if (!livree.resultat) livreeEtat(`${sel.selectedOptions[0].textContent} choisi depuis le Catalogue du jeu. Choisis « Préparer les templates ».`); return; }
   if (voulu) { livreeEtat('Ce modèle du catalogue n’est pas dans la liste de l’Atelier : choisis un véhicule.', false, true); return; }
   if (!livree.resultat && !livree.occupe) livreeEtat(`${liste.length} véhicule${liste.length > 1 ? 's' : ''} trouvé${liste.length > 1 ? 's' : ''} dans ${g === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2'}.`);
@@ -176,6 +178,7 @@ async function livreeGenerer(){
   livEl('livreeProgres').hidden = true;
   if (!r.ok) { livreeBoutons(); livreeEtat(`${r.error} Vérifie le dossier du jeu dans Paramètres → Jeu, ou choisis un autre véhicule.`, true); livEl('livreeGenerer').focus(); return; }
   livree.resultat = r.data;
+  livree.jeuResultat = livree.jeu;   // jeu des templates préparés (images du jeu du panneau Pièces)
   const ts = r.data.templates;
   await livreeChargerCatalogue();
   livreeListeTemplates();
@@ -252,10 +255,69 @@ function livreeConfigAfficher(){
     livree.config = livreeMonterConfig(livEl('livreeConfigListes'), { catalogue: c, choix: livree.choix, nomHaut, niveauTitre: 4,
       // Pendant une préparation de templates, une annonce en retard du panneau n'écrase pas son message
       // Annonce du panneau (accessoire posé…) : pour les lecteurs d'écran seulement (demande de Charles, « les masquer »)
-      annoncer: (t) => { if (!livree.occupe) announce(t); }, changer: livreeConfigChanger });
+      annoncer: (t) => { if (!livree.occupe) announce(t); }, changer: livreeConfigChanger, icone: livreeIcone });
   } else livree.config.mettreAJour(c, livree.choix);
   livreeBoutons();
 }
+/* Images du jeu dans l'Atelier (emplacements A et B, « Oui, A B C », Charles, 11 décembre ; aides imgJeu* de
+   fonctionnalites/catalogue/catalogue.js) : icônes des emplacements (atelier du jeu, `truck_config`) et des accessoires
+   dans « Véhicule et accessoires » et à côté de la Pièce, logo de la marque à côté du Véhicule. Décoratives, posées quand
+   elles arrivent ; sans image du jeu, l'affichage reste celui d'avant. */
+/* Chemin de l'image du jeu (texte, ou promesse pour un accessoire) pour { piece }, { partie } ou { acc } ; null sinon */
+function livreeCheminIcone(quoi){
+  const r = livree.resultat;
+  if (!r) return null;
+  const remorque = r.categorie === 'trailer_owned', car = r.categorie === 'bus';
+  if (quoi.acc) return livreeIconesJeu(livree.jeuResultat || livree.jeu).then(m => (m && imgJeuAccessoire(m.get(quoi.acc))) || null);
+  const nom = quoi.piece === 'chassis' ? (remorque ? 'trailer_chassis' : 'chassis')
+    : quoi.piece === 'haut' ? (remorque ? 'trailer_body' : car ? 'cabin_bus' : 'cabin')
+    : quoi.partie === 'Intérieur' ? 'i_accessories'
+    : quoi.partie ? (remorque ? 'trailer_e_accessories' : car ? 'e_accessories_bus' : 'e_accessories') : null;
+  return nom ? `material/ui/truck_config/${nom}` : null;
+}
+/* Élément pour le panneau « Véhicule et accessoires » (option `icone` de panneau-config3d.js) */
+function livreeIcone(quoi){
+  const chemin = typeof imgJeu === 'function' ? livreeCheminIcone(quoi) : null;
+  return chemin ? imgJeu(livree.jeuResultat || livree.jeu, chemin, quoi.acc ? 'img-jeu-acc' : 'img-jeu-ic') : null;
+}
+/* Icônes des accessoires du véhicule préparé, lues par catalogue.accessoires (gardées tant que le jeu ne change pas) :
+   Map « emplacement.bloc » (identifiant des accessoires de la vue 3D) → icône du jeu */
+function livreeIconesJeu(jeu){
+  const r = livree.resultat;
+  if (!r || !window.tel || !window.tel.catalogue || !window.tel.catalogue.accessoires) return Promise.resolve(null);
+  const cle = `${jeu}|${r.categorie}|${r.id}`;
+  if (livree.iconesCle !== cle) {
+    livree.iconesCle = cle;
+    livree.icones = window.tel.catalogue.accessoires(jeu, `${r.categorie === 'trailer_owned' ? 'trailer_owned' : 'truck'}/${r.id}`)
+      .then(x => (x && x.ok ? new Map(x.data.accessoires.filter(a => a.icone).map(a => [`${a.emplacement}.${a.id.split('.')[0]}`, a.icone])) : null), () => null);
+  }
+  return livree.icones;
+}
+/* Image d'une liste du bandeau (après son nom) : rien ne change si la clé est la même ; l'ancienne image reste jusqu'à
+   ce que la nouvelle soit prête (pas de clignotement), et ne part tout de suite que s'il n'y en a plus */
+function livreeImageChamp(idListe, jeu, cle, chemin, classe){
+  const l = document.querySelector(`label[for="${idListe}"]`);
+  if (!l || l.dataset.imgCle === cle) return;
+  l.dataset.imgCle = cle;
+  const poser = (e) => { l.querySelectorAll('.img-jeu').forEach(x => x.remove()); if (e) l.firstElementChild.after(e); };
+  if (!chemin || typeof imgJeuPret !== 'function') { poser(null); return; }
+  imgJeuPret(jeu, chemin, classe).then(e => { if (l.dataset.imgCle === cle) poser(e); });
+}
+/* Pièce choisie : icône de l'emplacement (châssis, cabine ou caisse) ou de l'accessoire */
+function livreeIconePiece(){
+  const t = livreeTemplateChoisi(), p = t && livreePorteur(t);
+  const quoi = !t ? null : p ? (p.sorte === 'acc' ? { acc: p.id } : { piece: p.sorte }) : t.sorte === 'cabine' ? { piece: 'haut' } : null;
+  const jeu = livree.jeuResultat || livree.jeu, r = livree.resultat;
+  livreeImageChamp('livreeTemplate', jeu, quoi && r ? `${jeu}|${r.categorie}|${r.id}|${JSON.stringify(quoi)}` : '',
+    quoi ? livreeCheminIcone(quoi) : null, quoi && quoi.acc ? 'img-jeu-acc' : 'img-jeu-ic');
+}
+/* Véhicule choisi : logo de sa marque (logos du jeu : camions, cars, remorques) */
+function livreeLogo(){
+  const v = (livree.listes[livree.jeu] || []).find(x => x.id === livEl('livreeVehicule').value);
+  const chemin = v && typeof imgJeuLogo === 'function' ? imgJeuLogo(v.categorie, v.id) : null;
+  livreeImageChamp('livreeVehicule', livree.jeu, chemin ? `${livree.jeu}|${chemin}` : '', chemin, 'img-jeu-logo');
+}
+
 /* Liste des templates : avec un catalogue, les pièces du véhicule configuré (châssis, cabine ou caisse, accessoires montés),
    puis les autres accessoires à texture propre, montrés seuls comme avant */
 function livreeListeTemplates(){
@@ -285,6 +347,7 @@ function livreeConfigChanger(choix){
   livree.choix = choix;
   const avant = livEl('livreeTemplate').value;
   livreeListeTemplates();
+  livreeIconePiece();
   // Même pièce affichée : seule la 3D est refaite (la toile, son zoom et son dessin restent)
   const t = livreeTemplateChoisi();
   if (t && t.fichier === avant && livreePorteur(t) && !livEl('livreeFeuille').hidden) { livree3dMontrer(t, livEl('livreeImg').src, null, ++livree.apercu); return; }
@@ -295,6 +358,7 @@ function livreeConfigChanger(choix){
 async function livreeVoir(){
   const r = livree.resultat, f = livEl('livreeTemplate').value;
   livreeBoutons();
+  livreeIconePiece();
   if (!r || !f) return;
   const t = r.templates.find(x => x.fichier === f), n = ++livree.apercu;
   livreeApercuVide('Chargement de l’aperçu…');
@@ -493,6 +557,7 @@ async function livreeCreerMod(){
   // Autre véhicule choisi : les templates préparés restent (ils ont pris du temps), mais l'écart est dit
   livEl('livreeVehicule').onchange = () => {
     livreeBoutons();
+    livreeLogo();
     const r = livree.resultat, sel = livEl('livreeVehicule');
     if (r && sel.value && sel.value !== r.id && !livree.occupe) livreeEtat(`Templates affichés : ${r.nom}. Choisis « Préparer les templates » pour ${sel.selectedOptions[0].textContent}.`, false, true);
   };

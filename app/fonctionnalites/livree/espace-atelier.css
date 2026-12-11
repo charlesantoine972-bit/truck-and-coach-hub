@@ -358,3 +358,10 @@ ol.at-liste{counter-reset:none}
 @media (forced-colors:active){
   .at-proxy [aria-pressed="true"],.at-nuances .at-pastille[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:2px}
 }
+/* Images du jeu (emplacement A et B, « Oui, A B C », Charles, 11 décembre) : à côté du nom, décoratives, tailles fixes
+   (classes .img-jeu-* de catalogue.css) ; rien n'est réservé quand le jeu n'a pas d'image */
+.livree-config3d-etiquette{display:flex;align-items:center;gap:6px}
+.livree-config3d-groupe legend h4{display:flex;align-items:center;gap:6px}
+/* Bandeau (§ 18.2) : logo et icône de la pièce seulement à partir de 1300 px de large (mesuré : en dessous, avec des
+   noms longs, ils feraient passer le bandeau à la ligne ou rétrécir les listes) */
+@media (max-width:1299px){ #v-livree .at-controle .at-champ .img-jeu{display:none} }

@@ -3,6 +3,125 @@
    Données : window.tel.catalogue.* (lecture seule des archives du jeu, CONTRAT-NOYAU.md) ; catOuvrir est appelée par go()
    (commun/navigation.js). Exception au Gel de l'existant décidée par Charles le 11 décembre : une entrée de plus dans la
    liste des espaces ; aucun espace existant n'est modifié. */
+
+/* ---------- Images du jeu (emplacements A, B, C : « Oui, A B C », Charles, 11 décembre) ----------
+   Lues à l'exécution dans le jeu du joueur par window.tel.catalogue.image (PNG, jamais copié dans l'appli). Partagées avec
+   l'Atelier livrée (livree.js, panneau-config3d.js). L'affichage n'attend jamais : imgJeu rend tout de suite un élément
+   masqué (ou un emplacement réservé de taille fixe, page DLC), remplacé par l'image quand elle est prête ; image absente ou
+   illisible : il reste masqué (l'affichage actuel ne change pas).
+   Toutes ces images accompagnent un nom écrit à côté : décoratives (alt="" ou aria-hidden). Masques du jeu (logos,
+   icônes des emplacements et des catégories) : couches R / V / B recolorées par mask-image avec les couleurs de l'appli
+   (R : couleur du texte autour ; V et B : la même, atténuée), jamais l'orange du jeu (accent réservé aux actions). */
+const IMG_JEU = { cache: new Map(), couches: new WeakMap(), file: [], enCours: 0 };
+const imgJeuDispo = () => !!(window.tel && window.tel.catalogue && window.tel.catalogue.image);
+/* Image `chemin` du jeu `jeu` : promesse de {src, masque, largeur, hauteur} ou null (une seule lecture par image, deux à la fois).
+   `garde` (facultatif) : la lecture est abandonnée si elle renvoie faux au moment de partir (page quittée, autre jeu).
+   Un refus du noyau (jeu introuvable, dossier non réglé…) n'est pas gardé : l'image sera redemandée la prochaine fois. */
+function imgJeuLire(jeu, chemin, garde){
+  if (!imgJeuDispo() || !chemin) return Promise.resolve(null);
+  const cle = `${jeu}|${chemin}`;
+  if (!IMG_JEU.cache.has(cle)) {
+    if (IMG_JEU.cache.size > 4000) IMG_JEU.cache.clear();
+    IMG_JEU.cache.set(cle, new Promise(fini => { IMG_JEU.file.push({ cle, jeu, chemin, garde, fini }); imgJeuSuivante(); }));
+  }
+  return IMG_JEU.cache.get(cle);
+}
+function imgJeuSuivante(){
+  while (IMG_JEU.enCours < 2 && IMG_JEU.file.length) {
+    const { cle, jeu, chemin, garde, fini } = IMG_JEU.file.shift();
+    if (garde && !garde()) { IMG_JEU.cache.delete(cle); fini(null); continue; }
+    IMG_JEU.enCours++;
+    window.tel.catalogue.image(jeu, chemin).then(r => {
+      if (!r || !r.ok) { IMG_JEU.cache.delete(cle); return null; }
+      return r.data && r.data.src ? r.data : null;
+    }, () => { IMG_JEU.cache.delete(cle); return null; })
+      .then(fini).finally(() => { IMG_JEU.enCours--; imgJeuSuivante(); });
+  }
+}
+/* File vidée (page quittée, autre jeu) : les lectures pas encore parties sont abandonnées, sans rien garder */
+function imgJeuVider(){
+  IMG_JEU.file.splice(0).forEach(x => { IMG_JEU.cache.delete(x.cle); x.fini(null); });
+}
+/* Couches d'un masque (canaux R, V, B) en images blanches dont l'alpha est la couche ; null pour une couche vide.
+   Calculées une fois par image. */
+function imgJeuCouches(image){
+  if (!IMG_JEU.couches.has(image)) IMG_JEU.couches.set(image, (async () => {
+    const i = new Image();
+    i.src = image.src;
+    await i.decode();
+    const c = document.createElement('canvas');
+    c.width = i.naturalWidth; c.height = i.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    return [0, 1, 2].map(k => {
+      const o = x.createImageData(c.width, c.height);
+      let plein = false;
+      for (let p = 0; p < d.data.length; p += 4) {
+        const a = d.data[p + k];
+        o.data[p] = o.data[p + 1] = o.data[p + 2] = 255; o.data[p + 3] = a;
+        if (a) plein = true;
+      }
+      if (!plein) return null;
+      x.putImageData(o, 0, 0);
+      return c.toDataURL('image/png');
+    });
+  })());
+  return IMG_JEU.couches.get(image);
+}
+const imgJeuCadre = (classe) => {
+  const e = document.createElement('span');
+  e.className = `img-jeu ${classe || ''}`;
+  e.setAttribute('aria-hidden', 'true');
+  return e;
+};
+/* Élément prêt (image décodée, masque recoloré) de l'image `chemin` (texte ou promesse de texte), ou null */
+async function imgJeuPret(jeu, chemin, classe, garde){
+  try {
+    const image = await imgJeuLire(jeu, await chemin, garde);
+    if (!image) return null;
+    const e = imgJeuCadre(classe);
+    if (!image.masque) {
+      const img = document.createElement('img');
+      img.alt = ''; img.src = image.src;
+      await img.decode().catch(() => {});
+      e.append(img);
+    } else {
+      const couches = await imgJeuCouches(image);
+      e.append(...couches.map((u, k) => {
+        if (!u) return null;
+        const s = document.createElement('span');
+        s.className = `img-jeu-couche img-jeu-couche-${k + 1}`;
+        s.style.maskImage = s.style.webkitMaskImage = `url("${u}")`;
+        return s;
+      }).filter(Boolean));
+      e.classList.add('img-jeu-masque');
+    }
+    return e;
+  } catch { return null; }
+}
+/* Élément de l'image `chemin` (classe de taille `classe`, voir catalogue.css), rendu tout de suite et remplacé par l'image
+   quand elle est prête. Sans `reserve` : masqué (ne prend aucune place), et le reste si le jeu n'a pas l'image.
+   Avec `reserve` : emplacement vide de taille fixe, déjà à sa place. */
+function imgJeu(jeu, chemin, classe, { reserve = false, garde } = {}){
+  const e = imgJeuCadre(classe);
+  e.hidden = !reserve;
+  imgJeuPret(jeu, chemin, classe, garde).then(x => { if (x) e.replaceWith(x); });
+  return e;
+}
+/* Chemin de l'icône d'un accessoire (champ `icone` de catalogue.accessoires), ou null */
+function imgJeuAccessoire(icone){
+  if (!icone || typeof icone !== 'string') return null;
+  const c = icone.startsWith('/') ? icone.slice(1) : `material/ui/accessory/${icone}`;
+  return /^material\/ui\/accessory\/[a-z0-9_.\/-]+$/.test(c) && !c.includes('..') ? c : null;
+}
+/* Chemin du logo de la marque d'un véhicule (`scania.s_2016`, catégorie truck, bus ou trailer_owned), ou null */
+function imgJeuLogo(categorie, id){
+  const marque = String(id || '').split('.')[0];
+  const dossier = { truck: 'brand_logo', bus: 'bus_brand_logo', trailer_owned: 'trailer_brand_logo' }[categorie];
+  return dossier && /^[a-z0-9_]+$/.test(marque) ? `material/ui/${dossier}/${marque}` : null;
+}
+
 const cat = { jeu: null, dlc: {}, vehicules: {}, fiches: {}, choix: { 'catalogue-camions': '', 'catalogue-remorques': '' }, livreeVue: null };
 const catEl = id => document.getElementById(id);
 const catEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +168,8 @@ function catIllisibles(liste){
 }
 
 function catOuvrir(view){
-  if (cat.jeu !== catJeu()) { cat.jeu = catJeu(); cat.choix = { 'catalogue-camions': '', 'catalogue-remorques': '' }; }
+  if (cat.jeu !== catJeu()) { cat.jeu = catJeu(); cat.choix = { 'catalogue-camions': '', 'catalogue-remorques': '' }; imgJeuVider(); }
+  if (view !== 'catalogue-dlc') imgJeuVider();   // images de la page DLC pas encore parties : abandonnées
   document.querySelectorAll('.cat-jeu').forEach(e => { e.textContent = catNomJeu(cat.jeu); });
   if (view === 'catalogue-dlc') catRenderDlc();
   else catRenderModeles(view);
@@ -68,8 +188,9 @@ async function catRenderDlc(){
   const d = cat.dlc[g], lib = d.libelles || {};
   catEtat('catDlcEtat', `${catPluriel(d.dlc.length, 'DLC installé')} dans ${catNomJeu(g)}.${catIllisibles(d.illisibles)}`);
   corps.innerHTML = d.dlc.length ? `<label class="field cat-filtre" for="catDlcFiltre">Chercher un DLC<input id="catDlcFiltre" type="search" autocomplete="off"></label><p class="cat-etat" id="catDlcCompte" role="status"></p><div class="fr-tab-wrap"><table class="fr-table cat-table"><caption class="sr-only">DLC installés et ce qu’ils apportent</caption>
-    <thead><tr><th scope="col">DLC</th><th scope="col">Apporte</th></tr></thead><tbody id="catDlcLignes">${d.dlc.map(x => `<tr data-nom="${catEsc(catNomDlc(x).toLowerCase())} ${catEsc((x.contenus || []).map(c => (lib[c] || c).toLowerCase()).join(' '))}"><th scope="row">${catEsc(catNomDlc(x))}</th><td>${(x.contenus || []).map(c => `<span class="cat-pastille">${catEsc(lib[c] || c)}</span>`).join(' ') || '<span class="muted">Non précisé</span>'}</td></tr>`).join('')}</tbody></table></div>`
+    <thead><tr><th scope="col">DLC</th><th scope="col">Apporte</th></tr></thead><tbody id="catDlcLignes">${d.dlc.map(x => `<tr data-fichier="${catEsc(x.fichier)}" data-nom="${catEsc(catNomDlc(x).toLowerCase())} ${catEsc((x.contenus || []).map(c => (lib[c] || c).toLowerCase()).join(' '))}"><th scope="row">${catEsc(catNomDlc(x))}</th><td>${(x.contenus || []).map(c => `<span class="cat-pastille" data-contenu="${catEsc(c)}">${catEsc(lib[c] || c)}</span>`).join(' ') || '<span class="muted">Non précisé</span>'}</td></tr>`).join('')}</tbody></table></div>`
     : '<p class="muted">Aucun DLC installé.</p>';
+  catImagesDlc(g);
   const filtre = catEl('catDlcFiltre');
   if (filtre) filtre.oninput = () => {
     const q = filtre.value.trim().toLowerCase(); let n = 0;
@@ -139,9 +260,15 @@ async function catRenderFiche(view){
       <p class="muted">Ce que le garage du jeu propose pour ce modèle, rangé par emplacement. « Peint » : la couleur se règle dans le jeu.</p>
       ${Object.keys(parEmplacement).sort((x, y) => (noms[x] || x).localeCompare(noms[y] || y, 'fr')).map(e => `<details class="cat-groupe"><summary>${catEsc(noms[e] || e)} <span class="muted">(${parEmplacement[e].length})</span></summary>
         <div class="fr-tab-wrap"><table class="fr-table cat-table"><caption class="sr-only">${catEsc(noms[e] || e)}</caption><thead><tr><th scope="col">Accessoire</th><th scope="col" class="cat-num">Prix</th><th scope="col" class="cat-num">Niveau</th><th scope="col">Peint</th><th scope="col">Vient de</th></tr></thead>
-        <tbody>${parEmplacement[e].map(x => `<tr><th scope="row">${catEsc(x.nom)}</th><td class="cat-prix cat-num">${catPrix(x.prix)}</td><td class="cat-num">${catEsc(x.niveau ?? '—')}</td><td>${x.peint ? 'Oui' : 'Non'}</td><td>${catEsc(CAT_SOURCE(x.source))}</td></tr>`).join('')}</tbody></table></div></details>`).join('') || '<p class="muted">Aucun accessoire.</p>'}
+        <tbody>${parEmplacement[e].map(x => `<tr data-icone="${catEsc(x.icone || '')}"><th scope="row">${catEsc(x.nom)}</th><td class="cat-prix cat-num">${catPrix(x.prix)}</td><td class="cat-num">${catEsc(x.niveau ?? '—')}</td><td>${x.peint ? 'Oui' : 'Non'}</td><td>${catEsc(CAT_SOURCE(x.source))}</td></tr>`).join('')}</tbody></table></div></details>`).join('') || '<p class="muted">Aucun accessoire.</p>'}
     </section>`;
   catEl(pre + 'Atelier').onclick = () => catVersAtelier(id);
+  // icônes du jeu des accessoires : lues à l'ouverture d'un emplacement (pas des centaines d'un coup), posées en arrivant
+  fiche.querySelectorAll('details.cat-groupe').forEach(d => d.addEventListener('toggle', () => {
+    if (!d.open || d.dataset.icones) return;
+    d.dataset.icones = '1';
+    d.querySelectorAll('tr[data-icone]').forEach(tr => { const c = imgJeuAccessoire(tr.dataset.icone); if (c) tr.firstElementChild.prepend(imgJeu(g, c, 'img-jeu-acc')); });
+  }));
   const filtrer = () => {
     const q = catEl(pre + 'Filtre').value.trim().toLowerCase(), libres = catEl(pre + 'Libres').checked;
     let n = 0;
@@ -155,6 +282,30 @@ async function catRenderFiche(view){
   catEl(pre + 'Filtre').oninput = filtrer;
   catEl(pre + 'Libres').onchange = filtrer;
   catEl(pre + 'Livrees').onclick = e => { const b = e.target.closest('.cat-lien'); if (b) catDetailLivree(b, groupes[+b.dataset.i]); };
+}
+
+/* Images du jeu de la page DLC : pastille et bannière de chaque DLC, icône de chaque genre (catégories du jeu) */
+const CAT_ICONES_GENRES = { vehicules: 'vehicles', remorques: 'trailer', carte: 'map', cargaisons: 'cargo', accessoires: 'accessories', peintures: 'paint_jobs' };
+async function catImagesDlc(g){
+  const lignes = catEl('catDlcLignes');
+  if (!lignes || !imgJeuDispo()) return;
+  // lectures abandonnées si la page DLC est quittée ou le jeu changé
+  const garde = () => cat.jeu === g && !catEl('v-catalogue-dlc').classList.contains('hidden');
+  // une seule image d'abord : si le jeu en donne, la place de toutes est réservée d'un coup (rien ne saute ensuite) ;
+  // sinon rien n'est réservé et la page reste comme avant
+  const essai = await imgJeuLire(g, 'material/ui/dlc_browser/all', garde);
+  if (!essai || catEl('catDlcLignes') !== lignes || !garde()) return;
+  const options = { reserve: true, garde };
+  lignes.querySelectorAll('tr[data-fichier]').forEach(tr => {
+    const f = tr.dataset.fichier, th = tr.firstElementChild;
+    if (!/^[a-z0-9_]+$/.test(f)) return;
+    th.prepend(imgJeu(g, `material/ui/packages/${f}`, 'img-jeu-pastille', options));
+    th.append(imgJeu(g, `material/ui/dlc/${f}`, 'img-jeu-banniere', options));
+  });
+  lignes.querySelectorAll('.cat-pastille[data-contenu]').forEach(p => {
+    const c = CAT_ICONES_GENRES[p.dataset.contenu];
+    if (c) p.prepend(imgJeu(g, `material/ui/dlc_browser/${c}`, 'img-jeu-ic', options));
+  });
 }
 
 const catModes = x => (x.modes || []).map(m => CAT_MODES[m] || m).join(', ') || 'Couleur unie';

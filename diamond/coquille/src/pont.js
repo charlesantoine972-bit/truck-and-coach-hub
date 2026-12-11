@@ -40,6 +40,8 @@
     // Catalogue du jeu (Bloc 4, lot 4.5) : lecture seule, résultats gardés tant que le jeu ne change pas.
     'catalogue.dlc': ['catalogue_dlc', 'game'], 'catalogue.vehicules': ['catalogue_vehicules', 'game'],
     'catalogue.accessoires': ['catalogue_accessoires', 'game', 'vehicule'], 'catalogue.livrees': ['catalogue_livrees', 'game', 'vehicule'],
+    // Images du jeu (emplacements A, B, C) : PNG lu dans les archives du jeu du joueur, ou null (l'interface garde son affichage).
+    'catalogue.image': ['catalogue_image', 'game', 'chemin'],
     'livree.vehicules': ['livree_vehicules', 'game'], 'livree.generer': ['livree_generer', 'game', 'vehicule'],
     'livree.apercu': ['livree_apercu', 'fichier'], 'livree.modele': ['livree_modele', 'fichier'], 'livree.exporter': ['livree_exporter', 'chemin'],
     'livree.creerMod': ['livree_creer_mod', 'demande'],

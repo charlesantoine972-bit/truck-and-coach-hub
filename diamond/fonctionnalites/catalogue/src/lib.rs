@@ -14,7 +14,9 @@ pub mod accessoires;
 pub mod cache;
 pub mod cityhash;
 pub mod contenus;
+pub mod gdeflate;
 pub mod hashfs;
+pub mod images;
 pub mod livrees;
 pub mod locale;
 pub mod sii;
@@ -211,3 +213,5 @@ pub fn lister_dlc(dossier_jeu: &Path, langue: &str) -> Result<CatalogueDlc, Stri
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_images;

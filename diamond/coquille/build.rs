@@ -14,7 +14,7 @@ const COMMANDES: &[&str] = &[
         "atelier_supprimer_copie", "atelier_bilan", "atelier_regler_console", "atelier_regler_convoi",
         "atelier_modifier", "atelier_copier_reglages", "atelier_ouvrir_copies",
         "carte_info", "carte_historique", "carte_choisir", "carte_ancienne", "carte_cache", "carte_vider_cache", "tchmap_demarrer", "tchmap_visible", "tchmap_theme", "tchmap_statut", "tchmap_preparer", "tchmap_annuler", "mods_analyser", "mods_ouvrir",
-        "catalogue_dlc", "catalogue_vehicules", "catalogue_accessoires", "catalogue_livrees", "livree_vehicules", "livree_generer", "livree_apercu", "livree_modele", "livree_exporter", "livree_creer_mod",
+        "catalogue_dlc", "catalogue_vehicules", "catalogue_accessoires", "catalogue_livrees", "catalogue_image", "livree_vehicules", "livree_generer", "livree_apercu", "livree_modele", "livree_exporter", "livree_creer_mod",
         "dessin_ouvrir", "dessin_outil", "dessin_pointeur", "dessin_touche", "dessin_texte", "dessin_commande", "dessin_couleur", "dessin_cadre", "dessin_rendu", "dessin_image", "dessin_enregistrer", "dessin_importer_svg",
         "locaux_preferences", "locaux_preferences_ecrire", "locaux_notifier", "locaux_alerte_hud", "locaux_stockage",
         "locaux_nettoyer", "locaux_ouvrir_dossier", "locaux_exporter", "locaux_importer", "locaux_importer_confirmer",

@@ -12,6 +12,8 @@
        changer(choix) {},         // appelé à chaque changement : redessiner la 3D (livreeAssembler) avec ce choix
        annoncer(texte) {},        // message pour la zone d'état (role="status") de la page, lecteurs d'écran ; à fournir
        niveauTitre: 3,            // niveau des titres de partie (h3 par défaut), selon le titre du panneau
+       icone(quoi) {},            // facultatif : image du jeu (élément décoratif, ou null) pour { piece: 'chassis' | 'haut' },
+                                  // { acc: id } (accessoire posé) ou { partie: 'Intérieur'… }, posée à côté du nom
      });
      panneau.mettreAJour(catalogue, choix);   // autre véhicule
      panneau.choix();                         // choix actuel
@@ -74,11 +76,26 @@ function livreeMonterConfig(conteneur, options){
     const id = `${prefixe}-${n++}`, sel = el('select', { id });
     valeurs.forEach(([v, t]) => sel.append(el('option', { value: v, textContent: t, selected: v === choisi })));
     Object.assign(sel.dataset, donnees);
-    return el('div', { className: 'livree-config3d-champ' }, [el('label', { htmlFor: id, textContent: etiquette }), sel]);
+    const champ = el('div', { className: 'livree-config3d-champ' }, [el('label', { htmlFor: id, className: 'livree-config3d-etiquette' }, [el('span', { textContent: etiquette })]), sel]);
+    poserIcone(sel);
+    return champ;
   };
+  // Image du jeu à côté du nom (emplacement A, option `icone`) : décorative, posée quand elle arrive, rien si le jeu n'en a pas
+  function poserIcone(sel){
+    const etiquette = sel.previousElementSibling, cle = sel.dataset.sorte + ':' + sel.value;
+    if (!etiquette || etiquette.dataset.icone === cle) return;
+    etiquette.dataset.icone = cle;
+    etiquette.querySelectorAll('.img-jeu').forEach(x => x.remove());
+    const quoi = sel.dataset.sorte === 'acc' ? (sel.value ? { acc: sel.value } : null) : { piece: sel.dataset.sorte };
+    const image = quoi && o.icone ? o.icone(quoi) : null;
+    if (image) etiquette.append(image);
+  }
   const poses = () => new Map(livreeEquipement(cat, choix).acc.map(a => [a.type, a]));
   // Groupe d'une partie du véhicule : légende titrée, pour sauter d'une partie à l'autre au lecteur d'écran
-  const groupe = (titre, champs) => el('fieldset', { className: 'livree-config3d-groupe' }, [el('legend', {}, [el(`h${o.niveauTitre}`, { textContent: titre })]), ...champs]);
+  const groupe = (titre, champs, partie) => {
+    const image = partie && o.icone ? o.icone({ partie: titre }) : null;
+    return el('fieldset', { className: 'livree-config3d-groupe' }, [el('legend', {}, [el(`h${o.niveauTitre}`, {}, [titre, ...(image ? [image] : [])])]), ...champs]);
+  };
   // Ce que proposent les listes (emplacements et accessoires) : si ça change, le panneau est reconstruit
   const signature = (parType) => [...parType].map(([t, l]) => t + ':' + l.map(a => a.id).join(',')).join('|');
   let propose = '';
@@ -104,7 +121,7 @@ function livreeMonterConfig(conteneur, options){
       parties.get(partie).push(liste(nom, [['', 'Aucun'], ...l.map(a => [a.id, nomAcc(l, a)])], p.has(type) ? p.get(type).id : '', { sorte: 'acc', type, nom }));
     }
     for (const partie of LIV3D_ORDRE_PARTIES) {
-      if (parties.has(partie)) racine.append(groupe(partie, parties.get(partie)));
+      if (parties.has(partie)) racine.append(groupe(partie, parties.get(partie), true));
     }
     if (!racine.children.length) racine.append(el('p', { textContent: 'Configuration de série : rien à choisir pour ce véhicule.' }));
     // Le focus revient sur la même liste après une reconstruction ; si elle a disparu, sur la première liste (sinon le panneau)
@@ -140,6 +157,7 @@ function livreeMonterConfig(conteneur, options){
         }
       }
       if (refaire) afficher();
+      else racine.querySelectorAll('select[data-type]').forEach(poserIcone);
       annoncer(`${s.dataset.nom} : ${reel}.` + (impose ? ` (${voulu ? voulu.nom : 'Aucun'} ne va pas avec les autres pièces : ${reel} est posé à la place.)` : ''));
     }
     o.changer(copie(choix));

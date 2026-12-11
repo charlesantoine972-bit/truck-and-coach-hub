@@ -15,6 +15,10 @@ Bloc 4 de la 1.2. Lit ce que contient le jeu installé, **en lecture seule** : r
 | `livrees::livrees(dossier_jeu, vehicule, langue)` | livrées d'un véhicule (`def/vehicle/<véhicule>/paint_job`, réglages `@include` dépliés) : `{ vehicule, livrees: [{ id, nom, nomTraduit, prix, niveau, origine, icone, modes: [texture | airbrush | colormask | flipflake | base_override], couleurs: [{ role: base | masque_r | masque_g | masque_b | paillettes | reflet, valeur: [r, g, b] (linéaire), verrouillee: true | false | null }], variantes, masque, uvAlternatives, dUsine, compatibleAvec, masquesAccessoires: [{ masque, accessoires }], remplacableParMod: { definition, textures }, source }], illisibles }` ; même priorité que les accessoires (pour l'Atelier livrée) |
 | `vehicules::vehicules_nommes(dossier_jeu, langue)` | modèles du jeu qui ont des accessoires, nommés comme dans le garage du jeu : `{ vehicules: [{ id, groupe, nom, nomTraduit }], illisibles }` (`info[]` de `data.sii`, textes `locale/<langue>/` puis `locale/common.sui`) |
 | `cache::empreinte_du_jeu(dossier_jeu)` / `cache::Cache::obtenir(cle, empreinte, calcul)` | empreinte du jeu installé (archives, manifestes, dossier `def/` posé) ; résultat gardé en mémoire (32 au plus) et en JSON dans le dossier donné, relu si l'empreinte change ; un résultat avec des illisibles n'est pas écrit sur le disque |
+| `hashfs::Archive::lire_texture(chemin)` | texture `.tobj` (types 1, 130, 132 des métadonnées) : largeur, hauteur, format DXGI, mips, alignement des lignes, surface de la plus grande mip ; compression zlib ou GDeflate |
+| `gdeflate::decompresser(flux, taille)` | flux GDeflate (tuiles de 64 Kio, 32 sous-flux, deflate64) |
+| `images::ImagesDuJeu::ouvrir(dossier_jeu)` / `png(chemin)` | images de l'interface du jeu (emplacements A, B, C) : `material/ui/<dossier permis>/…/nom` (`images::chemin_valide`), matériau `.mat` puis texture ; formats BGRA, BGRX, RGBA, R8, BC1, BC2, BC3 ; champ de distance (`ui.sdf.rfx`) rendu en masque R / V / B ; seules les entrées des dossiers permis restent en mémoire |
+| `images::CacheImages::png(jeu, dossier_jeu, chemin)` | même chose par le cache : `<dossier>/<jeu>/<empreinte du jeu>/*.png` (`.absente` pour une image que le jeu n'a pas ; une image illisible n'est pas notée) ; archives ouvertes seulement si l'image n'y est pas |
 | `sii::lire_blocs(texte)` | blocs `type : nom { … }` d'un fichier de définition du jeu |
 
 - `secret_key` des manifestes : jamais gardée ni renvoyée.
@@ -28,6 +32,16 @@ Bloc 4 de la 1.2. Lit ce que contient le jeu installé, **en lecture seule** : r
 ```
 cd diamond && cargo test -p tch-catalogue                                             # archives fabriquées
 TCH_JEU="D:\ETS2 - copie" cargo test -p tch-catalogue -- --ignored --nocapture        # + vrai jeu
+```
+
+## Images du jeu (11 décembre 2026)
+
+Sur ETS2 1.62 (`D:\ETS2 - copie`) : 11 529 images dans les dossiers permis, 11 522 lues (56 masques), 2 absentes (texture du matériau introuvable dans les archives), 5 refusées (fonds de 2048 × 512 de `truck_service`, plus grands que 1024 pixels). Formats non lus : BC4 à BC7 et les autres (aucun rencontré dans ces dossiers), textures cube.
+
+Décodeur GDeflate écrit pour Diamond d'après la description publique du format (`GDeflate/README.md` et `TileStream.h` de Microsoft DirectStorage, Apache-2.0) et l'ordre de lecture des bits du décodeur de référence (libdeflate de NVIDIA, MIT / Apache-2.0) ; aucun code recopié, aucun code GPL consulté (`tch-livree/gdeflate.js` n'a pas servi). Encodeur PNG et BC1 / BC2 / BC3 écrits ici (formats publics).
+
+```
+TCH_JEU="D:\ETS2 - copie" TCH_IMAGES_SORTIE=<dossier> cargo test -p tch-catalogue vraies_images -- --ignored --nocapture
 ```
 
 ## Origine de la description du format

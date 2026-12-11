@@ -9,6 +9,10 @@
 //! taille, réservé, position en blocs de 16 octets.
 //! Contenu d'un dossier : nombre de noms (u32), longueur de chaque nom (u8), puis les noms ;
 //! un sous-dossier commence par « / ».
+//! Textures (`.tobj`) : type 1 (image : largeur et hauteur moins un, 16 bits chacune ; puis mips (4 bits),
+//! format DXGI (8 bits), cube (2 bits), faces (6 bits), alignement des lignes et des images (4 bits chacun,
+//! puissances de deux)), type 2 (échantillonnage), types 130 / 131 (mip 0, mip 1 rangées à part) et 132
+//! (les autres mips, ou toutes) : mêmes données qu'un fichier, compressées en GDeflate (compression 3).
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -19,6 +23,10 @@ use crate::cityhash::city_hash64;
 
 /// Plus gros fichier lu en mémoire (les définitions du jeu font quelques Mo au plus).
 pub const TAILLE_MAX: u32 = 64 * 1024 * 1024;
+/// Plus grand côté d'une texture lue (`lire_texture`).
+pub const TEXTURE_COTE_MAX: u32 = 1024;
+/// Plus grosse texture lue, compressée ou non (1024 × 1024 en BGRA, toutes mips : un peu plus de 5,3 Mio).
+pub const TEXTURE_TAILLE_MAX: u32 = 8 * 1024 * 1024;
 /// Plus grosses tables acceptées (décembre 2026 : 4,6 Mo au plus, dans `base.scs` d'ETS2).
 const TABLE_MAX: u32 = 32 * 1024 * 1024;
 /// Taux de compression maximal accepté (vrais fichiers : moins de 20) : une « bombe » zlib est refusée
@@ -27,6 +35,9 @@ const TAUX_MAX: usize = 200;
 
 const TYPE_FICHIER: u8 = 128;
 const TYPE_DOSSIER: u8 = 129;
+const TYPE_IMAGE: u8 = 1;
+const TYPE_MIP0: u8 = 130;
+const TYPE_MIPS: u8 = 132;
 
 #[derive(Clone, Copy, Debug)]
 struct Donnees {
@@ -40,6 +51,22 @@ struct Donnees {
 struct Entree {
     dossier: bool,
     donnees: Option<Donnees>,
+    /// Texture : les deux mots de l'image et les données de sa plus grande mip.
+    image: Option<([u32; 2], Donnees)>,
+}
+
+/// Une texture du jeu (`.tobj` d'une archive) : la surface brute de sa plus grande mip est en tête de `octets`.
+#[derive(Clone, Debug)]
+pub struct Texture {
+    pub largeur: u32,
+    pub hauteur: u32,
+    /// Format DXGI (`61` : R8, `71` : BC1, `87` : BGRA…).
+    pub format: u8,
+    pub mips: u32,
+    pub cube: bool,
+    /// Lignes de la surface alignées sur ce nombre d'octets (sauf la dernière).
+    pub alignement_ligne: u32,
+    pub octets: Vec<u8>,
 }
 
 /// Une archive `.scs` ouverte en lecture seule.
@@ -132,31 +159,55 @@ impl Archive {
             let nombre = u16_a(e, 12) as usize;
             let drapeaux = u16_a(e, 14);
             let mut donnees = None;
+            let (mut image, mut mip0, mut mips) = (None, None, None);
+            // mips : les 4 bits du haut de la taille portent autre chose
+            let mip = |d: usize| -> Option<Donnees> {
+                let (a, taille, position) = (mot(d)?, mot(d + 1)?, mot(d + 3)?);
+                Some(Donnees {
+                    position: position as u64 * 16,
+                    taille_compressee: a & 0x0fff_ffff,
+                    taille: taille & 0x0fff_ffff,
+                    compression: (a >> 28) as u8,
+                })
+            };
             for j in 0..nombre {
                 let Some(m) = mot(index + j) else { break };
                 let genre = (m >> 24) as u8;
-                if genre != TYPE_FICHIER && genre != TYPE_DOSSIER {
-                    continue; // textures et autres : pas utiles au catalogue
-                }
                 let d = (m & 0x00ff_ffff) as usize;
-                let (Some(a), Some(taille), Some(position)) = (mot(d), mot(d + 1), mot(d + 3)) else {
-                    break;
-                };
-                donnees = Some(Donnees {
-                    position: position as u64 * 16,
-                    taille_compressee: a & 0x0fff_ffff,
-                    taille,
-                    compression: (a >> 28) as u8,
-                });
-                break;
+                match genre {
+                    TYPE_FICHIER | TYPE_DOSSIER => {
+                        let (Some(a), Some(taille), Some(position)) = (mot(d), mot(d + 1), mot(d + 3)) else {
+                            break;
+                        };
+                        donnees = Some(Donnees {
+                            position: position as u64 * 16,
+                            taille_compressee: a & 0x0fff_ffff,
+                            taille,
+                            compression: (a >> 28) as u8,
+                        });
+                        break;
+                    }
+                    TYPE_IMAGE => image = mot(d).zip(mot(d + 1)).map(|(a, b)| [a, b]),
+                    TYPE_MIP0 => mip0 = mip(d),
+                    TYPE_MIPS => mips = mip(d),
+                    _ => {} // échantillonnage, mip 1, autres : inutiles ici
+                }
             }
-            entrees.insert(empreinte, Entree { dossier: drapeaux & 1 == 1, donnees });
+            let image = image.zip(mip0.or(mips));
+            entrees.insert(empreinte, Entree { dossier: drapeaux & 1 == 1, donnees, image });
         }
         Ok(Archive { fichier, longueur, entrees })
     }
 
     pub fn nombre_d_entrees(&self) -> usize {
         self.entrees.len()
+    }
+
+    /// Ne garde en mémoire que les entrées de `chemins` (une archive du jeu en compte des centaines de milliers).
+    pub fn retenir<'a>(&mut self, chemins: impl IntoIterator<Item = &'a str>) {
+        let gardes: std::collections::HashSet<u64> = chemins.into_iter().map(|c| city_hash64(normaliser(c).as_bytes())).collect();
+        self.entrees.retain(|h, _| gardes.contains(h));
+        self.entrees.shrink_to_fit();
     }
 
     pub fn existe(&self, chemin: &str) -> bool {
@@ -179,6 +230,10 @@ impl Archive {
         let Some(d) = e.donnees else {
             return Err(format!("{chemin} : format non pris en charge (texture ou autre)"));
         };
+        self.lire_donnees(chemin, d).map(Some)
+    }
+
+    fn lire_donnees(&mut self, chemin: &str, d: Donnees) -> Result<Vec<u8>, String> {
         if d.taille > TAILLE_MAX || d.taille_compressee > TAILLE_MAX {
             return Err(format!("{chemin} : fichier trop gros"));
         }
@@ -189,11 +244,41 @@ impl Archive {
         let mut brut = vec![0u8; d.taille_compressee as usize];
         self.fichier.read_exact(&mut brut).map_err(|_| format!("{chemin} : hors de l'archive"))?;
         match d.compression {
-            0 if d.taille == d.taille_compressee => Ok(Some(brut)),
+            0 if d.taille == d.taille_compressee => Ok(brut),
             0 => Err(format!("{chemin} : tailles incohérentes")),
-            1 => decompresser(&brut, d.taille as usize).map(Some).map_err(|e| format!("{chemin} : {e}")),
+            1 => decompresser(&brut, d.taille as usize).map_err(|e| format!("{chemin} : {e}")),
+            // GDeflate (textures) : une surface vide se compresse à plus de 1 pour 1 000 ; la taille reste bornée
+            // par TAILLE_MAX et le décodeur n'écrit jamais au-delà de la taille annoncée
+            3 => crate::gdeflate::decompresser(&brut, d.taille as usize).map_err(|e| format!("{chemin} : {e}")),
             c => Err(format!("{chemin} : compression {c} non prise en charge")),
         }
+    }
+
+    /// Texture rangée à `chemin` (`material/ui/…/nom.tobj`), ou `None` si l'archive n'en a pas à ce chemin.
+    /// Erreur pour des données illisibles (compression inconnue, tailles fausses…).
+    pub fn lire_texture(&mut self, chemin: &str) -> Result<Option<Texture>, String> {
+        let Some((mots, d)) = self.entrees.get(&city_hash64(normaliser(chemin).as_bytes())).and_then(|e| e.image) else {
+            return Ok(None);
+        };
+        let (largeur, hauteur) = ((mots[0] & 0xffff) + 1, (mots[0] >> 16) + 1);
+        // refusé avant toute lecture : images de l'interface seulement (une icône pèse quelques dizaines de Ko)
+        if largeur > TEXTURE_COTE_MAX || hauteur > TEXTURE_COTE_MAX {
+            return Err(format!("{chemin} : taille {largeur} × {hauteur} non prise en charge"));
+        }
+        if d.taille > TEXTURE_TAILLE_MAX || d.taille_compressee > TEXTURE_TAILLE_MAX {
+            return Err(format!("{chemin} : texture trop lourde"));
+        }
+        let octets = self.lire_donnees(chemin, d)?;
+        let b = mots[1];
+        Ok(Some(Texture {
+            largeur,
+            hauteur,
+            mips: (b & 0xf) + 1,
+            format: ((b >> 4) & 0xff) as u8,
+            cube: (b >> 12) & 3 != 0,
+            alignement_ligne: 1 << ((b >> 20) & 0xf),
+            octets,
+        }))
     }
 
     /// Contenu d'un fichier, ou `None` s'il n'est pas dans l'archive. Le chemin est cherché tel quel :

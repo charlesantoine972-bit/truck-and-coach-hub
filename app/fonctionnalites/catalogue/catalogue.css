@@ -35,3 +35,19 @@
 /* colonnes stables pendant la recherche */
 .cat-table{table-layout:fixed}
 .cat-table th:first-child{width:34%}
+/* Images du jeu (emplacements A, B, C) : tailles fixes (l'image ne change pas la place une fois posée), décoratives ;
+   masques recolorés : couche 1 = couleur du texte autour, couches 2 et 3 = la même, atténuée (jamais l'accent). */
+.img-jeu{display:inline-block;position:relative;flex:none;vertical-align:middle;line-height:0}
+.img-jeu[hidden]{display:none}
+.img-jeu > img{width:100%;height:100%;object-fit:contain}
+.img-jeu-couche{position:absolute;inset:0;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.img-jeu-couche-2, .img-jeu-couche-3{opacity:.6}
+.img-jeu-ic{width:16px;height:16px}
+.img-jeu-logo{width:32px;height:16px}
+.img-jeu-acc{width:64px;height:16px;max-width:100%}
+.img-jeu-pastille{width:24px;height:24px}
+.img-jeu-banniere{display:block;width:140px;height:52px;max-width:100%;margin-top:var(--sp-4)}
+.img-jeu-banniere[hidden]{display:none}
+.cat-pastille .img-jeu-ic{margin-right:var(--icon-gap)}
+.cat-table tbody th .img-jeu-pastille, .cat-table tbody th .img-jeu-acc{margin-right:var(--icon-gap)}
+@media (forced-colors: active){ .img-jeu-couche{forced-color-adjust:none;background:CanvasText} }

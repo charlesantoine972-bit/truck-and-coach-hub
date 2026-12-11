@@ -83,6 +83,7 @@
     "allow-catalogue-vehicules",
     "allow-catalogue-accessoires",
     "allow-catalogue-livrees",
+    "allow-catalogue-image",
     "allow-livree-vehicules",
     "allow-livree-generer",
     "allow-livree-apercu",
