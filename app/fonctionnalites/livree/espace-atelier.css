@@ -1,11 +1,33 @@
-/* Espace Atelier livrée : INTERFACE FIGÉE (demande de Charles, 10 décembre 2026). Structure décrite dans REFERENTIEL-UI.md § 18.
-   Tokens uniquement ; seules exceptions (contenu, pas interface) : la feuille blanche sous le template et la vue 3D (livree.css).
+/* Espace Atelier livrée : INTERFACE FIGÉE (demande de Charles, 10 décembre 2026) ; coquille rouverte par Charles le 11 décembre
+   (langage propre, groupes de panneaux, barres déplaçables). Structure décrite dans REFERENTIEL-UI.md § 18.
+   Tokens uniquement (les --a-* de l'atelier sont définis ci-dessous) ; seules exceptions (contenu, pas interface) : la feuille blanche sous le template et la vue 3D (livree.css).
    Pleine largeur : dans l'atelier, ni rail global, ni menu latéral, ni barre de page, ni barre d'état de l'appli (html[data-atelier]). */
 
 html[data-atelier] .side,html[data-atelier] #pageBar,html[data-atelier] #barreEtat,html[data-atelier] #atFloat{display:none!important}
 html[data-atelier] .main{padding:0;overflow:hidden}
 main > section#v-livree{max-width:none;margin:0}
-#v-livree.atelier{--at-barre:36px;--at-ctl:30px;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--bg);color:var(--soft);font-size:var(--fs-second)}
+
+/* --- Langage propre à l'atelier (décision de Charles, 11 décembre 2026 : « un langage un peu plus doux que sur
+   l'application générale ») : tokens --a-*, définis et utilisés seulement sous #v-livree ; le reste de l'appli ne bouge pas.
+   Sombre doux par défaut, clair quand l'appli est en thème clair. L'accent reste celui de l'appli (réglage de Charles),
+   seulement pour les actions. Contrastes calculés : REFERENTIEL-UI.md § 18.2. --- */
+#v-livree{--a-chrome:#26272B;--a-bg:#2E2F33;--a-panel:#36373C;--a-head:#303135;--a-on:#45474D;--a-sel:#3E5A7A;--a-line:#4A4C52;--a-ctl:#979AA1;
+  --a-text:#E8E8EA;--a-muted:#B4B6BB;--a-strong:#FFFFFF;--a-paste:#232427;--a-danger:#F09090;--a-ombre:0 12px 32px rgba(0,0,0,.4)}
+:root[data-theme="clair"] #v-livree{--a-chrome:#E9EAED;--a-bg:#F2F3F5;--a-panel:#FBFBFC;--a-head:#EEF0F2;--a-on:#DFE2E6;--a-sel:#CFE0F5;--a-line:#D5D8DC;--a-ctl:#767A80;
+  --a-text:#1D1E20;--a-muted:#55585D;--a-strong:#000000;--a-paste:#DCDEE2;--a-danger:#8A2E2E;--a-ombre:0 12px 32px rgba(0,0,0,.18)}
+@media (prefers-color-scheme:light){ :root:not([data-theme]) #v-livree{--a-chrome:#E9EAED;--a-bg:#F2F3F5;--a-panel:#FBFBFC;--a-head:#EEF0F2;--a-on:#DFE2E6;--a-sel:#CFE0F5;--a-line:#D5D8DC;--a-ctl:#767A80;
+  --a-text:#1D1E20;--a-muted:#55585D;--a-strong:#000000;--a-paste:#DCDEE2;--a-danger:#8A2E2E;--a-ombre:0 12px 32px rgba(0,0,0,.18)} }
+/* Contraste renforcé (réglage de l'appli ou de Windows) : légendes au niveau du texte, bordures au niveau des contrôles */
+:root[data-contrast="fort"] #v-livree{--a-muted:var(--a-text);--a-line:var(--a-ctl)}
+@media (prefers-contrast:more){ :root:not([data-contrast]) #v-livree{--a-muted:var(--a-text);--a-line:var(--a-ctl)} }
+/* Dans l'atelier seulement, les tokens de l'appli prennent les valeurs de l'atelier (composants communs compris) ;
+   densité : police 12 px, contrôles de 24 px au moins. Contraste élevé de Windows : couleurs du système (tokens.css). */
+@media not (forced-colors:active){
+  #v-livree.atelier{--bg:var(--a-bg);--nav:var(--a-chrome);--panel:var(--a-panel);--hover:var(--a-on);--active:var(--a-sel);--line:var(--a-line);--line-fort:var(--a-ctl);
+    --ctl:var(--a-ctl);--map:var(--a-paste);--text:var(--a-strong);--soft:var(--a-text);--muted:var(--a-muted);--danger:var(--a-danger);--shadow-lg:var(--a-ombre)}
+}
+#v-livree.atelier{--fs-second:.75rem;--fs-meta:.75rem;--fs-corps:.8125rem;--fs-sous:.875rem;--target:28px}
+#v-livree.atelier{--at-barre:30px;--at-ctl:24px;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--bg);color:var(--soft);font-size:var(--fs-second);line-height:1.35}
 #v-livree.atelier.hidden{display:none}
 .atelier button{font-family:inherit}
 .atelier :focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
@@ -13,7 +35,7 @@ main > section#v-livree{max-width:none;margin:0}
 .atelier [aria-pressed="true"]:focus-visible,.atelier .btn.primary:focus-visible,.atelier .seg button.on:focus-visible,.at-b-primaire:focus-visible{outline-color:var(--text);box-shadow:inset 0 0 0 calc(var(--focus-w) * 2) var(--bg)}
 .at-pastille:focus-visible{outline-offset:2px}
 .at-pousse{flex:1}
-.at-sep{width:1px;height:24px;background:var(--line);flex:none}
+.at-sep{width:1px;height:18px;background:var(--line);flex:none}
 
 /* --- Contrôles compacts de l'atelier (même dessin partout) --- */
 .at-b,.at-bouton-barre{height:var(--at-ctl);min-width:var(--at-ctl);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border-radius:var(--radius-sm);border:var(--border) solid transparent;background:transparent;color:var(--text);font-size:var(--fs-second);white-space:nowrap;cursor:pointer}
@@ -38,22 +60,22 @@ main > section#v-livree{max-width:none;margin:0}
 
 /* --- 1. Barre de menus --- */
 .at-barre{height:var(--at-barre);flex:none;display:flex;align-items:center;gap:2px;padding:0 8px;background:var(--nav);border-bottom:var(--border) solid var(--line)}
-.at-espace{position:relative;display:flex;align-items:stretch;height:28px;margin-right:8px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);overflow:visible}
+.at-espace{position:relative;display:flex;align-items:stretch;height:26px;margin-right:8px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);overflow:visible}
 .at-retour,.at-espaces{display:flex;align-items:center;gap:6px;border:0;background:var(--panel);color:var(--text);font-size:var(--fs-second);font-weight:var(--fw-demi);cursor:pointer}
 .at-retour{padding:0 10px;border-radius:var(--radius-md) 0 0 var(--radius-md)}
-.at-espaces{width:28px;justify-content:center;border-left:var(--border) solid var(--line-fort);border-radius:0 var(--radius-md) var(--radius-md) 0}
+.at-espaces{width:24px;justify-content:center;border-left:var(--border) solid var(--line-fort);border-radius:0 var(--radius-md) var(--radius-md) 0}
 .at-retour:hover,.at-espaces:hover,.at-retour[aria-expanded="true"],.at-espaces[aria-expanded="true"]{background:var(--hover)}
 .at-menus{display:flex;align-items:center;gap:2px}
 .at-menus > div{position:relative}
-.at-menus > div > button{height:28px;padding:0 9px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
+.at-menus > div > button{height:24px;padding:0 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
 .at-menus > div > button:hover,.at-menus > div > button[aria-expanded="true"]{background:var(--active);color:var(--text)}
 .at-bouton-barre{border-color:var(--line);color:var(--soft)}
 .at-bouton-barre b{color:var(--text);font-weight:var(--fw-demi)}
 
 /* Menus déroulants (barre de menus, liste des espaces, « … » du bandeau) */
-.at-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:240px;width:max-content;max-width:min(420px,calc(100vw - 24px));display:flex;flex-direction:column;gap:1px;padding:6px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
+.at-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:240px;width:max-content;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;display:flex;flex-direction:column;gap:1px;padding:4px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
 .at-menu[hidden]{display:none}
-.at-menu [role^="menuitem"]{display:flex;align-items:center;gap:10px;min-height:30px;padding:4px 10px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font-size:var(--fs-second);text-align:left;white-space:nowrap;cursor:pointer}
+.at-menu [role^="menuitem"]{display:flex;align-items:center;gap:10px;min-height:24px;padding:4px 12px 4px 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font-size:var(--fs-second);text-align:left;white-space:nowrap;cursor:pointer}
 .at-menu [role^="menuitem"]:hover,.at-menu [role^="menuitem"]:focus{background:var(--hover)}
 .at-menu [role^="menuitem"]:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
 .at-menu [aria-disabled="true"]{color:var(--muted)}
@@ -67,7 +89,7 @@ main > section#v-livree{max-width:none;margin:0}
 .at-menu-espaces .at-m-pied{padding:8px 10px 4px;color:var(--muted);font-size:var(--fs-meta);border-top:var(--border) solid var(--line);margin-top:4px}
 
 /* --- 2. Bandeau de contrôle --- */
-.at-controle{flex:none;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);border-bottom:var(--border) solid var(--line)}
+.at-controle{flex:none;min-height:36px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;background:var(--panel);border-bottom:var(--border) solid var(--line)}
 .at-modes{display:flex;gap:2px;padding:3px;background:var(--nav);border-radius:var(--radius-md)}
 .at-modes button{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--soft);font-size:var(--fs-second);cursor:pointer}
 .at-modes button:hover{background:var(--hover);color:var(--text)}
@@ -78,17 +100,20 @@ main > section#v-livree{max-width:none;margin:0}
 .at-progres[hidden]{display:none}
 
 /* --- 3. Options de l'outil --- */
-.at-options{flex:none;min-height:38px;display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:center;gap:8px;padding:4px 10px;background:var(--bg);border-bottom:var(--border) solid var(--line)}
+.at-options{flex:none;min-height:32px;display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:center;gap:8px;padding:3px 8px;background:var(--a-head);border-bottom:var(--border) solid var(--line)}
+.at-options[hidden]{display:none}
+/* Options en bas (Fenêtre) : après la zone de travail, avant la barre d'état */
+#v-livree[data-options="bas"] .at-options{border-bottom:0;border-top:var(--border) solid var(--line)}
 .at-options .at-opt-nom{color:var(--text);font-weight:var(--fw-demi);margin-right:4px}
 .at-options .at-opt-aide{color:var(--muted)}
-.at-pastille{width:22px;height:22px;padding:0;border-radius:var(--radius-sm);border:var(--border) solid var(--line-fort);cursor:pointer;forced-color-adjust:none}
+.at-pastille{width:24px;height:24px;padding:0;border-radius:var(--radius-sm);border:var(--border) solid var(--line-fort);cursor:pointer;forced-color-adjust:none}
 .at-pastille-grande{width:32px;height:32px}
 .at-groupe{display:flex;gap:2px}
 
 /* --- 4. Zone de travail --- */
-.at-travail{flex:1;min-height:0;display:flex}
-.at-outils{width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:var(--nav);border-right:var(--border) solid var(--line);overflow-y:auto}
-.at-outil{width:34px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
+.at-travail{position:relative;flex:1;min-height:0;display:flex}
+.at-outils{width:40px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:var(--nav);border-right:var(--border) solid var(--line);overflow-y:auto}
+.at-outil{width:32px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
 .at-outil:hover{background:var(--hover);color:var(--text)}
 .at-outil[aria-pressed="true"]{background:var(--active);color:var(--text);border-color:var(--line-fort)}
 @media (max-height:800px){ .at-outil{height:28px} .at-outils{gap:1px} }
@@ -97,7 +122,7 @@ main > section#v-livree{max-width:none;margin:0}
 .at-onglet-doc{height:30px;flex:none;display:flex;align-items:flex-end;padding-left:8px;background:var(--nav);border-bottom:var(--border) solid var(--line)}
 .at-doc{height:28px;display:flex;align-items:center;padding:0 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);border:var(--border) solid var(--line);border-bottom:0;border-radius:var(--radius-md) var(--radius-md) 0 0;box-shadow:inset 0 var(--bar) 0 var(--accent);color:var(--text);font-size:var(--fs-meta)}
 /* Messages près du travail : préparation, import, export, « pas encore relié » (non bloquants) */
-.at-messages{flex:none;display:flex;flex-direction:column;gap:2px;padding:0 12px;background:var(--bg)}
+.at-messages{flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 12px;background:var(--bg);min-height:30px}   /* une ligne réservée : un message n'agrandit pas la zone et ne recadre pas la toile */
 .at-messages .livree-etat{margin:0;min-height:0;padding:0}
 .at-messages .livree-etat:not(:empty){padding:6px 0}
 .at-messages .livree-etat:not(:empty):not(.sr-only) + .livree-etat:not(:empty){border-top:var(--border) solid var(--line)}
@@ -108,6 +133,17 @@ main > section#v-livree{max-width:none;margin:0}
 .at-vue-seconde{width:var(--at-seconde);flex:none}
 .at-vue-nom{position:absolute;top:6px;right:10px;z-index:2;padding:0 4px;border-radius:var(--radius-sm);background:var(--bg);color:var(--muted);font-size:var(--fs-meta);pointer-events:none}
 .at-vue-principale .at-vue-nom{right:auto;left:30px;top:24px}
+/* Seconde vue : en-tête (replier ▾ / ‹, masquer ×) ; repliée : une bande de 32 px ; masquée : la vue principale prend toute la largeur */
+.at-vue-tete{flex:none;display:flex;align-items:center;gap:2px;height:28px;padding:0 2px;background:var(--a-head);border-bottom:var(--border) solid var(--line)}
+.at-vue-plier{flex:1;min-width:0;height:24px;display:flex;align-items:center;gap:6px;padding:0 6px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font-size:var(--fs-second);font-weight:var(--fw-demi);text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer}
+.at-vue-plier:hover{background:var(--hover)}
+.at-chevron{color:var(--muted);flex:none}
+.at-vue-tete-nom{overflow:hidden;text-overflow:ellipsis}
+#v-livree[data-seconde="repliee"] .at-vue-seconde{width:32px}
+#v-livree[data-seconde="repliee"] .at-vue-seconde > :not(.at-vue-tete),#v-livree[data-seconde="repliee"] #atelierSecondeMasquer{display:none}
+#v-livree[data-seconde="repliee"] .at-vue-plier{justify-content:center;padding:0}
+#v-livree[data-seconde="repliee"] .at-vue-tete-nom{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#v-livree[data-seconde="masquee"] .at-vue-seconde,#v-livree[data-seconde="masquee"] .at-separateur{display:none}
 .at-separateur{position:relative;width:6px;flex:none;background:var(--ctl);cursor:col-resize;touch-action:none}
 .at-separateur::before{content:"";position:absolute;inset:0 -9px;z-index:3}
 .at-separateur:hover,.at-separateur:focus-visible{background:var(--line-fort)}
@@ -136,13 +172,13 @@ main > section#v-livree{max-width:none;margin:0}
 /* Dans la seconde vue : pas de règles, marges réduites */
 .at-vue-seconde .at-plat{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}
 .at-vue-seconde .at-regle{display:none}
-.at-vue-seconde .at-toile{padding:28px 10px 10px}
+.at-vue-seconde .at-toile{padding:10px}
 
 /* Vue 3D (même rendu que livree.css, cadrée dans la vue) */
 .at-3d{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px}
 .at-vue-principale .at-3d{padding:8px 8px calc(var(--at-bandeau-h, 44px) + 28px)}
 .at-3d .livree-scene{flex:1;min-height:120px;aspect-ratio:auto;max-height:none;border-radius:var(--radius-sm)}
-.at-vue-seconde .at-3d{padding-top:26px}
+.at-vue-seconde .at-3d{padding-top:8px}
 /* Aide de la vue 3D : lue avec la vue (aria-describedby) et rappelée dans la barre d'état, pas affichée sous la vue */
 .at-3d .livree-legende{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .at-3d .livree-commandes{justify-content:center;gap:2px}
@@ -156,27 +192,59 @@ main > section#v-livree{max-width:none;margin:0}
 
 /* Bandeau contextuel : toujours dans la toile, « … » et × toujours visibles */
 .at-bandeau{position:absolute;left:12px;right:12px;bottom:14px;z-index:5;display:flex;justify-content:center;pointer-events:none}
-.at-bandeau-boite{position:relative;max-width:100%;pointer-events:auto}
 .at-bandeau[hidden]{display:none}
-.at-bandeau-barre{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:4px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
+/* Déplacée par sa poignée : position libre (left / top posés par espace-atelier.js, bornés à la vue), une ligne si la place le permet */
+.at-bandeau.at-bandeau-libre{right:auto;bottom:auto;display:block;width:max-content;max-width:calc(100% - 16px)}
+.at-bandeau-boite{position:relative;max-width:100%;display:flex;align-items:flex-start;gap:2px;padding:3px;pointer-events:auto;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);box-sizing:border-box}
+.at-bandeau-barre{flex:0 1 auto;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px}
 .at-bandeau-barre > *{flex:none}
 .at-bandeau-fin{display:flex;gap:2px;flex:none}
-.at-bandeau-barre .at-b{padding:0 8px;gap:5px}
-.at-bandeau-barre .at-b-icone{padding:0}
-.at-b-sep{width:1px;height:22px;margin:0 4px;background:var(--line-fort);flex:none}
-.at-menu-bandeau{top:auto;bottom:calc(100% + 6px);left:auto;right:0}
+.at-bandeau-barre .at-b{height:28px;padding:0 8px;gap:5px}
+.at-bandeau-barre .at-b-icone{padding:0;width:28px}
+.at-b-sep{width:1px;height:20px;margin:0 4px;background:var(--line-fort);flex:none}
 .at-vue-principale .at-toile{padding-bottom:calc(var(--at-bandeau-h, 44px) + 28px)}
-.at-bandeau-afficher{position:absolute;right:16px;bottom:16px;z-index:5;height:var(--at-ctl);display:flex;align-items:center;gap:8px;padding:0 12px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);background:var(--panel);color:var(--text);font-size:var(--fs-second);cursor:pointer}
-.at-bandeau-afficher[hidden]{display:none}
+/* Poignée ⋮⋮ (barre contextuelle, groupe flottant) : glisser, ou flèches au clavier */
+.at-poignee{flex:none;width:24px;min-height:24px;align-self:stretch;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:var(--fs-second);letter-spacing:-2px;cursor:grab;touch-action:none}
+.at-poignee:hover{background:var(--hover);color:var(--text)}
+.at-poignee:active{cursor:grabbing}
+/* Menus posés en position fixe (espace-atelier.js : atelierPlacerMenu) */
+.at-menu.at-menu-fixe{position:fixed;right:auto;bottom:auto;z-index:50}
 
 /* Panneaux à droite */
-.at-bande{width:40px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:var(--nav);border-left:var(--border) solid var(--line)}
-.at-bande button{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
+.at-bande{width:36px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;background:var(--nav);border-left:var(--border) solid var(--line)}
+.at-bande button{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
 .at-bande button:hover{background:var(--hover)}
 .at-bande button[aria-pressed="true"]{background:var(--active);color:var(--text);border-color:var(--line-fort)}
-.at-panneaux{width:290px;flex:none;overflow-y:auto;background:var(--nav);border-left:var(--border) solid var(--line)}
+.at-panneaux{width:264px;flex:none;overflow-y:auto;background:var(--bg);border-left:var(--border) solid var(--line)}
 .at-panneaux[hidden]{display:none}
-.at-pan{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-bottom:var(--border) solid var(--line)}
+.at-bande .at-outils-sep{margin:2px 0}
+.at-bande .at-pousse{flex:1}
+/* Groupes de panneaux à onglets : en-tête (poignée si flottant, replier, onglets, menu ≡), puis le panneau devant */
+.at-grp{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-bottom:var(--border) solid var(--line)}
+.at-grp-tete{flex:none;display:flex;align-items:flex-start;gap:1px;min-height:28px;padding:2px;box-sizing:border-box;background:var(--a-head);border-bottom:var(--border) solid var(--line)}
+.at-grp-tete > button,.at-grp-menu > button{flex:none;width:24px;height:24px;min-width:24px}
+.at-grp-plier{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer}
+.at-grp-plier:hover{background:var(--hover);color:var(--text)}
+.at-onglets{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:1px}
+.at-onglets [role="tab"]{height:24px;padding:0 8px;border:0;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:transparent;color:var(--muted);font-size:var(--fs-second);white-space:nowrap;cursor:pointer}
+.at-onglets [role="tab"]:hover{background:var(--hover);color:var(--text)}
+.at-onglets [role="tab"][aria-selected="true"]{background:var(--panel);color:var(--text);font-weight:var(--fw-demi);box-shadow:inset 0 2px 0 var(--a-ctl)}
+.at-grp-menu{position:relative;flex:none}
+.at-grp-corps{min-height:0}
+.at-grp-corps[hidden]{display:none}
+.at-grp-corps .at-pan{border-bottom:0}
+/* Le nom du panneau est dans son onglet : le titre reste pour les lecteurs d'écran (navigation par titres) */
+.at-grp-corps .at-pan > h2{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Groupe flottant : au-dessus de la zone de travail, borné à elle (espace-atelier.js) */
+.at-flottants{position:absolute;inset:0;z-index:30;pointer-events:none}
+.at-grp-flottant{position:absolute;width:264px;max-height:calc(100% - 8px);pointer-events:auto;border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);overflow:visible}
+.at-grp-flottant .at-grp-tete{border-radius:var(--radius-md) var(--radius-md) 0 0}
+.at-grp-flottant .at-grp-corps{overflow-y:auto;border-radius:0 0 var(--radius-md) var(--radius-md)}
+/* Volet du mode icônes (espace-atelier.js : atelierPlacerVolet) : le groupe du panneau, collé à gauche de la bande d'icônes, sans poignée */
+.at-grp-volet{border-radius:var(--radius-md) 0 0 var(--radius-md);z-index:31}
+.at-grp-volet .at-grp-tete{border-radius:var(--radius-md) 0 0 0}
+.at-grp-volet .at-grp-corps{border-radius:0 0 0 var(--radius-md)}
+.at-pan{display:flex;flex-direction:column;gap:8px;padding:8px;border-bottom:var(--border) solid var(--line)}
 .at-pan[hidden]{display:none}
 .at-pan h2{margin:0 0 2px;padding-bottom:6px;font-size:var(--fs-second);font-weight:var(--fw-demi);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent);align-self:flex-start}
 .atelier .at-sous-titre{margin:4px 0 0;font-size:var(--fs-second);font-weight:var(--fw-demi);color:var(--text)}
@@ -208,7 +276,7 @@ ol.at-liste{counter-reset:none}
 .livree-config3d-champ select{width:100%;height:var(--at-ctl);box-sizing:border-box;padding:0 8px;border-radius:var(--radius-sm);border:var(--border) solid var(--ctl);background:var(--panel);color:var(--text);font:inherit;text-overflow:ellipsis}
 
 /* --- 5. Barre d'état --- */
-.at-etat{height:28px;flex:none;display:flex;align-items:center;gap:18px;padding:0 12px;background:var(--nav);border-top:var(--border) solid var(--line);color:var(--muted);font-size:var(--fs-meta);white-space:nowrap;overflow:hidden}
+.at-etat{height:24px;flex:none;display:flex;align-items:center;gap:18px;padding:0 12px;background:var(--nav);border-top:var(--border) solid var(--line);color:var(--muted);font-size:var(--fs-meta);white-space:nowrap;overflow:hidden}
 .at-etat b{color:var(--soft);font-weight:var(--fw-demi)}
 #atelierAstuce{overflow:hidden;text-overflow:ellipsis}
 
@@ -235,6 +303,8 @@ ol.at-liste{counter-reset:none}
   .at-b-primaire{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:HighlightText}
   .at-separateur{background:CanvasText}
   .at-menu [aria-disabled="true"]{color:GrayText}
+  .at-onglets [role="tab"][aria-selected="true"]{outline:2px solid Highlight;outline-offset:-2px}
+  .at-grp-flottant,.at-bandeau-boite{border-color:CanvasText}
 }
 /* Roue chromatique (roue.js) : fenêtre ouverte depuis une pastille de couleur, rien à l'écran quand elle est fermée */
 .at-roue{position:fixed;z-index:45;width:208px;max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}

@@ -111,7 +111,7 @@ function roueOuvrir(ouvreur){
   roueOuvreurs(true);
   // Depuis le panneau Couleur : à gauche des panneaux ; ailleurs : sous la pastille (au-dessus s'il n'y a pas la place).
   // Toujours dans la fenêtre (la roue défile si la fenêtre est trop basse, par exemple zoomée).
-  const b = ouvreur.getBoundingClientRect(), r = roue.el.getBoundingClientRect(), marge = 8, pan = ouvreur.closest('#atelierPanneaux');
+  const b = ouvreur.getBoundingClientRect(), r = roue.el.getBoundingClientRect(), marge = 8, pan = ouvreur.closest('#atelierPanneaux, .at-grp-flottant');
   const h = Math.min(r.height, innerHeight - 2 * marge);
   let haut, gauche;
   if (pan) { haut = b.top; gauche = pan.getBoundingClientRect().left - r.width - marge; }

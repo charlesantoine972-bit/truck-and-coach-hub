@@ -562,7 +562,7 @@
       <!-- 3. Options de l'outil choisi (remplies par espace-atelier.js) -->
       <div class="at-options" id="atelierOptions" role="group" aria-label="Options de l’outil"></div>
       <!-- 4. Zone de travail -->
-      <div class="at-travail">
+      <div class="at-travail" id="atelierTravail">
         <div class="at-outils" id="atelierOutils" role="toolbar" aria-label="Outils" aria-orientation="vertical"></div>
         <div class="at-document">
           <div class="at-onglet-doc sr-only"><span class="at-doc" id="atelierDoc">Aucun véhicule</span></div>
@@ -570,6 +570,8 @@
             <p class="livree-etat" id="livreeEtat" role="status"></p>
             <p class="livree-etat sr-only" id="livree3dEtat" role="status"></p>
             <p class="livree-etat at-message" id="atelierMessage" role="status"></p>
+            <!-- Position de la barre contextuelle ou d'un groupe flottant après un déplacement (lue par les lecteurs d'écran) -->
+            <p class="sr-only" id="atelierPosition" role="status"></p>
           </div>
           <div class="at-vues">
             <section class="at-vue at-vue-principale" id="atelierVuePrincipale" aria-label="Toile : template à plat">
@@ -586,9 +588,10 @@
               </div>
               <!-- Mode Matières : place du futur éditeur de matières à nœuds (pas encore relié) -->
               <p class="at-matieres" id="atelierMatieres">Éditeur de matières : pas encore relié — affiché pour l’essai de l’interface.</p>
-              <!-- Bandeau contextuel : sous la sélection quand elle existera ; aujourd'hui ancré en bas de la toile -->
+              <!-- Barre contextuelle : ancrée en bas de la vue, ou déplacée par sa poignée (bornée à la vue principale) -->
               <div class="at-bandeau" id="atelierBandeau"><div class="at-bandeau-boite">
-                <div class="at-bandeau-barre" id="atelierBandeauBarre" role="toolbar" aria-label="Actions du moment">
+                <button type="button" class="at-poignee" id="atelierBandeauPoignee" aria-label="Déplacer la barre contextuelle" aria-describedby="atelierPoigneeAide" title="Glisser pour déplacer la barre ; au clavier : flèches (Maj : grand pas). F6 : aller à la barre, Échap : revenir.">⋮⋮</button>
+                <div class="at-bandeau-barre" id="atelierBandeauBarre" role="toolbar" aria-label="Barre contextuelle">
                   <button type="button" class="at-b at-b-primaire" id="livreeImporter"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Importer ma livrée…</button>
                   <button type="button" class="at-b" id="livreeRetirer" hidden>Retirer ma livrée</button>
                   <button type="button" class="at-b" data-modes="dessin peinture" data-nr="Ajouter du texte" data-nr-sorte="commande"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M12 5v14M9 19h6"/></svg>Ajouter du texte</button>
@@ -599,15 +602,18 @@
                   <button type="button" class="at-b" data-modes="dessin peinture" data-atelier-vers="3d">Voir en 3D</button>
                   <button type="button" class="at-b" data-modes="3d" data-atelier-vers="peinture">Voir à plat</button>
                   <span class="at-bandeau-fin"><button type="button" class="at-b at-b-icone" id="atelierBandeauPlus" aria-label="Plus d’actions" title="Plus d’actions" aria-haspopup="menu" aria-expanded="false" aria-controls="atelierBandeauMenu"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                  <button type="button" class="at-b at-b-icone" id="atelierBandeauMasquer" aria-label="Masquer le bandeau (Ctrl + .)" title="Masquer le bandeau (Ctrl + .)"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+                  <button type="button" class="at-b at-b-icone" id="atelierBandeauMasquer" aria-label="Masquer la barre contextuelle (Ctrl + .)" title="Masquer la barre contextuelle (Fenêtre ou Ctrl + . pour la rouvrir)"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
                 </div>
-                <div class="at-menu at-menu-bandeau" id="atelierBandeauMenu" role="menu" aria-label="Plus d’actions" hidden></div>
+                <div class="at-menu at-menu-fixe" id="atelierBandeauMenu" role="menu" aria-label="Plus d’actions" hidden></div>
               </div></div>
-              <button type="button" class="at-bandeau-afficher" id="atelierBandeauAfficher" hidden>Afficher le bandeau <span class="at-touche">Ctrl + .</span></button>
             </section>
             <div class="at-separateur" id="atelierSeparateur" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="atelierVueSeconde" aria-label="Largeur de la seconde vue (flèches gauche / droite)" aria-valuemin="180" aria-valuemax="720" aria-valuenow="300"></div>
             <section class="at-vue at-vue-seconde" id="atelierVueSeconde" aria-label="Aperçu 3D">
-              <span class="at-vue-nom" id="atelierVueSecondeNom" aria-hidden="true">Aperçu 3D</span>
+              <!-- Seconde vue : repliable (▾), masquable (× ou F9) ; rouverte par F9 ou Fenêtre -->
+              <div class="at-vue-tete">
+                <button type="button" class="at-vue-plier" id="atelierSecondePlier" aria-expanded="true" title="Replier la seconde vue"><span class="at-chevron" id="atelierSecondeChevron" aria-hidden="true">▾</span><span class="at-vue-tete-nom" id="atelierVueSecondeNom">Aperçu 3D</span></button>
+                <button type="button" class="at-b at-b-icone" id="atelierSecondeMasquer" aria-label="Masquer la seconde vue (F9)" title="Masquer la seconde vue (F9 ou Fenêtre pour la rouvrir)"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
               <!-- Vue 3D (vue3d.js), déplacée entre les deux vues selon le mode -->
               <div class="at-3d" id="atelier3d">
                 <div class="livree-scene" id="livreeScene" hidden><canvas id="livreeCanvas" tabindex="0" role="application" aria-roledescription="vue 3D" aria-label="Véhicule en 3D" aria-describedby="livree3dAide"></canvas></div>
@@ -620,13 +626,22 @@
             </section>
           </div>
         </div>
-        <div class="at-bande" id="atelierBande" role="toolbar" aria-label="Panneaux affichés" aria-orientation="vertical">
+        <div class="at-bande" id="atelierBande" role="toolbar" aria-label="Panneaux" aria-orientation="vertical">
+          <button type="button" id="atelierIcones" aria-pressed="false" aria-label="Réduire les panneaux en icônes" title="Réduire les panneaux en icônes"><span aria-hidden="true">»</span></button>
+          <span class="at-outils-sep" aria-hidden="true"></span>
           <button type="button" data-panneau="couleur" aria-pressed="true" aria-controls="atelierPanCouleur" aria-label="Couleur" title="Couleur"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-3 3-5a9 9 0 00-9-7z"/></svg></button>
           <button type="button" data-panneau="calques" aria-pressed="true" aria-controls="atelierPanCalques" aria-label="Calques" title="Calques"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
           <button type="button" data-panneau="pieces" aria-pressed="true" aria-controls="atelierPanPieces" aria-label="Pièces" title="Pièces"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7"/></svg></button>
           <button type="button" data-panneau="proprietes" aria-pressed="false" aria-controls="atelierPanProprietes" aria-label="Propriétés" title="Propriétés"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
           <button type="button" data-panneau="historique" aria-pressed="false" aria-controls="atelierPanHistorique" aria-label="Historique" title="Historique"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9M3 4v5h5M12 7v5l3 3"/></svg></button>
+          <span class="at-pousse" aria-hidden="true"></span>
+          <button type="button" id="atelierRetablirBande" aria-label="Rétablir la disposition (Ctrl + Alt + 0)" title="Rétablir la disposition (Ctrl + Alt + 0)" aria-keyshortcuts="Control+Alt+0"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 108-8 8 8 0 00-7 4M5 4v4h4"/></svg></button>
         </div>
+        <!-- Groupes de panneaux à onglets (espace-atelier.js) : les sections .at-pan ci-dessous y sont déplacées telles quelles ;
+             un panneau fermé attend dans #atelierPanReserve, un groupe détaché flotte dans #atelierFlottants -->
+        <div class="at-flottants" id="atelierFlottants"></div>
+        <div id="atelierPanReserve" hidden></div>
+        <span id="atelierPoigneeAide" hidden>Flèches : déplacer de 16 pixels, Maj + flèches : 64 pixels ; la position est annoncée.</span>
         <aside class="at-panneaux" id="atelierPanneaux" aria-label="Panneaux">
           <section class="at-pan" id="atelierPanCouleur" aria-labelledby="atelierPanCouleurT">
             <h2 id="atelierPanCouleurT">Couleur</h2>

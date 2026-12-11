@@ -250,7 +250,8 @@ function dessinBrancherToile(){
     const texte = (dessin.etat && dessin.etat.texte) || dessin.saisie;
     const zoom = atEl('livreeFeuille').getBoundingClientRect().width / dessin.l;
     if (e.key === 'Escape') dessin.saisie = false;
-    if (['Escape', 'Enter', 'Delete', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Tab'].includes(e.key) && (e.key !== 'Tab' || texte) && (e.key !== 'Escape' || texte || atelier.outil === 'plume')) {
+    // Tab n'est jamais envoyé au moteur : il sort de la toile sans changer l'objet choisi (correctif du contradicteur, 11 décembre)
+    if (['Escape', 'Enter', 'Delete', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && (e.key !== 'Escape' || texte || atelier.outil === 'plume')) {
       e.preventDefault(); e.stopImmediatePropagation();
       dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinTouche({ touche: e.key, maj: e.shiftKey, alt: false, ctrl: false, zoom }).catch(er => ({ ok: false, error: er.message })), true));
     } else if (texte && e.key.length === 1) {

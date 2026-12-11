@@ -1,19 +1,41 @@
 /* Espace Atelier livrée : INTERFACE FIGÉE (demande de Charles, 10 décembre 2026 : « que l'interface soit bloquée […] les outils
-   soient présents, mais peut-être pas tous fonctionnels »). Structure décrite dans REFERENTIEL-UI.md § 18 ; ne pas la redessiner.
-   Ce fichier : barre de menus, retour à l'espace précédent, modes Dessin / Peinture / 3D, colonne d'outils, options de l'outil,
-   bandeau contextuel, panneaux, règles, barre d'état, fenêtres « Créer le mod .scs » et « Aide ».
+   soient présents, mais peut-être pas tous fonctionnels »). Structure décrite dans REFERENTIEL-UI.md § 18 ; ne pas la redessiner
+   sans demande de Charles (coquille rouverte le 11 décembre : « Oui, avec les correctifs »).
+   Ce fichier : barre de menus, retour à l'espace précédent, modes Dessin / Peinture / 3D, colonne d'outils, options de l'outil
+   (en haut, en bas, masquées), barre contextuelle (masquable, déplaçable), panneaux en groupes à onglets (ancrés, flottants,
+   en icônes), seconde vue (repliable, masquable), disposition gardée, règles, barre d'état, fenêtres « Créer le mod .scs » et « Aide ».
    Le travail réel (véhicule, templates, vue 3D, import, export, mod .scs) est dans livree.js et vue3d.js.
    Un outil, une commande ou un réglage pas encore relié reste visible et utilisable au clavier, ne fait rien d'autre
    qu'afficher un message (jamais « bientôt ») : atelierNonRelie(). Pour relier un outil plus tard : lui donner `relie`
    dans ATELIER_OUTILS (ou `action` dans ATELIER_MENUS), sans toucher à la mise en page. */
 
 const atEl = (id) => document.getElementById(id);
-const atelier = Object.assign({ mode: 'peinture', outil: 'selection', panneaux: ['couleur', 'calques', 'pieces'], bandeau: true, regles: true, seconde: 300 },
-  store.get('atelier', {}), { historique: [] });
+/* Disposition (coquille de l'atelier, décision de Charles du 11 décembre 2026 : « Oui, avec les correctifs »).
+   Panneaux en groupes à onglets ; disposition « Livrée » : Couleur, Calques, Pièces devant (VALIDÉ). Le Nuancier et
+   « Fond et contour » de la maquette viendront avec leurs lots : seuls les panneaux existants sont repris. */
+const ATELIER_PANNEAUX = { couleur: 'atelierPanCouleur', calques: 'atelierPanCalques', pieces: 'atelierPanPieces', proprietes: 'atelierPanProprietes', historique: 'atelierPanHistorique' };
+const ATELIER_PAN_NOMS = { couleur: 'Couleur', calques: 'Calques', pieces: 'Pièces', proprietes: 'Propriétés', historique: 'Historique' };
+const ATELIER_LIVREE = [['couleur'], ['calques', 'historique'], ['pieces', 'proprietes']];
+const ATELIER_DISPO = () => ({
+  groupes: ATELIER_LIVREE.map((o, i) => ({ id: 'g' + i, onglets: o.slice(), actif: o[0], flottant: false, replie: false, x: 0, y: 0 })),
+  icones: false, bandeau: true, barre: { libre: false, epingle: false, x: 0, y: 0 }, options: 'haut', secondeVisible: true, secondeRepliee: false, regles: true, seconde: 300,
+});
+const atelier = Object.assign({ mode: 'peinture', outil: 'selection' }, ATELIER_DISPO(), store.get('atelier', {}), { historique: [] });
+delete atelier.panneaux;   // ancienne disposition (avant les groupes) : remplacée par la disposition « Livrée »
 // Disposition enregistrée abîmée : valeurs par défaut plutôt qu'un atelier qui ne s'ouvre plus
-if (!Array.isArray(atelier.panneaux)) atelier.panneaux = ['couleur', 'calques', 'pieces'];
-if (!Number.isFinite(atelier.seconde)) atelier.seconde = 300;
-const atelierGarder = () => store.set('atelier', { mode: atelier.mode, panneaux: atelier.panneaux, bandeau: atelier.bandeau, regles: atelier.regles, seconde: atelier.seconde });
+(function atelierValiderDispo(){
+  const d = ATELIER_DISPO(), vus = new Set();
+  const ok = Array.isArray(atelier.groupes) && atelier.groupes.every(g => g && Array.isArray(g.onglets) && g.onglets.length && g.onglets.every(k => typeof k === 'string' && Object.hasOwn(ATELIER_PANNEAUX, k) && !vus.has(k) && vus.add(k)));
+  atelier.groupes = !ok ? d.groupes : atelier.groupes.map((g, i) => ({ id: 'g' + i, onglets: g.onglets.slice(), actif: g.onglets.includes(g.actif) ? g.actif : g.onglets[0], flottant: !!g.flottant, replie: !!g.replie, x: Number.isFinite(g.x) ? g.x : 0, y: Number.isFinite(g.y) ? g.y : 0 }));
+  const b = atelier.barre;
+  atelier.barre = b && typeof b === 'object' && Number.isFinite(b.x) && Number.isFinite(b.y) ? { libre: !!b.libre, epingle: !!b.epingle, x: b.x, y: b.y } : d.barre;
+  if (!['haut', 'bas', 'masquees'].includes(atelier.options)) atelier.options = 'haut';
+  ['icones', 'bandeau', 'secondeVisible', 'secondeRepliee', 'regles'].forEach(k => { if (typeof atelier[k] !== 'boolean') atelier[k] = d[k]; });
+  if (!Number.isFinite(atelier.seconde)) atelier.seconde = 300;
+})();
+let atelierGrpN = atelier.groupes.length;
+const atelierGarder = () => store.set('atelier', { mode: atelier.mode, groupes: atelier.groupes, icones: atelier.icones, bandeau: atelier.bandeau, barre: atelier.barre, options: atelier.options,
+  secondeVisible: atelier.secondeVisible, secondeRepliee: atelier.secondeRepliee, regles: atelier.regles, seconde: atelier.seconde });
 const ATELIER_MODES = { dessin: 'Dessin', peinture: 'Peinture', '3d': '3D', matieres: 'Matières' };
 const atEsc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -133,24 +155,32 @@ const ATELIER_MENUS = [
     { nom: 'Zoom avant (toile)', rac: 'Ctrl++', ...atZ(() => dessinZoomer(1.25)) }, { nom: 'Zoom arrière (toile)', rac: 'Ctrl+-', ...atZ(() => dessinZoomer(1 / 1.25)) }, { nom: 'Taille réelle (toile)', ...atZ(() => dessinTailleReelle()) },
   ] },
   { nom: 'Fenêtre', items: [
-    { nom: 'Couleur', coche: () => atelier.panneaux.includes('couleur'), action: () => atelierPanneau('couleur') },
-    { nom: 'Calques', coche: () => atelier.panneaux.includes('calques'), action: () => atelierPanneau('calques') },
-    { nom: 'Pièces', coche: () => atelier.panneaux.includes('pieces'), action: () => atelierPanneau('pieces') },
-    { nom: 'Propriétés', coche: () => atelier.panneaux.includes('proprietes'), action: () => atelierPanneau('proprietes') },
-    { nom: 'Historique', coche: () => atelier.panneaux.includes('historique'), action: () => atelierPanneau('historique') }, '-',
-    { nom: 'Bandeau contextuel', rac: 'Ctrl+.', coche: () => atelier.bandeau, action: () => atelierBandeau(!atelier.bandeau) },
-    { nom: 'Rétablir la disposition', action: () => atelierDispositionInitiale() },
+    { nom: 'Barre contextuelle', rac: 'Ctrl+.', coche: () => atelier.bandeau, action: () => atelierBandeau(!atelier.bandeau) },
+    { nom: 'Aller à la barre contextuelle', rac: 'F6', pret: () => atelier.bandeau, pas: 'la barre contextuelle est masquée : Ctrl + . pour l’afficher.', action: () => atelierAllerBarre() }, '-',
+    { nom: 'Options de l’outil en haut', radio: true, coche: () => atelier.options === 'haut', action: () => atelierOptionsPlace('haut') },
+    { nom: 'Options de l’outil en bas', radio: true, coche: () => atelier.options === 'bas', action: () => atelierOptionsPlace('bas') },
+    { nom: 'Options de l’outil masquées', radio: true, coche: () => atelier.options === 'masquees', action: () => atelierOptionsPlace('masquees') }, '-',
+    { get nom(){ return 'Seconde vue : ' + (atelier.mode === '3d' ? 'À plat' : 'Aperçu 3D'); }, rac: 'F9', coche: () => atelier.secondeVisible, action: () => atelierSecondeAfficher(!atelier.secondeVisible) },
+    { nom: 'Seconde vue repliée (bande étroite)', coche: () => atelier.secondeVisible && atelier.secondeRepliee, action: () => atelierSecondeReplier(!(atelier.secondeVisible && atelier.secondeRepliee)) }, '-',
+    // Coche = panneau présent (dans un groupe), même si un autre onglet est devant
+    ...Object.keys(ATELIER_PANNEAUX).map(k => ({ nom: ATELIER_PAN_NOMS[k], coche: () => !!atelierGrpDe(k), action: () => atelierPanneau(k) })), '-',
+    { nom: 'Réduire les panneaux en icônes', coche: () => atelier.icones, action: () => atelierIcones(!atelier.icones) },
+    { nom: 'Masquer tous les panneaux', pret: () => atelier.groupes.length > 0, pas: 'aucun panneau n’est ouvert.', action: () => atelierMasquerPanneaux() },
+    { nom: 'Rétablir la disposition', rac: 'Ctrl+Alt+0', action: () => atelierDispositionInitiale() },
   ] },
   { nom: 'Aide', items: [
     { nom: 'Aide de l’atelier et raccourcis', rac: 'F1', action: () => atelierOuvrirAide() },
     { nom: 'Crédits des briques libres', action: () => atelierOuvrirCredits() },
   ] },
 ];
-/* Menu « … » du bandeau contextuel */
+/* Menu « … » de la barre contextuelle */
 const ATELIER_MENU_BANDEAU = [
   { nom: 'Exporter ce template (PNG)…', pret: atPret.piece, action: () => livreeExporter(false) },
   { nom: 'Coller dans la pièce', nr: true }, { nom: 'Couleur de base du camion…', nr: true }, '-',
-  { nom: 'Masquer le bandeau', rac: 'Ctrl+.', action: () => atelierBandeau(false) },
+  { nom: 'Épingler la position', coche: () => atelier.barre.epingle, action: () => atelierBarreEpingler(!atelier.barre.epingle) },
+  { nom: 'Remettre la barre à sa place', action: () => atelierBarreRemettre() },
+  { nom: 'Placer en haut de la vue', action: () => atelierBarreEnHaut() },
+  { nom: 'Masquer la barre contextuelle', rac: 'Ctrl+.', action: () => atelierBandeau(false) },
 ];
 
 /* ---------- Menus déroulants (motif ARIA « bouton de menu ») ----------
@@ -163,6 +193,17 @@ function atelierFermerMenu(rendre){
   o.menu.hidden = true; o.bouton.setAttribute('aria-expanded', 'false');
   if (rendre) o.bouton.focus();
 }
+/* Menu posé en position fixe (groupes de panneaux, barre contextuelle) : jamais coupé par une colonne qui défile ni
+   par le bord de la vue ; sous le bouton, au-dessus s'il n'y a pas la place, toujours dans la fenêtre */
+function atelierPlacerMenu(bouton, menu){
+  if (!menu.classList.contains('at-menu-fixe')) return;
+  menu.style.left = '0px'; menu.style.top = '0px';
+  const b = bouton.getBoundingClientRect(), m = menu.getBoundingClientRect(), marge = 8;
+  let haut = b.bottom + 4;
+  if (haut + m.height > innerHeight - marge) haut = Math.max(marge, b.top - 4 - m.height);
+  menu.style.left = Math.round(Math.max(marge, Math.min(b.right - m.width, innerWidth - m.width - marge))) + 'px';
+  menu.style.top = Math.round(haut) + 'px';
+}
 function atelierRemplirMenu(menu, items){
   menu.innerHTML = '';
   items.forEach(it => {
@@ -170,7 +211,7 @@ function atelierRemplirMenu(menu, items){
     const b = document.createElement('button');
     b.type = 'button'; b.tabIndex = -1;
     const coche = it.coche ? it.coche() : null;
-    b.setAttribute('role', it.coche ? 'menuitemcheckbox' : 'menuitem');
+    b.setAttribute('role', it.radio ? 'menuitemradio' : it.coche ? 'menuitemcheckbox' : 'menuitem');
     if (it.coche) b.setAttribute('aria-checked', coche ? 'true' : 'false');
     const pret = !it.pret || it.pret();
     if (!pret) b.setAttribute('aria-disabled', 'true');
@@ -190,6 +231,7 @@ function atelierOuvrirMenu(bouton, menu, items, focus){
   if (typeof items === 'function') items = items();
   atelierRemplirMenu(menu, items);
   menu.hidden = false; bouton.setAttribute('aria-expanded', 'true');
+  atelierPlacerMenu(bouton, menu);
   atelierMenuOuvert = { bouton, menu, items };
   const l = [...menu.querySelectorAll('[role^="menuitem"]')];
   const cible = focus === 'fin' ? l[l.length - 1] : focus === 'coche' ? (l.find(b => b.getAttribute('aria-checked') === 'true') || l[0]) : l[0];
@@ -381,36 +423,332 @@ function atelierRendreOptions(o){
 }
 const atelierPastilles = (racine) => racine.querySelectorAll('.at-pastille[data-couleur]').forEach(p => { p.style.background = p.dataset.couleur; });
 
-/* ---------- Panneaux (bande d'icônes + colonne de droite) ---------- */
-const ATELIER_PANNEAUX = { couleur: 'atelierPanCouleur', calques: 'atelierPanCalques', pieces: 'atelierPanPieces', proprietes: 'atelierPanProprietes', historique: 'atelierPanHistorique' };
-function atelierAppliquerPanneaux(){
-  Object.entries(ATELIER_PANNEAUX).forEach(([k, id]) => {
-    const on = atelier.panneaux.includes(k);
-    atEl(id).hidden = !on;
-    const b = document.querySelector(`#atelierBande [data-panneau="${k}"]`); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+/* ---------- Panneaux : groupes à onglets, ancrés dans la colonne ou flottants ; bande d'icônes ----------
+   Les sections .at-pan de index.html sont déplacées telles quelles (contenu inchangé) : dans le corps de leur groupe,
+   ou dans #atelierPanReserve quand le panneau est fermé. Tout se fait aussi au clavier (onglets, menu ≡ du groupe, poignée). */
+const atelierGrp = (id) => atelier.groupes.find(g => g.id === id);
+const atelierGrpDe = (k) => atelier.groupes.find(g => g.onglets.includes(k));
+const atelierTitres = (g) => g.onglets.map(k => ATELIER_PAN_NOMS[k]).join(', ');
+let atelierVolet = null;   // mode icônes : { k, id } du groupe ouvert en volet à côté de la bande (passager, jamais gardé)
+const atelierPanVisible = (k) => { const g = atelierGrpDe(k); return !!g && g.actif === k && !g.replie && (!atelier.icones || g.flottant || (!!atelierVolet && atelierVolet.id === g.id)); };
+function atelierRendrePanneaux(focus){
+  const dock = atEl('atelierPanneaux'), flot = atEl('atelierFlottants'), reserve = atEl('atelierPanReserve');
+  const dedans = document.activeElement && document.activeElement.closest && document.activeElement.closest('.at-pan');
+  const garde = dedans ? document.activeElement : null;
+  Object.values(ATELIER_PANNEAUX).forEach(id => {
+    const p = atEl(id); p.hidden = true; p.removeAttribute('role'); p.setAttribute('aria-labelledby', id + 'T'); reserve.appendChild(p);
   });
-  atEl('atelierPanneaux').hidden = !atelier.panneaux.length;
-  requestAnimationFrame(atelierCadrer);
+  dock.querySelectorAll('.at-grp').forEach(e => e.remove()); flot.innerHTML = '';
+  if (atelierVolet) { const gv = atelierGrp(atelierVolet.id); if (!atelier.icones || !gv || gv.flottant || !gv.onglets.includes(atelierVolet.k)) atelierVolet = null; }
+  atelier.groupes.filter(g => g.flottant || !atelier.icones).forEach(g => (g.flottant ? flot : dock).appendChild(atelierGroupe(g)));
+  if (atelierVolet) { const v = atelierGroupe(atelierGrp(atelierVolet.id), true); flot.appendChild(v); atelierPlacerVolet(v); }
+  dock.hidden = atelier.icones || !atelier.groupes.some(g => !g.flottant);
+  // Bande d'icônes : panneau affiché = bouton enfoncé ; « » » / « « » réduit ou développe la colonne
+  Object.keys(ATELIER_PANNEAUX).forEach(k => { const b = document.querySelector(`#atelierBande [data-panneau="${k}"]`); if (b) b.setAttribute('aria-pressed', atelierPanVisible(k) ? 'true' : 'false'); });
+  // « » » : nom fixe, état par aria-pressed ; le signe montre le geste suivant (« « » développe la colonne)
+  const ic = atEl('atelierIcones');
+  ic.setAttribute('aria-pressed', atelier.icones ? 'true' : 'false'); ic.firstElementChild.textContent = atelier.icones ? '«' : '»';
+  // Volet du mode icônes (passager) : l'icône est enfoncée et « développée » tant qu'il est ouvert
+  Object.keys(ATELIER_PANNEAUX).forEach(k => { const b = document.querySelector(`#atelierBande [data-panneau="${k}"]`); if (!b) return; if (atelier.icones) b.setAttribute('aria-expanded', atelierVolet && atelierVolet.k === k ? 'true' : 'false'); else b.removeAttribute('aria-expanded'); });
+  atelierGarder();
+  if (garde && garde.isConnected && garde.getClientRects().length) garde.focus();
+  if (focus) { const e = typeof focus === 'string' ? document.querySelector(focus) : focus; if (e) e.focus(); }
+  requestAnimationFrame(() => { atelierBornerFlottants(); atelierCadrer(); });
 }
-function atelierPanneau(k){
-  atelier.panneaux = atelier.panneaux.includes(k) ? atelier.panneaux.filter(x => x !== k) : Object.keys(ATELIER_PANNEAUX).filter(x => x === k || atelier.panneaux.includes(x));
-  atelierGarder(); atelierAppliquerPanneaux();
+function atelierGroupe(g, volet){
+  const titres = atEsc(atelierTitres(g)), s = document.createElement('section');
+  s.className = 'at-grp' + (g.flottant ? ' at-grp-flottant' : volet ? ' at-grp-flottant at-grp-volet' : '');
+  s.dataset.grp = g.id;
+  s.setAttribute('aria-label', (g.flottant ? 'Groupe flottant : ' : volet ? 'Volet des panneaux : ' : 'Groupe de panneaux : ') + atelierTitres(g));
+  if (g.flottant) { s.style.left = g.x + 'px'; s.style.top = g.y + 'px'; }
+  s.innerHTML = `<div class="at-grp-tete">${g.flottant ? `<button type="button" class="at-poignee" data-grp-poignee aria-label="Déplacer le groupe ${titres}" aria-describedby="atelierPoigneeAide" title="Glisser pour déplacer le groupe ; au clavier : flèches (Maj : grand pas)">⋮⋮</button>` : ''}`
+    + (volet ? '' : `<button type="button" class="at-grp-plier" data-grp-plier aria-expanded="${!g.replie}" aria-label="${g.replie ? 'Déplier' : 'Replier'} ${titres}" title="${g.replie ? 'Déplier' : 'Replier'} le groupe"><span aria-hidden="true">${g.replie ? '▸' : '▾'}</span></button>`)
+    + `<div class="at-onglets" role="tablist" aria-label="Panneaux du groupe ${titres}">${g.onglets.map(k => `<button type="button" role="tab" id="atelierOnglet-${k}" data-onglet="${k}" aria-selected="${k === g.actif}" aria-controls="${ATELIER_PANNEAUX[k]}" tabindex="${k === g.actif ? 0 : -1}">${ATELIER_PAN_NOMS[k]}</button>`).join('')}</div>`
+    + `<div class="at-grp-menu"><button type="button" class="at-b at-b-icone" id="atelierGrpMenuBtn-${g.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="atelierGrpMenu-${g.id}" aria-label="Menu du groupe ${titres}" title="Détacher ou ancrer, monter, descendre, replier, fermer un panneau"><span aria-hidden="true">≡</span></button>`
+    + `<div class="at-menu at-menu-fixe" id="atelierGrpMenu-${g.id}" role="menu" aria-label="Groupe ${titres}" hidden></div></div></div>`;
+  const corps = document.createElement('div');
+  corps.className = 'at-grp-corps'; corps.hidden = g.replie && !volet;
+  g.onglets.forEach(k => {
+    const p = atEl(ATELIER_PANNEAUX[k]);
+    p.hidden = k !== g.actif; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'atelierOnglet-' + k);
+    corps.appendChild(p);
+  });
+  s.appendChild(corps);
+  atelierBrancherMenu(s.querySelector('[aria-haspopup="menu"]'), s.querySelector('[role="menu"]'), atelierMenuGroupe(g.id), null);
+  return s;
+}
+/* Menu ≡ d'un groupe : tout ce que fait la souris, au clavier */
+const atelierMenuGroupe = (id) => () => {
+  const g = atelierGrp(id); if (!g) return [];
+  const ancres = atelier.groupes.filter(x => !x.flottant), i = ancres.indexOf(g);
+  // volet du mode icônes : la colonne est cachée, ses commandes n'ont pas de sens ici
+  if (atelierVolet && atelierVolet.id === id) return [{ nom: 'Fermer le volet', action: () => atelierFermerVolet(true) }, { nom: 'Détacher le groupe en panneau flottant', action: () => { atelierFermerVolet(false); atelierDetacher(id, true); } }, '-', ...g.onglets.map(k => ({ nom: 'Fermer ' + ATELIER_PAN_NOMS[k], action: () => atelierFermerPanneau(k) }))];
+  const items = [{ nom: g.flottant ? 'Ancrer dans la colonne' : 'Détacher le groupe en panneau flottant', action: () => atelierDetacher(id, !g.flottant) }];
+  if (!g.flottant) items.push(
+    { nom: 'Monter dans la colonne', pret: () => i > 0, pas: 'ce groupe est déjà en haut de la colonne.', action: () => atelierMonter(id, -1) },
+    { nom: 'Descendre dans la colonne', pret: () => i < ancres.length - 1, pas: 'ce groupe est déjà en bas de la colonne.', action: () => atelierMonter(id, 1) });
+  items.push({ nom: g.replie ? 'Déplier le groupe' : 'Replier le groupe', action: () => atelierReplier(id) }, '-');
+  g.onglets.forEach(k => items.push({ nom: 'Fermer ' + ATELIER_PAN_NOMS[k], action: () => atelierFermerPanneau(k) }));
+  return items;
+};
+const atelierSelMenuGrp = (id) => `#atelierGrpMenuBtn-${id}`;
+function atelierOnglet(id, k, focus){
+  const g = atelierGrp(id); if (!g) return;
+  g.actif = k; g.replie = false;
+  atelierRendrePanneaux(focus ? `#atelierOnglet-${k}` : null);
+}
+function atelierReplier(id){
+  const g = atelierGrp(id); if (!g) return;
+  g.replie = !g.replie;
+  atelierRendrePanneaux(atelierSelMenuGrp(id));
+  announce(`Groupe ${atelierTitres(g)} ${g.replie ? 'replié' : 'déplié'}.`);
+}
+function atelierMonter(id, sens){
+  const ancres = atelier.groupes.filter(x => !x.flottant), g = atelierGrp(id), j = ancres.indexOf(g) + sens;
+  if (!g || j < 0 || j >= ancres.length) return;
+  const a = atelier.groupes.indexOf(g), b = atelier.groupes.indexOf(ancres[j]);
+  [atelier.groupes[a], atelier.groupes[b]] = [atelier.groupes[b], atelier.groupes[a]];
+  atelierRendrePanneaux(atelierSelMenuGrp(id));
+  announce(`Groupe ${atelierTitres(g)} ${sens < 0 ? 'monté' : 'descendu'} dans la colonne.`);
+}
+function atelierDetacher(id, flottant){
+  const g = atelierGrp(id); if (!g) return;
+  g.flottant = flottant;
+  // Message d'abord : il fait descendre les vues, la position se calcule ensuite
+  atelierMessage(flottant ? `Groupe ${atelierTitres(g)} détaché : déplace-le par sa poignée (souris ou flèches) ; menu ≡ › « Ancrer dans la colonne » pour le remettre.` : `Groupe ${atelierTitres(g)} ancré dans la colonne.`);
+  if (flottant) {
+    // Posé sous l'en-tête de la seconde vue, contre le séparateur (seconde vue ouverte), sinon au bord droit de la vue principale,
+    // sans couvrir la toile ni un titre (avis ui-designer, P6) ; décalé de 24 px par groupe déjà flottant ; borné ensuite
+    const t = atEl('atelierTravail').getBoundingClientRect(), n = atelier.groupes.filter(x => x.flottant && x !== g).length;
+    const vues = document.querySelector('.at-vues').getBoundingClientRect(), vp = atEl('atelierVuePrincipale').getBoundingClientRect();
+    const ouverte = atelier.secondeVisible && !atelier.secondeRepliee;
+    g.x = Math.max(0, Math.round((ouverte ? atEl('atelierVueSeconde').getBoundingClientRect().left + 8 : vp.right - 264 - 8) - t.left + n * 24));
+    g.y = Math.max(0, Math.round(vues.top - t.top + 28 + 8 + n * 24));
+  }
+  atelierRendrePanneaux(flottant ? `[data-grp="${id}"] [data-grp-poignee]` : atelierSelMenuGrp(id));
+}
+function atelierFermerPanneau(k, sansFocus){
+  const g = atelierGrpDe(k); if (!g) return;
+  g.onglets = g.onglets.filter(x => x !== k);
+  if (g.actif === k) g.actif = g.onglets[0];
+  atelier.groupes = atelier.groupes.filter(x => x.onglets.length);
+  atelierRendrePanneaux(sansFocus ? null : atelierGrp(g.id) ? atelierSelMenuGrp(g.id) : `#atelierBande [data-panneau="${k}"]`);
+  atelierMessage(`« ${ATELIER_PAN_NOMS[k]} » fermé : Fenêtre › ${ATELIER_PAN_NOMS[k]}, ou la bande d’icônes, pour le rouvrir.`);
+}
+function atelierMontrerPanneau(k, garderIcones){
+  if (!garderIcones) atelier.icones = false;
+  let g = atelierGrpDe(k);
+  if (!g) {
+    // Retour dans son groupe de la disposition « Livrée » s'il est ouvert, sinon un nouveau groupe en bas de la colonne
+    const ordre = ATELIER_LIVREE.find(o => o.includes(k));
+    g = atelier.groupes.find(x => x.onglets.some(o => ordre.includes(o)));
+    if (g) { g.onglets.push(k); g.onglets.sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99)); }
+    else atelier.groupes.push(g = { id: 'g' + atelierGrpN++, onglets: [k], actif: k, flottant: false, replie: false, x: 0, y: 0 });
+  }
+  g.actif = k; g.replie = false;
+  if (garderIcones) return g;
+  atelierRendrePanneaux();
+  return g;
+}
+/* Fenêtre › nom du panneau : coche = panneau présent ; décocher le ferme, cocher le rouvre devant */
+function atelierPanneau(k){ if (atelierGrpDe(k)) atelierFermerPanneau(k, true); else atelierMontrerPanneau(k); }
+/* Bande d'icônes. Mode icônes : ouvre ou referme le seul groupe du panneau en volet à côté de la bande (comme VectorCraft / Adobe) ;
+   « « » reste le seul geste qui développe la colonne. Colonne développée : affiché → fermé ; sinon affiché. */
+function atelierBandeClic(k){
+  if (atelier.icones) {
+    const b = document.querySelector(`#atelierBande [data-panneau="${k}"]`);
+    if (atelierVolet && atelierVolet.k === k) { atelierFermerVolet(true); return; }
+    const g = atelierMontrerPanneau(k, true);
+    atelierVolet = g.flottant ? null : { k, id: g.id };
+    atelierRendrePanneaux(b);
+    return;
+  }
+  atelierBandeClicColonne(k);
+}
+function atelierFermerVolet(rendre){
+  if (!atelierVolet) return;
+  const k = atelierVolet.k; atelierVolet = null;
+  atelierRendrePanneaux(rendre ? `#atelierBande [data-panneau="${k}"]` : null);
+}
+/* Volet : collé au bord gauche de la bande d'icônes, haut aligné sur l'icône, entier dans la zone de travail */
+function atelierPlacerVolet(v){
+  const t = atEl('atelierTravail'), bande = atEl('atelierBande'), ic = document.querySelector(`#atelierBande [data-panneau="${atelierVolet.k}"]`);
+  if (!t.clientWidth) return;
+  const y = ic ? ic.getBoundingClientRect().top - t.getBoundingClientRect().top : 0;
+  const p = atelierBorner(v, t, bande.offsetLeft - v.offsetWidth, y);
+  v.style.left = p.x + 'px'; v.style.top = p.y + 'px';
+}
+function atelierBandeClicColonne(k){ if (atelierPanVisible(k)) { atelierFermerPanneau(k, true); const b = document.querySelector(`#atelierBande [data-panneau="${k}"]`); if (b) b.focus(); } else { atelierMontrerPanneau(k); const b = document.querySelector(`#atelierBande [data-panneau="${k}"]`); if (b) b.focus(); } }
+function atelierIcones(on){
+  atelier.icones = !!on; atelierVolet = null;
+  atelierRendrePanneaux(atEl('atelierBande').contains(document.activeElement) ? '#atelierIcones' : null);
+  if (on) atelierMessage(`Panneaux réduits en icônes : « « » ou une icône de la bande les rouvre. Pour agrandir encore la toile : F9 masque la seconde vue (« ${atEl('atelierVueSecondeNom').textContent} »).`);
+  else announce('Panneaux développés.');
+}
+function atelierMasquerPanneaux(){
+  atelier.groupes = [];
+  atelierRendrePanneaux();
+  atelierMessage('Panneaux masqués : Fenêtre › nom du panneau, la bande d’icônes, ou « Rétablir la disposition » (Ctrl + Alt + 0, ↺) pour les retrouver.');
 }
 function atelierDispositionInitiale(){
-  Object.assign(atelier, { panneaux: ['couleur', 'calques', 'pieces'], bandeau: true, regles: true, seconde: 300 });
-  atelierGarder(); atelierAppliquerPanneaux(); atelierBandeau(true, true); atelierRegles(true); atelierSeconde(300);
-  announce('Disposition de l’atelier rétablie.');
+  const d = ATELIER_DISPO(), focus = document.activeElement;
+  Object.assign(atelier, d); atelierGrpN = d.groupes.length;
+  atelierVolet = null;
+  atelierRendrePanneaux(); atEl('atelierPanneaux').scrollTop = 0; atelierBandeau(true, true); atelierBarrePlacer(); atelierRegles(true);
+  atelierOptionsPlace('haut', true); atelierSecondeVue(); atelierSeconde(300);
+  atelierGarder();
+  if (focus && focus.isConnected && focus.getClientRects().length) focus.focus(); else atEl('atelierRetablirBande').focus();
+  atelierMessage('Disposition « Livrée » rétablie : Couleur, Calques, Pièces devant ; barre contextuelle en bas de la vue ; options de l’outil en haut ; seconde vue ouverte.');
 }
 
-/* ---------- Bandeau contextuel ---------- */
+/* ---------- Déplacer au clavier ou à la souris, borné à une zone (barre contextuelle, groupe flottant) ---------- */
+const ATELIER_BORDS = { gauche: 'gauche', droite: 'droit', haut: 'haut', bas: 'bas' };
+function atelierBorner(el, zone, x, y){
+  const W = Math.max(0, zone.clientWidth - el.offsetWidth), H = Math.max(0, zone.clientHeight - el.offsetHeight);
+  return { x: Math.round(Math.max(0, Math.min(W, x))), y: Math.round(Math.max(0, Math.min(H, y))) };
+}
+const atelierFleche = (e) => { const k = { ArrowLeft: [-1, 0, 'gauche'], ArrowRight: [1, 0, 'droite'], ArrowUp: [0, -1, 'haut'], ArrowDown: [0, 1, 'bas'] }[e.key]; if (!k || e.ctrlKey || e.altKey || e.metaKey) return null; const p = e.shiftKey ? 64 : 16; return { dx: k[0] * p, dy: k[1] * p, bord: k[2] }; };
+/* Glisser la poignée p : el suit la souris, borné à zone ; fin(x, y) à la fin */
+function atelierGlisser(e, p, el, zone, bouge, fin){
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  p.setPointerCapture(e.pointerId);
+  let pos = null;
+  const m = (ev) => { const z = zone.getBoundingClientRect(); pos = atelierBorner(el, zone, ev.clientX - z.left - dx, ev.clientY - z.top - dy); bouge(pos.x, pos.y); };
+  const f = () => { p.removeEventListener('pointermove', m); p.removeEventListener('pointerup', f); p.removeEventListener('pointercancel', f); if (pos) fin(pos.x, pos.y); };
+  p.addEventListener('pointermove', m); p.addEventListener('pointerup', f); p.addEventListener('pointercancel', f);
+}
+const atelierDirePosition = (quoi, x, y, zone) => { const e = atEl('atelierPosition'); e.textContent = ''; setTimeout(() => { e.textContent = `${quoi} : ${x} pixels du bord gauche, ${y} pixels du haut ${zone}.`; }, 30); };
+
+/* Groupes flottants : toujours entiers dans la zone de travail (après un redimensionnement aussi) */
+function atelierBornerFlottants(){
+  const t = atEl('atelierTravail'); if (!t.clientWidth) return;
+  atEl('atelierFlottants').querySelectorAll('.at-grp-flottant:not(.at-grp-volet)').forEach(s => {
+    const g = atelierGrp(s.dataset.grp); if (!g) return;
+    const p = atelierBorner(s, t, g.x, g.y);
+    if (p.x !== g.x || p.y !== g.y) { g.x = p.x; g.y = p.y; s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; atelierGarder(); }
+  });
+}
+function atelierBougerGroupe(id, f){
+  const g = atelierGrp(id), s = document.querySelector(`[data-grp="${id}"]`), t = atEl('atelierTravail'); if (!g || !s) return;
+  const p = atelierBorner(s, t, g.x + f.dx, g.y + f.dy);
+  if (p.x === g.x && p.y === g.y) { atelierMessage(`Le groupe ${atelierTitres(g)} est déjà contre le bord ${ATELIER_BORDS[f.bord]} de la zone de travail.`); return; }
+  g.x = p.x; g.y = p.y; s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; atelierGarder();
+  atelierDirePosition('Groupe ' + atelierTitres(g), p.x, p.y, 'de la zone de travail');
+}
+
+/* ---------- Barre contextuelle : masquable, déplaçable (poignée ⋮⋮), bornée à la vue principale ---------- */
 function atelierBandeau(visible, sansFocus){
   atelier.bandeau = !!visible; atelierGarder();
   const avait = atEl('atelierBandeau').contains(document.activeElement);
   atEl('atelierBandeau').hidden = !visible;
-  atEl('atelierBandeauAfficher').hidden = visible;
+  atelierBarreHauteur();
   if (sansFocus) return;
-  if (visible) { atelierMajBandeau(); const b = atEl('atelierBandeauBarre').querySelector('button[tabindex="0"]'); if (b) b.focus(); }
-  else if (avait || document.activeElement === document.body) atEl('atelierBandeauAfficher').focus();
+  if (visible) { atelierBarrePlacer(); atelierPremiereAction(); announce('Barre contextuelle affichée.'); return; }
+  // Fermée, elle disparaît de la vue (demande de Charles) : Fenêtre ou Ctrl + . la rouvrent
+  if (avait || document.activeElement === document.body) atEl('atelierMenuBtn' + ATELIER_MENUS.findIndex(m => m.nom === 'Fenêtre')).focus();
+  atelierMessage('Barre contextuelle masquée : Fenêtre › Barre contextuelle, ou Ctrl + ., pour la rouvrir.');
+}
+/* Focus sur la première action visible de la barre (F6, Ctrl + ., Fenêtre) */
+function atelierPremiereAction(){
+  const b = [...atEl('atelierBandeauBarre').querySelectorAll('button')].find(x => !x.disabled && x.getClientRects().length);
+  if (b) { atelierMajBandeau(b); b.focus(); }
+}
+function atelierAllerBarre(){
+  if (!atelier.bandeau) { atelierMessage('« Aller à la barre contextuelle » : la barre contextuelle est masquée : Ctrl + . pour l’afficher.'); return; }
+  if (!atEl('atelierBandeau').contains(document.activeElement)) atelierAvantF6 = document.activeElement;
+  atelierPremiereAction();
+}
+/* Hauteur réservée sous la toile et les commandes 3D : seulement quand la barre est ancrée en bas */
+function atelierBarreHauteur(){
+  const b = atEl('atelierBandeau');
+  atEl('atelierVuePrincipale').style.setProperty('--at-bandeau-h', (b.hidden || atelier.barre.libre ? 0 : b.firstElementChild.offsetHeight) + 'px');
+}
+/* Pose la barre à sa position retenue, bornée à la taille réelle de la vue (rien ne s'accumule hors de la vue) */
+function atelierBarrePlacer(){
+  const b = atEl('atelierBandeau'), v = atEl('atelierVuePrincipale'), B = atelier.barre;
+  b.classList.toggle('at-bandeau-libre', B.libre);
+  if (!B.libre) { b.style.left = b.style.top = ''; atelierBarreHauteur(); return; }
+  if (!v.clientWidth || b.hidden) return;
+  b.style.left = B.x + 'px'; b.style.top = B.y + 'px';
+  const p = atelierBorner(b, v, B.x, B.y);
+  if (p.x !== B.x || p.y !== B.y) { B.x = p.x; B.y = p.y; b.style.left = p.x + 'px'; b.style.top = p.y + 'px'; atelierGarder(); }
+  atelierBarreHauteur();
+}
+/* Position actuelle de la barre dans la vue (ancrée ou libre) */
+function atelierBarrePosition(){
+  const r = atEl('atelierBandeau').firstElementChild.getBoundingClientRect(), z = atEl('atelierVuePrincipale').getBoundingClientRect();
+  return { x: Math.round(r.left - z.left), y: Math.round(r.top - z.top) };
+}
+function atelierBarreLibre(x, y){
+  Object.assign(atelier.barre, { libre: true, x, y });
+  atelierBarrePlacer(); atelierGarder();
+}
+const atelierBarreEpinglee = () => { if (!atelier.barre.epingle) return false; atelierMessage('Position épinglée : « … » › « Épingler la position » pour la libérer.'); return true; };
+function atelierBougerBarre(f){
+  if (atelierBarreEpinglee()) return;
+  const b = atEl('atelierBandeau'), v = atEl('atelierVuePrincipale'), a = atelierBarrePosition();
+  if (!atelier.barre.libre) atelierBarreLibre(a.x, a.y);
+  const p = atelierBorner(b, v, atelier.barre.x + f.dx, atelier.barre.y + f.dy);
+  if (p.x === atelier.barre.x && p.y === atelier.barre.y) { atelierMessage(`La barre contextuelle est déjà contre le bord ${ATELIER_BORDS[f.bord]} de la vue : elle ne peut pas aller plus loin.`); return; }
+  atelierBarreLibre(p.x, p.y);
+  atelierDirePosition('Barre contextuelle', p.x, p.y, 'de la vue');
+}
+function atelierBarreEpingler(on){
+  if (on) { const a = atelierBarrePosition(); atelier.barre.epingle = true; atelierBarreLibre(a.x, a.y); atelierMessage('Position de la barre épinglée : la poignée ne la déplace plus.'); }
+  else { atelier.barre.epingle = false; atelierGarder(); atelierMessage('Position de la barre libérée : la poignée la déplace de nouveau.'); }
+}
+function atelierBarreRemettre(){
+  Object.assign(atelier.barre, { libre: false, epingle: false, x: 0, y: 0 });
+  atelierBarrePlacer(); atelierGarder();
+  atelierMessage('Barre contextuelle remise à sa place, en bas de la vue.');
+}
+function atelierBarreEnHaut(){
+  const b = atEl('atelierBandeau'), v = atEl('atelierVuePrincipale');
+  atelier.barre.epingle = true;
+  atelierBarreLibre(0, 0);
+  atelierBarreLibre(Math.round((v.clientWidth - b.offsetWidth) / 2), 44);   // centrée, sous la règle et le nom de la vue
+  atelierMessage('Barre contextuelle placée en haut de la vue et épinglée.');
+}
+
+/* ---------- Options de l'outil : en haut, en bas ou masquées ---------- */
+function atelierOptionsPlace(place, sansMessage){
+  const c = atEl('atelierOptions'), avait = c.contains(document.activeElement);
+  atelier.options = place; atelierGarder();
+  atEl('v-livree').dataset.options = place;
+  c.hidden = place === 'masquees';
+  const etat = c.parentElement.querySelector(':scope > .at-etat'), travail = c.parentElement.querySelector(':scope > .at-travail');
+  if (place === 'bas' && etat) c.parentElement.insertBefore(c, etat); else if (place !== 'bas' && travail) c.parentElement.insertBefore(c, travail);
+  if (avait && c.hidden) atEl('atelierMenuBtn' + ATELIER_MENUS.findIndex(m => m.nom === 'Fenêtre')).focus();
+  requestAnimationFrame(() => { atelierCadrer(); atelierBarrePlacer(); atelierBornerFlottants(); });
+  if (!sansMessage) announce({ haut: 'Options de l’outil en haut.', bas: 'Options de l’outil en bas.', masquees: 'Options de l’outil masquées : Fenêtre pour les rouvrir.' }[place]);
+}
+
+/* ---------- Seconde vue : visible ou masquée (F9), repliée ou ouverte ---------- */
+function atelierSecondeVue(){
+  const etat = !atelier.secondeVisible ? 'masquee' : atelier.secondeRepliee ? 'repliee' : 'ouverte';
+  atEl('v-livree').dataset.seconde = etat;
+  const p = atEl('atelierSecondePlier');
+  p.setAttribute('aria-expanded', etat === 'ouverte' ? 'true' : 'false');
+  p.title = etat === 'ouverte' ? 'Replier la seconde vue' : 'Déplier la seconde vue';
+  atEl('atelierSecondeChevron').textContent = etat === 'ouverte' ? '▾' : '‹';
+  atelierGarder();
+  requestAnimationFrame(() => { if (livree.vue) livree.vue.redessiner(); atelierCadrer(); atelierBarrePlacer(); });
+}
+function atelierSecondeAfficher(on){
+  const avait = atEl('atelierVueSeconde').contains(document.activeElement) || document.activeElement === atEl('atelierSeparateur');
+  atelier.secondeVisible = !!on; if (on) atelier.secondeRepliee = false;
+  atelierSecondeVue();
+  if (!on && avait) atEl('atelierMenuBtn' + ATELIER_MENUS.findIndex(m => m.nom === 'Fenêtre')).focus();
+  const nom = atEl('atelierVueSecondeNom').textContent;
+  if (on) announce(`Seconde vue (« ${nom} ») affichée.`);
+  else atelierMessage(`Seconde vue (« ${nom} ») masquée : la vue principale prend toute la largeur. F9, ou Fenêtre › Seconde vue, pour la rouvrir.`);
+}
+function atelierSecondeReplier(on){
+  atelier.secondeVisible = true; atelier.secondeRepliee = !!on;
+  atelierSecondeVue();
+  announce(on ? 'Seconde vue repliée.' : 'Seconde vue dépliée.');
 }
 
 /* ---------- Règles ---------- */
@@ -474,7 +812,7 @@ function atelierMaj(){
   atEl('atelierTaille').textContent = taille ? `Template ${taille}${t ? (t.sorte === 'accessoire' ? ' (accessoire)' : ' (cabine)') : ''}` : 'Aucun template';
   const li = (titre, detail, on) => `<li${on ? ' class="on"' : ''}><span>${atEsc(titre)}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}</li>`;
   atEl('atelierCalques').innerHTML = !t ? li('Aucun calque', 'Prépare un véhicule et choisis une pièce.')
-    : li('Template du jeu', 'Verrouillé · toujours au-dessus · jamais exporté') + (typeof dessinCalques === 'function' ? dessinCalques(li) : '') + (imp ? li('Ma livrée', imp.nom, true) : li('Pas encore de livrée', '« Importer ma livrée… » dans le bandeau ou le menu Fichier.'));
+    : li('Template du jeu', 'Verrouillé · toujours au-dessus · jamais exporté') + (typeof dessinCalques === 'function' ? dessinCalques(li) : '') + (imp ? li('Ma livrée', imp.nom, true) : li('Pas encore de livrée', '« Importer ma livrée… » dans la barre contextuelle ou le menu Fichier.'));
   atEl('atelierPieceInfo').textContent = !t ? 'Aucune pièce affichée.'
     : `${t.nom} — ${t.sorte === 'accessoire' ? 'accessoire à texture propre' : 'cabine, caisse ou châssis'}${t.mod ? '' : ' ; ne peut pas porter de livrée seule dans le mod'}${taille ? ` ; ${taille} px` : ''}.`;
   const avec = r ? r.templates.filter(x => livree.livrees.has(x.fichier)) : [];
@@ -526,7 +864,7 @@ function atelierOuvrirAide(){
       <li>Choisir le jeu et le véhicule, puis « Préparer les templates » (bandeau du haut).</li>
       <li>Choisir la pièce (cabine, caisse, accessoire) et la voir à plat et en 3D (modes Dessin, Peinture, 3D).</li>
       <li>Tourner et zoomer la vue 3D (souris, boutons, clavier ; outils Main et Zoom en mode 3D).</li>
-      <li>Exporter le template en PNG (panneau Pièces, menu Fichier, « … » du bandeau).</li>
+      <li>Exporter le template en PNG (panneau Pièces, menu Fichier, « … » de la barre contextuelle).</li>
       <li>Importer ta livrée (PNG, JPEG, WebP) et la voir sur le véhicule et sur la toile, sous le template.</li>
       <li>Dessiner en vectoriel en mode Dessin (moteur de VectorCraft) : Sélection, Sélection directe, Plume, Formes (rectangle), Texte (polices de ce PC) ; annuler, rétablir, couper, copier, coller, grouper, refléter, aligner sur la pièce, unir, soustraire, intersection (menus Édition, Objet, Sélection).</li>
       <li>Choisir la couleur du fond et du contour sur une roue chromatique, en hexadécimal ou en R, V, B (pastilles du panneau Couleur et des options de l’outil).</li>
@@ -534,13 +872,18 @@ function atelierOuvrirAide(){
       <li>Zoomer et déplacer la toile à plat (outils Main et Zoom, menu Affichage, Ctrl + molette).</li>
       <li>Ton dessin est gardé : il est enregistré pièce par pièce et retrouvé à la réouverture.</li>
       <li>« Créer le mod .scs » avec les livrées importées et les pièces dessinées (le dessin passe aussi sur l’aperçu 3D).</li>
-      <li>Menus, panneaux, règles, bandeau, largeur des vues, retour à l’espace précédent.</li>
+      <li>Menus, panneaux en groupes à onglets (ancrés ou flottants, réduits en icônes), règles, barre contextuelle (masquable, déplaçable), options de l’outil (en haut, en bas, masquées), seconde vue (repliable, masquable, largeur réglable), « Rétablir la disposition », retour à l’espace précédent. La disposition est gardée sur ce PC.</li>
     </ul></section>
     <section><h3>Affiché pour l’essai, pas encore relié</h3><p>Les outils de peinture en pixels (pinceau, crayon, gomme, remplissage, dégradé, sélections de pixels, pipette, décalcomanie) et les autres commandes et réglages : ils sont à leur place définitive et affichent « pas encore relié » quand on les utilise. Ils seront reliés aux moteurs un par un, sans changer l’écran.</p></section>
     <section><h3>Raccourcis</h3><dl>
       <dt>1, 2, 3, 4</dt><dd>Mode Dessin, Peinture, 3D, Matières (comme les lettres des outils : quand le focus est dans les outils, la toile, la vue 3D ou les options)</dd>
       <dt>Ctrl + I</dt><dd>Importer ma livrée</dd><dt>Ctrl + E</dt><dd>Créer le mod .scs</dd>
-      <dt>Ctrl + .</dt><dd>Afficher ou masquer le bandeau contextuel</dd><dt>F6</dt><dd>Aller au bandeau contextuel ; Échap revient</dd>
+      <dt>Ctrl + .</dt><dd>Afficher ou masquer la barre contextuelle</dd><dt>F6</dt><dd>Aller à la barre contextuelle ; F6 ou Échap revient</dd>
+      <dt>F9</dt><dd>Masquer ou rouvrir la seconde vue (aperçu 3D ou template à plat)</dd>
+      <dt>Ctrl + Alt + 0</dt><dd>Rétablir la disposition « Livrée » (aussi : Fenêtre, ↺ en bas de la bande d’icônes)</dd>
+      <dt>Poignée ⋮⋮</dt><dd>Barre contextuelle ou groupe flottant : glisser, ou flèches au clavier (Maj : grand pas) ; la position est annoncée</dd>
+      <dt>Onglets des panneaux</dt><dd>Flèches, Début, Fin ; menu ≡ du groupe : détacher ou ancrer, monter, descendre, replier, fermer un panneau</dd>
+      <dt>Tab</dt><dd>Passe d’une zone à l’autre ; sur la toile, Tab en sort sans changer l’objet choisi</dd>
       <dt>Alt + ←</dt><dd>Revenir à l’espace précédent</dd><dt>F1</dt><dd>Cette aide</dd>
       <dt>Sur la vue 3D</dt><dd>Flèches : tourner · + et - : zoomer · 0 : recentrer</dd>
       ${outils}</dl></section>`;
@@ -578,12 +921,16 @@ function atelierClavier(e){
     e.preventDefault();
     if (atEl('atelierBandeau').contains(document.activeElement)) { (atelierAvantF6 && atelierAvantF6.isConnected ? atelierAvantF6 : atEl('livreeTitre')).focus(); return; }
     atelierAvantF6 = document.activeElement;
-    atelierMajBandeau();
-    const b = atEl('atelierBandeauBarre').querySelector('button[tabindex="0"]'); if (b) b.focus();
+    atelierPremiereAction();
     return;
   }
   // Ctrl + . : « . » demande Maj sur un clavier AZERTY
   if (ctrl && !e.altKey && e.key === '.') { e.preventDefault(); atelierBandeau(!atelier.bandeau); return; }
+  // F9 : masquer ou rouvrir la seconde vue
+  if (e.key === 'F9' && !ctrl && !e.altKey && !e.shiftKey) { e.preventDefault(); atelierSecondeAfficher(!atelier.secondeVisible); return; }
+  // Ctrl + Alt + 0 : rétablir la disposition. Touche physique (e.code) : sur un clavier AZERTY, Ctrl + Alt = AltGr et cette
+  // touche donne « @ » ; jamais pris dans un champ de saisie, où AltGr + à tape « @ »
+  if (ctrl && e.altKey && !e.shiftKey && (e.code === 'Digit0' || e.code === 'Numpad0') && !saisie) { e.preventDefault(); atelierFermerMenu(false); atelierDispositionInitiale(); return; }
   // Ctrl + + : « + » demande Maj sur un clavier AZERTY
   if (ctrl && !e.altKey && e.key === '+' && typeof dessinDispo === 'function' && dessinDispo() && ['dessin', 'peinture'].includes(atelier.mode) && !atEl('livreeFeuille').hidden) { e.preventDefault(); dessinZoomer(1.25); return; }
   if (ctrl && !e.altKey && !e.shiftKey) {
@@ -666,22 +1013,94 @@ function atelierClavier(e){
     if (glisse || atelier.mode !== '3d' || atelier.outil !== 'zoom' || !livree.vue) return;
     livree.vue.zoomer(e.altKey ? 1.25 : 0.8);
   });
-  // Bandeau contextuel
-  atelierBrancherMenu(atEl('atelierBandeauPlus'), atEl('atelierBandeauMenu'), ATELIER_MENU_BANDEAU, null);
+  // Barre contextuelle : « … », ×, poignée (souris et flèches dans les quatre directions), Échap
+  atelierBrancherMenu(atEl('atelierBandeauPlus'), atEl('atelierBandeauMenu'), () => ATELIER_MENU_BANDEAU, null);
   atEl('atelierBandeauMasquer').onclick = () => atelierBandeau(false);
-  atEl('atelierBandeauAfficher').onclick = () => atelierBandeau(true);
-  atEl('atelierBandeauBarre').addEventListener('keydown', e => { if (e.key === 'Escape' && atelierAvantF6 && atelierAvantF6.isConnected) { e.preventDefault(); atelierAvantF6.focus(); } });
-  // Panneaux
-  atEl('atelierBande').addEventListener('click', e => { const b = e.target.closest('[data-panneau]'); if (b) atelierPanneau(b.dataset.panneau); });
-  // Séparateur des deux vues
+  atEl('atelierBandeau').addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('[role="menu"]') && atelierAvantF6 && atelierAvantF6.isConnected) { e.preventDefault(); atelierAvantF6.focus(); } });
+  const poignee = atEl('atelierBandeauPoignee');
+  poignee.addEventListener('keydown', e => { const f = atelierFleche(e); if (f) { e.preventDefault(); atelierBougerBarre(f); } });
+  poignee.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || atelierBarreEpinglee()) return;
+    const a = atelierBarrePosition(); if (!atelier.barre.libre) atelierBarreLibre(a.x, a.y);
+    atelierGlisser(e, poignee, atEl('atelierBandeau'), atEl('atelierVuePrincipale'), (x, y) => atelierBarreLibre(x, y), (x, y) => atelierDirePosition('Barre contextuelle', x, y, 'de la vue'));
+  });
+  // Panneaux : bande d'icônes (» réduit en icônes, ↺ rétablit), onglets, repli, poignée des groupes flottants
+  atEl('atelierBande').addEventListener('click', e => {
+    const b = e.target.closest('[data-panneau]'); if (b) atelierBandeClic(b.dataset.panneau);
+    if (e.target.closest('#atelierIcones')) atelierIcones(!atelier.icones);
+    if (e.target.closest('#atelierRetablirBande')) atelierDispositionInitiale();
+  });
+  [atEl('atelierPanneaux'), atEl('atelierFlottants')].forEach(z => {
+    z.addEventListener('click', e => {
+      const g = e.target.closest('[data-grp]'); if (!g) return;
+      const o = e.target.closest('[role="tab"]'); if (o) atelierOnglet(g.dataset.grp, o.dataset.onglet, true);
+      if (e.target.closest('[data-grp-plier]')) atelierReplier(g.dataset.grp);
+    });
+    z.addEventListener('keydown', e => {
+      const g = e.target.closest('[data-grp]'); if (!g) return;
+      if (e.target.matches('[data-grp-poignee]')) { const f = atelierFleche(e); if (f) { e.preventDefault(); atelierBougerGroupe(g.dataset.grp, f); } return; }
+      const o = e.target.closest('[role="tab"]'); if (!o) return;
+      const l = [...o.parentElement.querySelectorAll('[role="tab"]')], i = l.indexOf(o);
+      const j = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: l.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      atelierOnglet(g.dataset.grp, l[(j + l.length) % l.length].dataset.onglet, true);
+    });
+    z.addEventListener('pointerdown', e => {
+      const p = e.target.closest('[data-grp-poignee]'); if (!p) return;
+      const s = p.closest('[data-grp]'), g = atelierGrp(s.dataset.grp); if (!g) return;
+      atelierGlisser(e, p, s, atEl('atelierTravail'), (x, y) => { g.x = x; g.y = y; s.style.left = x + 'px'; s.style.top = y + 'px'; }, (x, y) => { atelierGarder(); atelierDirePosition('Groupe ' + atelierTitres(g), x, y, 'de la zone de travail'); });
+    });
+  });
+  // Volet du mode icônes : Échap (dans le volet ou sur la bande) le referme et rend le focus à l'icône ; un clic ailleurs le referme
+  [atEl('atelierFlottants'), atEl('atelierBande')].forEach(z => z.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !atelierVolet || e.target.closest('[role="menu"]')) return;
+    if (z === atEl('atelierFlottants') && !e.target.closest('.at-grp-volet')) return;
+    e.preventDefault(); e.stopPropagation(); atelierFermerVolet(true);
+  }));
+  document.addEventListener('pointerdown', e => {
+    if (!atelierVolet || e.target.closest('.at-grp-volet, #atelierBande [data-panneau], .at-menu, #atelierRoue')) return;
+    const v = document.querySelector('.at-grp-volet');
+    atelierFermerVolet(!!(v && v.contains(document.activeElement)));
+  });
+  // Onglet tiré à la souris (au-delà d'environ 8 px) : dire comment sortir le groupe de la colonne, une fois par glisser
+  let ongletTire = null;
+  const tirer = e => { ongletTire = e.button === 0 && e.target.closest('[role="tab"]') ? { x: e.clientX, y: e.clientY, dit: false, flottant: !!e.target.closest('.at-grp-flottant:not(.at-grp-volet)') } : null; };
+  atEl('atelierPanneaux').addEventListener('pointerdown', tirer);
+  atEl('atelierFlottants').addEventListener('pointerdown', tirer);
+  document.addEventListener('pointermove', e => {
+    if (!ongletTire) return;
+    if (!e.buttons) { ongletTire = null; return; }
+    if (!ongletTire.dit && Math.hypot(e.clientX - ongletTire.x, e.clientY - ongletTire.y) > 8) { ongletTire.dit = true; atelierMessage(ongletTire.flottant ? 'Ce groupe flotte déjà : déplace-le par sa poignée ; menu ≡ › « Ancrer dans la colonne » pour le remettre.' : 'Pour sortir ce groupe : menu ≡ › « Détacher le groupe en panneau flottant ».'); }
+  });
+  // Aide dans la barre d'état pendant que le focus est sur une poignée ou dans les actions de la barre ; l'aide de l'outil revient ensuite
+  const AIDE_FOCUS = [['#atelierBandeauPoignee', 'Flèches : déplacer · Maj + flèches : grand pas · Tab : actions de la barre · Échap : revenir'],
+    ['#atelierBandeauBarre', 'Flèches : d’une action à l’autre · Maj + Tab : poignée pour déplacer · F6 ou Échap : revenir · × masque (Ctrl + . la réaffiche)'],
+    ['[data-grp-poignee]', 'Flèches : déplacer le groupe · Maj + flèches : grand pas']];
+  let astuceOutil = null;
+  const astuceRendre = () => { if (astuceOutil !== null) { atEl('atelierAstuce').innerHTML = astuceOutil; astuceOutil = null; } };
+  sec.addEventListener('focusin', e => {
+    const a = AIDE_FOCUS.find(([q]) => e.target.closest(q));
+    if (!a) { astuceRendre(); return; }
+    if (astuceOutil === null) astuceOutil = atEl('atelierAstuce').innerHTML;
+    atEl('atelierAstuce').textContent = a[1];
+  });
+  sec.addEventListener('focusout', e => { if (!e.relatedTarget || !sec.contains(e.relatedTarget)) astuceRendre(); });
+  // Seconde vue : repli (▾ / ‹) et × (F9 la rouvre)
+  atEl('atelierSecondePlier').onclick = () => atelierSecondeReplier(!atelier.secondeRepliee);
+  atEl('atelierSecondeMasquer').onclick = () => atelierSecondeAfficher(false);
+  // Séparateur des deux vues (repliée : il la déplie)
   const s = atEl('atelierSeparateur');
   s.addEventListener('keydown', e => {
     const pas = e.shiftKey ? 64 : 16;
     const n = { ArrowLeft: atelier.seconde + pas, ArrowRight: atelier.seconde - pas, Home: 720, End: 180 }[e.key];
     if (n === undefined) return;
-    e.preventDefault(); atelierSeconde(n); atelierGarder();
+    e.preventDefault();
+    if (atelier.secondeRepliee) atelierSecondeReplier(false);
+    atelierSeconde(n); atelierGarder();
   });
   s.addEventListener('pointerdown', e => {
+    if (atelier.secondeRepliee) { atelierSecondeReplier(false); return; }
     s.setPointerCapture(e.pointerId);
     const x0 = e.clientX, l0 = atelier.seconde;
     const bouge = ev => atelierSeconde(l0 + (x0 - ev.clientX));
@@ -701,15 +1120,21 @@ function atelierClavier(e){
   atEl('livreeModNom').addEventListener('keydown', e => { if (e.key === 'Enter' && !atEl('livreeCreerMod').disabled) { e.preventDefault(); atEl('livreeCreerMod').click(); } });
   // Cadrage de la toile et des règles
   new ResizeObserver(() => atelierCadrer()).observe(atEl('atelierToile'));
-  // Hauteur du bandeau contextuel (une ou deux lignes) : la toile et les commandes 3D gardent leur place au-dessus
-  new ResizeObserver(() => { const b = atEl('atelierBandeau'); atEl('atelierVuePrincipale').style.setProperty('--at-bandeau-h', (b.hidden ? 0 : atEl('atelierBandeauBarre').offsetHeight) + 'px'); }).observe(atEl('atelierBandeauBarre'));
+  // Hauteur de la barre contextuelle (une ou deux lignes) : la toile et les commandes 3D gardent leur place au-dessus
+  new ResizeObserver(() => atelierBarreHauteur()).observe(atEl('atelierBandeauBarre'));
+  // Taille réelle de la vue et de la zone de travail : la barre et les groupes flottants y restent entiers
+  new ResizeObserver(() => atelierBarrePlacer()).observe(atEl('atelierVuePrincipale'));
+  new ResizeObserver(() => atelierBornerFlottants()).observe(atEl('atelierTravail'));
   atEl('livreeImg').addEventListener('load', atelierMaj);
   document.addEventListener('keydown', atelierClavier);
   window.addEventListener('resize', () => { atelierFermerMenu(false); atelierSeconde(atelier.seconde); });
-  // État de départ
-  atelierAppliquerPanneaux();
+  // État de départ (disposition gardée sur ce PC, ou « Livrée »)
+  atelierRendrePanneaux();
   atelierRegles(atelier.regles);
   atelierBandeau(atelier.bandeau, true);
+  atelierBarrePlacer();
+  atelierOptionsPlace(atelier.options, true);
+  atelierSecondeVue();
   atelierSeconde(atelier.seconde);
   atelierPastilles(sec);
   atelierMode(atelier.mode);
@@ -723,5 +1148,5 @@ function atelierEntrer(){
   atelierFermerMenu(false);
   atEl('atelierRetourNom').textContent = atelierNomEspace(atelierPrecedentSur());
   atelierMaj();
-  requestAnimationFrame(() => { atelierCadrer(); atelierMajOutils(atEl('atelierOutils').querySelector('[aria-pressed="true"]')); atelierMajBande(); atelierMajBandeau(); });
+  requestAnimationFrame(() => { atelierCadrer(); atelierMajOutils(atEl('atelierOutils').querySelector('[aria-pressed="true"]')); atelierMajBande(); atelierMajBandeau(); atelierBarrePlacer(); atelierBornerFlottants(); });
 }
