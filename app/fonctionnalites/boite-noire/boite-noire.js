@@ -37,7 +37,8 @@ function bnTitre(e){
 const bnGarde = (e, f) => f === 'tous' || (f === 'marque' ? !!e.marque : e.moments.some(m => m.genre === f));
 
 /* ---------- Liste ---------- */
-async function bnOuvrir(){
+async function bnOuvrir(view){
+  if (view === 'boite-obs') { bnObsOuvrir(); return; }
   bn.ouvert = null; bnVue();
   const t = typeof rcToutes === 'function' && plPrefs && plPrefs.raccourcisJeu ? rcTexte(rcToutes().moment) : '';
   bnEl('bnAide').textContent = t ? `En conduisant : ${t}.` : 'Pour le faire en conduisant, active les raccourcis en jeu dans Paramètres → Raccourcis clavier.';
@@ -201,6 +202,62 @@ async function bnEffacer(e){
   if (!r.ok) bnEtat('bnEtat', r.error, true); else announce('Moment effacé.');
   bnEl('bnTitre').focus();
 }
+
+/* ---------- Page « Vidéo OBS » ---------- */
+function bnObsRendre(d){
+  bnEl('bnObsActif').checked = d.actif; bnEl('bnObsQuand').value = d.quand;
+  bnEl('bnObsAdresse').value = d.adresse; bnEl('bnObsPort').value = d.port;
+  bnEl('bnObsMdp').value = '';
+  bnEl('bnObsMdpAide').textContent = d.motDePasse ? 'Un mot de passe est enregistré, chiffré par Windows. Laisse vide pour le garder.' : 'Chiffré par Windows sur ce PC, comme la clé Steam. Jamais affiché ensuite.';
+  bnEl('bnObsOublier').classList.toggle('hidden', !d.motDePasse);
+  bnEtat('bnObsDerniere', d.derniere ? `Dernier échange avec OBS (${bnQuand(d.derniere.at)}) : ${d.derniere.message}` : '', d.derniere && !d.derniere.ok);
+}
+const bnObsChamps = () => document.querySelectorAll('#v-boite-obs input, #v-boite-obs select, #v-boite-obs button');
+async function bnObsOuvrir(){
+  bnEtat('bnObsEtat', ''); bnEtat('bnObsEtatActif', '');
+  bnObsChamps().forEach(c => { c.disabled = !bnDispo(); });
+  if (!bnDispo()) { bnEtat('bnObsEtatActif', HORS_APPLI); return; }
+  const r = await window.tel.boite.obsEtat().catch(e => ({ ok: false, error: e.message }));
+  if (r.ok) bnObsRendre(r.data); else bnEtat('bnObsEtatActif', r.error, true);
+}
+/* Enregistre un changement ; en cas de refus, les réglages affichés reviennent à ceux qui sont gardés */
+async function bnObsRegler(patch){
+  const r = await window.tel.boite.obsRegler(patch).catch(e => ({ ok: false, error: e.message }));
+  if (r.ok) bnObsRendre(r.data);
+  return r;
+}
+async function bnObsTester(){
+  const r = await window.tel.boite.obsEssai().catch(e => ({ ok: false, error: e.message }));
+  return r.ok ? { ok: true, texte: `Connecté à OBS${r.data.version ? ' ' + r.data.version : ''}. ${r.data.tampon ? 'Le tampon de relecture tourne.' : 'Le tampon de relecture démarrera avec le jeu.'}` } : { ok: false, texte: r.error };
+}
+bnEl('bnObsActif').onchange = async e => {
+  const on = e.target.checked, r = await bnObsRegler({ actif: on });
+  if (!r.ok) { e.target.checked = !on; bnEtat('bnObsEtatActif', r.error, true); return; }
+  if (!on) { bnEtat('bnObsEtatActif', 'Vidéos désactivées.'); return; }
+  bnEtat('bnObsEtatActif', 'Activé. Connexion à OBS…');
+  const t = await bnObsTester();
+  bnEtat('bnObsEtatActif', t.ok ? `Activé. ${t.texte}` : `Activé, mais la connexion a échoué. ${t.texte}`, !t.ok);
+};
+bnEl('bnObsQuand').onchange = async e => {
+  const r = await bnObsRegler({ quand: e.target.value });
+  bnEtat('bnObsEtatActif', r.ok ? 'Choix enregistré.' : r.error, !r.ok);
+};
+bnEl('bnObsForm').onsubmit = async e => {
+  e.preventDefault();
+  const port = bnEl('bnObsPort').value.trim(), mdp = bnEl('bnObsMdp').value;
+  const patch = { adresse: bnEl('bnObsAdresse').value, port: /^\d{1,5}$/.test(port) ? +port : 0 };
+  if (mdp) patch.motDePasse = mdp;
+  bnEtat('bnObsEtat', 'Connexion à OBS…');
+  const r = await bnObsRegler(patch);
+  if (!r.ok) { bnEtat('bnObsEtat', r.error, true); return; }
+  const t = await bnObsTester();
+  bnEtat('bnObsEtat', (t.ok ? 'Enregistré. ' : 'Enregistré, mais la connexion a échoué. ') + t.texte, !t.ok);
+};
+bnEl('bnObsOublier').onclick = async () => {
+  const r = await bnObsRegler({ motDePasse: '' });
+  bnEtat('bnObsEtat', r.ok ? 'Mot de passe oublié.' : r.error, !r.ok);
+  bnEl('bnObsMdp').focus();   // le bouton vient de disparaître
+};
 
 bnEl('bnMarquer').onclick = bnMarquer;
 bnEl('bnRetour').onclick = bnRetour;

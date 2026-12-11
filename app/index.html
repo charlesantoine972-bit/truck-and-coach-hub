@@ -226,6 +226,7 @@
     </nav>
     <nav class="navscroll hidden" id="navBoite" aria-label="Boîte noire">
       <button class="navbtn" data-view="boite-moments"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/></svg><span>Moments</span></button>
+      <button class="navbtn" data-view="boite-obs"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10.5l6-3v9l-6-3"/></svg><span>Vidéo OBS</span></button>
     </nav>
     <nav class="navscroll hidden" id="navLivree" aria-label="Atelier livrée">
       <button class="navbtn" data-view="livree"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/><path d="M5.5 13.5l3-3 2 2"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Templates</span></button>
@@ -449,6 +450,39 @@
         <div><button type="button" class="btn" id="bnRetour">← Tous les moments</button></div>
         <h2 id="bnDetailTitre" tabindex="-1"></h2>
         <div class="bn-pile" id="bnDetailCorps"></div>
+      </div>
+    </section>
+    <section id="v-boite-obs" class="hidden">
+      <h1>Vidéo OBS</h1>
+      <p class="soft page-chapo">Si tu utilises OBS Studio, il peut enregistrer une vidéo de tes moments : les secondes qui les précèdent, et 5 secondes après.</p>
+      <div class="bn-pile">
+        <section class="panel" aria-labelledby="bnObsTitre">
+          <h2 id="bnObsTitre">Enregistrer les moments</h2>
+          <label class="bn-interrupteur"><span class="switch"><input type="checkbox" id="bnObsActif" role="switch" aria-describedby="bnObsAide"><span></span></span>Demander une vidéo à OBS</label>
+          <p class="muted" id="bnObsAide">Quand le jeu est lancé, l’appli démarre le tampon de relecture d’OBS, puis lui demande d’enregistrer la vidéo à chaque moment. OBS range la vidéo dans son dossier habituel.</p>
+          <label class="field bn-filtre" for="bnObsQuand">Pour quels moments<select id="bnObsQuand"><option value="tous">Tous les moments</option><option value="marques">Seulement ceux que je marque</option></select></label>
+          <p class="bn-etat" id="bnObsDerniere"></p>
+          <p class="bn-etat" id="bnObsEtatActif" role="status"></p>
+        </section>
+        <section class="panel" aria-labelledby="bnObsPrepTitre">
+          <h2 id="bnObsPrepTitre">À préparer une fois dans OBS</h2>
+          <ol class="bn-moments">
+            <li>Outils → Paramètres du serveur WebSocket : coche « Activer le serveur WebSocket », puis clique sur « Afficher les informations de connexion » et copie le mot de passe.</li>
+            <li>Paramètres → Sortie : coche « Activer le tampon de relecture » et choisis « Durée maximale d’un replay » : 30 secondes.</li>
+          </ol>
+        </section>
+        <form class="panel" id="bnObsForm" aria-labelledby="bnObsConnTitre">
+          <h2 id="bnObsConnTitre">Connexion à OBS</h2>
+          <div class="bn-champs">
+            <label class="field" for="bnObsAdresse">Adresse<input id="bnObsAdresse" type="text" autocomplete="off" spellcheck="false" aria-describedby="bnObsAdresseAide"></label>
+            <label class="field" for="bnObsPort">Port<input id="bnObsPort" type="text" inputmode="numeric" autocomplete="off"></label>
+          </div>
+          <p class="muted" id="bnObsAdresseAide">127.0.0.1 si OBS est sur ce PC. Sinon, l’adresse du PC d’OBS sur ton réseau.</p>
+          <label class="field bn-choix" for="bnObsMdp">Mot de passe du serveur<input id="bnObsMdp" type="password" autocomplete="off" aria-describedby="bnObsMdpAide"></label>
+          <p class="muted" id="bnObsMdpAide"></p>
+          <div class="bn-actions"><button type="submit" class="btn primary" id="bnObsEnregistrer">Enregistrer et tester</button><button type="button" class="btn hidden" id="bnObsOublier">Oublier le mot de passe</button></div>
+          <p class="bn-etat" id="bnObsEtat" role="status"></p>
+        </form>
       </div>
     </section>
     <!-- ===== Fonctionnalité : VTC (lot 11 de la 1.2) — fonctionnalites/vtc/ (groupe du menu d’Entreprise) ===== -->

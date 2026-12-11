@@ -35,6 +35,14 @@
 .bn-point{fill:var(--empty);stroke:var(--panel);stroke-width:2}
 .bn-point-moment{fill:var(--panel);stroke:var(--text);stroke-width:2}
 .bn-trace{max-width:560px}
+/* Page « Vidéo OBS » */
+.bn-interrupteur{display:flex;align-items:center;gap:var(--sp-12);min-height:var(--target);color:var(--text);font-weight:var(--fw-demi);cursor:pointer}
+.bn-interrupteur .switch{flex:none;width:46px;height:26px}
+.bn-champs{display:flex;flex-wrap:wrap;gap:var(--sp-12)}
+.bn-champs > .field{flex:0 1 200px}
+.bn-choix{max-width:420px}
+.bn-actions{display:flex;flex-wrap:wrap;gap:var(--sp-8)}
+#bnObsDerniere:empty, #bnObsEtatActif:empty{display:none}
 @media (forced-colors: active){
   .bn-courbe, .bn-repere{stroke:CanvasText} .bn-limite, .bn-curseur, .bn-grille{stroke:GrayText}
   .bn-point{fill:Highlight;stroke:Canvas} .bn-cle::before{border-color:CanvasText}

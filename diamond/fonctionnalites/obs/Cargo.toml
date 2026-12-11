@@ -1,0 +1,15 @@
+[package]
+name = "tch-obs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+# WebSocket (MIT / Apache-2.0), sans TLS : OBS est sur ce PC ou sur le réseau local.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+sha2 = "0.10"
+base64 = "0.22"
+# Chiffrement du système (DPAPI) et écriture sûre, comme la clé Steam.
+tch-steam = { path = "../steam" }

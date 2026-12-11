@@ -62,7 +62,8 @@
     'vtc.webhookActiver': ['vtc_webhook_activer', 'on'], 'vtc.webhookEssai': ['vtc_webhook_essai'],
     'vtc.webhookSemaine': ['vtc_webhook_semaine'],
     // Espace « Boîte noire » (Bloc 4, lots 4.7 et 4.8).
-    'boite.liste': ['boite_liste'], 'boite.lire': ['boite_lire', 'id'], 'boite.supprimer': ['boite_supprimer', 'id'], 'boite.marquer': ['boite_marquer']
+    'boite.liste': ['boite_liste'], 'boite.lire': ['boite_lire', 'id'], 'boite.supprimer': ['boite_supprimer', 'id'], 'boite.marquer': ['boite_marquer'],
+    'boite.obsEtat': ['boite_obs_etat'], 'boite.obsRegler': ['boite_obs_regler', 'patch'], 'boite.obsEssai': ['boite_obs_essai']
   };
   // Abonnements : nom du contrat → événement émis par Rust.
   const EVENEMENTS = { onSettingsChanged: 'settings-changed', onSystemAccent: 'system-accent', onHud: 'hud',
@@ -103,7 +104,7 @@
     locaux: ['preferences', 'setPreferences', 'notifier', 'alerteHud', 'stockage', 'nettoyer', 'ouvrirDossier', 'exporter', 'importer',
       'importerConfirmer', 'copies', 'restaurer', 'journal', 'diagnostic', 'onRaccourci', 'exporterTableau'],
     vtc: ['exporterFiche', 'webhook', 'webhookEnregistrer', 'webhookEffacer', 'webhookActiver', 'webhookEssai', 'webhookSemaine'],
-    boite: ['liste', 'lire', 'supprimer', 'marquer', 'onEnregistrement']
+    boite: ['liste', 'lire', 'supprimer', 'marquer', 'onEnregistrement', 'obsEtat', 'obsRegler', 'obsEssai']
   };
   const tel = {};
   for (const [groupe, noms] of Object.entries(CONTRAT)) {

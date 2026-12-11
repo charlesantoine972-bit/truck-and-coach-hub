@@ -14,7 +14,7 @@ mod vues;
 #[cfg(test)]
 mod tests_etat;
 
-pub use boite_noire::DOSSIER as DOSSIER_BOITE_NOIRE;
+pub use boite_noire::{marque_par_le_joueur as moment_marque, DOSSIER as DOSSIER_BOITE_NOIRE};
 pub use etat::{Etat, Evenement};
 pub use mission::{mission_car_job, mission_jeu};
 pub use reprise::{dossiers_classiques, reprendre_historique};

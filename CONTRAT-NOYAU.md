@@ -198,6 +198,9 @@ Diamond seulement. Enregistrements gardés pendant la conduite (60 s avant un mo
 | ⚠ `boite.supprimer(id)` | appel | `boite_supprimer` | Efface un enregistrement. | `id` | `{ok, data: true}` |
 | `boite.marquer()` | appel | `boite_marquer` | « Marquer ce moment », comme le raccourci en jeu. | rien | vrai, ou faux si le jeu n'envoie rien ou est en pause |
 | `boite.onEnregistrement(cb)` | événement | `boite-noire` | Un enregistrement vient d'être écrit. | — | son `id` |
+| `boite.obsEtat()` | appel | `boite_obs_etat` | Réglages d'OBS (crate `tch-obs`, `obs.json`). | rien | `{ok, data: {actif, quand: 'tous' ou 'marques', adresse, port, motDePasse: vrai s'il y en a un, derniere: {ok, message, at} ou null}}` |
+| ⚠ `boite.obsRegler(patch)` | appel | `boite_obs_regler` | Change ces réglages ; mot de passe chiffré par Windows, jamais renvoyé ; adresse de ce PC ou du réseau local seulement. | clés connues ; `motDePasse: ''` l'oublie | comme `obsEtat`, ou `{ok: false, error}` (rien n'est enregistré) |
+| `boite.obsEssai()` | appel | `boite_obs_essai` | Se connecte à OBS (obs-websocket 5). | rien | `{ok, data: {version, tampon: vrai s'il est lancé}}` ou `{ok: false, error}` |
 
 ## Diamond seulement : paramètres locaux (`locaux.*`)
 

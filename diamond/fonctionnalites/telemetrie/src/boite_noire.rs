@@ -407,7 +407,7 @@ fn ranger(dossier: &Path, enr: &Value) -> std::io::Result<()> {
 }
 
 /// Enregistrement à ne jamais effacer tout seul : `<ms>-marque`.
-fn marque_par_le_joueur(id: &str) -> bool { id.split_once('-').is_some_and(|(_, g)| g == Genre::Marque.nom()) }
+pub fn marque_par_le_joueur(id: &str) -> bool { id.split_once('-').is_some_and(|(_, g)| g == Genre::Marque.nom()) }
 
 /// Fichiers d'enregistrement du dossier (`<ms>-<genre>.json`).
 fn fichiers(dossier: &Path) -> Vec<PathBuf> {
