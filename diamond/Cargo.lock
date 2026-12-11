@@ -6639,7 +6639,7 @@ dependencies = [
 
 [[package]]
 name = "tch-acces"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "chrono",
  "getrandom 0.3.4",
@@ -6650,7 +6650,7 @@ dependencies = [
 
 [[package]]
 name = "tch-atelier"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "chrono",
  "decrypt_truck",
@@ -6661,7 +6661,7 @@ dependencies = [
 
 [[package]]
 name = "tch-atelier-dessin"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "serde_json",
  "vectorcraft-color",
@@ -6672,7 +6672,7 @@ dependencies = [
 
 [[package]]
 name = "tch-banc"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "serde_json",
  "sysinfo",
@@ -6682,7 +6682,7 @@ dependencies = [
 
 [[package]]
 name = "tch-carte"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "regex",
  "serde_json",
@@ -6692,7 +6692,7 @@ dependencies = [
 
 [[package]]
 name = "tch-catalogue"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "flate2",
  "serde_json",
@@ -6700,7 +6700,7 @@ dependencies = [
 
 [[package]]
 name = "tch-discord"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -6711,14 +6711,14 @@ dependencies = [
 
 [[package]]
 name = "tch-hud"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "tch-jeu"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "regex",
  "serde_json",
@@ -6728,7 +6728,7 @@ dependencies = [
 
 [[package]]
 name = "tch-livree"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "base64 0.22.1",
  "craft-dds 0.1.0 (git+https://github.com/storytold/craft-libs?rev=dc2aee15d8d4a33f6e3d02248e25026208e4b07c)",
@@ -6739,7 +6739,7 @@ dependencies = [
 
 [[package]]
 name = "tch-mises-a-jour"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "serde_json",
  "sha2 0.11.2",
@@ -6748,7 +6748,7 @@ dependencies = [
 
 [[package]]
 name = "tch-mods"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "regex",
  "serde_json",
@@ -6757,7 +6757,7 @@ dependencies = [
 
 [[package]]
 name = "tch-parametres"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "serde_json",
  "winreg",
@@ -6765,7 +6765,7 @@ dependencies = [
 
 [[package]]
 name = "tch-parametres-locaux"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "chrono",
  "serde_json",
@@ -6774,7 +6774,7 @@ dependencies = [
 
 [[package]]
 name = "tch-plugin"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "serde_json",
  "tch-telemetrie",
@@ -6782,7 +6782,7 @@ dependencies = [
 
 [[package]]
 name = "tch-steam"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "base64 0.22.1",
  "regex",
@@ -6793,7 +6793,7 @@ dependencies = [
 
 [[package]]
 name = "tch-telemetrie"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "chrono",
  "serde_json",
@@ -7144,7 +7144,7 @@ dependencies = [
 
 [[package]]
 name = "truck-coach-hub-diamond"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",

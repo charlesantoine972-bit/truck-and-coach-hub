@@ -4,6 +4,25 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
+## Diamond 1.2.2 — 11 décembre 2026 · Catalogue du jeu, nouvel Atelier livrée
+
+Mise à jour de la 1.2.1 : le Catalogue du jeu et la nouvelle présentation de l'Atelier livrée. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+
+**Nouveautés**
+
+- Catalogue du jeu, un nouvel espace (menu des espaces, après Santé de la partie) : les DLC installés et ce que chacun apporte ; pour chaque camion ou remorque du jeu, ses livrées (façon de peindre, couleurs à choisir dans le jeu, prix, DLC d'origine, fichiers qu'un mod remplace) et ses accessoires rangés par emplacement ; « Ouvrir dans l'Atelier livrée » y choisit le même modèle. Lu dans les fichiers du jeu, sans rien y changer, puis gardé jusqu'à la prochaine mise à jour du jeu.
+- Atelier livrée, nouvelle présentation : panneaux en groupes à onglets, ancrés ou flottants (menu ≡), réduits en icônes avec un volet ; barre contextuelle qu'on déplace par sa poignée (souris ou flèches) ou qu'on masque ; aperçu 3D repliable ou masquable (F9) ; options de l'outil en haut, en bas ou masquées ; menu Fenêtre complet et « Rétablir la disposition » (Ctrl + Alt + 0). La disposition est retrouvée à la réouverture.
+- Atelier livrée : panneau Couleur avec une roue (anneau de teinte et carré), curseurs Teinte, Saturation, Luminosité, champs hexadécimal et R V B, fond et contour, « Échanger » et couleurs récentes ; nouveau panneau Nuancier pour garder les couleurs de ta société.
+
+**Améliorations**
+
+- Atelier livrée : un style propre, plus doux et plus dense, en clair comme en sombre, avec des boutons d'au moins 24 px ; tout se fait au clavier.
+- Atelier livrée : Tab ne change plus l'objet sélectionné ; les messages ne décalent plus le dessin ; « Créer le mod .scs » reste visible dans une petite fenêtre.
+
+**Changements**
+
+- Atelier livrée : la roue chromatique en fenêtre est remplacée par celle du panneau Couleur ; les pastilles Fond et Contour des options ouvrent ce panneau.
+
 ## Diamond 1.2.1 — 11 décembre 2026 · Atelier livrée, carte fidèle au jeu, appli plus sûre
 
 Première version publiée de la série 1.2 (la 1.2.0 n'a circulé qu'en essai). Elle sort sur décision de Charles du 11 décembre, avec ce qui est prêt ; le catalogue du jeu, la nouvelle présentation de l'Atelier et la suite arriveront dans les mises à jour suivantes. Suivi détaillé : `TABLEAU-DE-BORD.md`.
