@@ -119,19 +119,20 @@ function livreeOublierResultat(){
 async function renderLivree(){
   if (typeof atelierEntrer === 'function') atelierEntrer();
   if (!livree.jeu) livree.jeu = typeof activeGame !== 'undefined' && activeGame === 'ats' ? 'ats' : 'ets2';
+  const voulu = livree.voulu, vouluNom = livree.vouluNom; livree.voulu = livree.vouluNom = null;   // modèle demandé par le Catalogue du jeu, lu une seule fois
   document.querySelectorAll('#livreeJeu button').forEach(b => { const on = b.dataset.jeu === livree.jeu; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   if (!window.tel || !window.tel.livree) {
     livreeBoutons();
     if (!livree.resultat) livreeApercuVide('Les templates sont tirés de ton jeu installé.');
-    livreeEtat('Disponible dans l’application installée.', false, true);
+    livreeEtat(voulu ? `${vouluNom || voulu} choisi dans le Catalogue du jeu : il sera proposé ici dans l’application installée.` : 'Disponible dans l’application installée.', false, true);
     return;
   }
   if (!livree.resultat) livreeOublierResultat();
-  await livreeListe();
+  await livreeListe(voulu);
 }
 
 /* Liste des véhicules du jeu choisi (lue une fois par jeu, moins d'une seconde) */
-async function livreeListe(){
+async function livreeListe(voulu){
   const g = livree.jeu, sel = livEl('livreeVehicule');
   if (!livree.listes[g]) {
     if (livree.occupe) return;
@@ -144,7 +145,8 @@ async function livreeListe(){
     livree.listes[g] = r.data;
   }
   if (livree.jeu !== g) return;
-  const liste = livree.listes[g], garde = sel.value;
+  // modèle demandé par le Catalogue du jeu (« Ouvrir dans l’Atelier livrée »)
+  const liste = livree.listes[g], garde = voulu || sel.value;
   const compte = {}; liste.forEach(v => { compte[v.nom] = (compte[v.nom] || 0) + 1; });
   sel.innerHTML = '<option value="">Choisis un véhicule</option>' + CATS_LIVREE.map(([cat, titre]) => {
     const vs = liste.filter(v => v.categorie === cat).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -153,6 +155,8 @@ async function livreeListe(){
   }).join('');
   if (liste.some(v => v.id === garde)) sel.value = garde;
   livreeBoutons();
+  if (voulu && sel.value === voulu) { sel.onchange(); if (!livree.resultat) livreeEtat(`${sel.selectedOptions[0].textContent} choisi depuis le Catalogue du jeu. Choisis « Préparer les templates ».`); return; }
+  if (voulu) { livreeEtat('Ce modèle du catalogue n’est pas dans la liste de l’Atelier : choisis un véhicule.', false, true); return; }
   if (!livree.resultat && !livree.occupe) livreeEtat(`${liste.length} véhicule${liste.length > 1 ? 's' : ''} trouvé${liste.length > 1 ? 's' : ''} dans ${g === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2'}.`);
 }
 
