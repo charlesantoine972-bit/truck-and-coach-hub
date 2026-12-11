@@ -630,6 +630,7 @@
           <button type="button" id="atelierIcones" aria-pressed="false" aria-label="Réduire les panneaux en icônes" title="Réduire les panneaux en icônes"><span aria-hidden="true">»</span></button>
           <span class="at-outils-sep" aria-hidden="true"></span>
           <button type="button" data-panneau="couleur" aria-pressed="true" aria-controls="atelierPanCouleur" aria-label="Couleur" title="Couleur"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-3 3-5a9 9 0 00-9-7z"/></svg></button>
+          <button type="button" data-panneau="nuancier" aria-pressed="false" aria-controls="atelierPanNuancier" aria-label="Nuancier" title="Nuancier"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
           <button type="button" data-panneau="calques" aria-pressed="true" aria-controls="atelierPanCalques" aria-label="Calques" title="Calques"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
           <button type="button" data-panneau="pieces" aria-pressed="true" aria-controls="atelierPanPieces" aria-label="Pièces" title="Pièces"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7"/></svg></button>
           <button type="button" data-panneau="proprietes" aria-pressed="false" aria-controls="atelierPanProprietes" aria-label="Propriétés" title="Propriétés"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
@@ -645,24 +646,54 @@
         <aside class="at-panneaux" id="atelierPanneaux" aria-label="Panneaux">
           <section class="at-pan" id="atelierPanCouleur" aria-labelledby="atelierPanCouleurT">
             <h2 id="atelierPanCouleurT">Couleur</h2>
-            <div class="at-couleurs">
-              <button type="button" class="at-pastille at-pastille-grande" data-couleur="#1E3A5F" data-roue="fond" aria-haspopup="dialog" aria-controls="atelierRoue" aria-expanded="false" aria-label="Couleur de premier plan (fond des objets) : #1E3A5F"></button>
-              <button type="button" class="at-pastille at-pastille-grande" data-couleur="#FFFFFF" data-nr="Couleur d’arrière-plan" data-nr-sorte="reglage" aria-label="Couleur d’arrière-plan : #FFFFFF"></button>
+            <!-- Lot B (roue.js) : proxy Fond / Contour, roue (anneau de teinte + carré saturation / luminosité), curseurs T / S / L,
+                 hexadécimal, R V B, couleurs récentes ; la couleur part au moteur par dessinPoserCouleur (dessin.js) -->
+            <div class="at-coul-tete">
+              <div class="at-proxy" role="group" aria-label="Couleur à modifier : fond ou contour">
+                <button type="button" class="at-pastille at-pastille-grande at-proxy-fond" id="atelierProxyFond" data-proxy="fond" data-couleur="#FFFFFF" aria-pressed="true" aria-label="Fond : #FFFFFF" title="Fond" tabindex="0"></button>
+                <button type="button" class="at-proxy-contour" id="atelierProxyContour" data-proxy="contour" data-couleur="#1E3A5F" aria-pressed="false" aria-label="Contour : #1E3A5F" title="Contour" tabindex="-1"></button>
+              </div>
+              <div class="at-coul-actions">
+                <button type="button" class="at-b" id="atelierEchanger" title="Échanger les couleurs du fond et du contour"><span aria-hidden="true">⇄</span> Échanger</button>
+                <button type="button" class="at-b" data-nr="Aucune couleur" data-nr-sorte="commande" title="Aucune couleur pour le fond ou le contour choisi"><span aria-hidden="true">⌀</span> Aucune</button>
+                <button type="button" class="at-b" id="atelierPipette" title="Pipette (I)">Pipette</button>
+              </div>
             </div>
-            <div class="at-ligne">
-              <label class="at-champ at-champ-col" for="atelierHex"><span>Hexadécimal</span><input type="text" id="atelierHex" value="#1E3A5F" spellcheck="false" autocomplete="off" data-nr="Couleur en hexadécimal" data-nr-sorte="reglage"></label>
-            </div>
-            <div class="at-ligne at-rvb" role="group" aria-label="Couleur en RVB">
-              <label class="at-champ at-champ-col" for="atelierR"><span>R</span><input type="number" id="atelierR" min="0" max="255" value="30" data-nr="Couleur en RVB" data-nr-sorte="reglage"></label>
-              <label class="at-champ at-champ-col" for="atelierV"><span>V</span><input type="number" id="atelierV" min="0" max="255" value="58" data-nr="Couleur en RVB" data-nr-sorte="reglage"></label>
-              <label class="at-champ at-champ-col" for="atelierB"><span>B</span><input type="number" id="atelierB" min="0" max="255" value="95" data-nr="Couleur en RVB" data-nr-sorte="reglage"></label>
+            <div class="at-coul-roue" role="group" aria-labelledby="atelierRoueT">
+              <p class="at-legende" id="atelierRoueT">Couleur du fond</p>
+              <p class="at-legende at-roue-etat" id="atelierRoueEtat"></p>
+              <div class="at-roue" id="atelierRoue">
+                <canvas width="168" height="168" aria-hidden="true"></canvas>
+                <div class="at-roue-anneau" id="atelierRoueAnneau" role="slider" tabindex="0" aria-label="Anneau de teinte" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="atelierRoueAnneauAide atelierRoueEtat"></div>
+                <div class="at-roue-carre" id="atelierRoueCarre" role="slider" tabindex="0" aria-label="Carré saturation et luminosité" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-describedby="atelierRoueCarreAide atelierRoueEtat"></div>
+              </div>
+              <span id="atelierRoueAnneauAide" hidden>Flèches : 1 degré, Maj + flèches : 15 degrés. La couleur est posée après une courte pause.</span>
+              <span id="atelierRoueCarreAide" hidden>Gauche et droite : saturation ; haut et bas : luminosité ; Maj : pas de 10 %. La couleur est posée après une courte pause.</span>
+              <div class="at-curseurs">
+                <label for="atelierCouleurT" title="Teinte">T</label><input type="range" id="atelierCouleurT" min="0" max="359" step="1" value="0" aria-label="Teinte (T)"><span class="at-curseur-val" id="atelierCouleurTVal" aria-hidden="true">0</span>
+                <label for="atelierCouleurS" title="Saturation">S</label><input type="range" id="atelierCouleurS" min="0" max="100" step="1" value="0" aria-label="Saturation (S)"><span class="at-curseur-val" id="atelierCouleurSVal" aria-hidden="true">0</span>
+                <label for="atelierCouleurL" title="Luminosité">L</label><input type="range" id="atelierCouleurL" min="0" max="100" step="1" value="100" aria-label="Luminosité (L)"><span class="at-curseur-val" id="atelierCouleurLVal" aria-hidden="true">100</span>
+              </div>
+              <div class="at-coul-valeurs">
+                <label class="at-champ at-champ-col at-coul-hex" for="atelierHex"><span>Hexadécimal</span><input type="text" id="atelierHex" value="#FFFFFF" spellcheck="false" autocomplete="off" aria-describedby="atelierMessage"></label>
+                <div class="at-coul-rvb" role="group" aria-label="Couleur en RVB">
+                  <label class="at-champ at-champ-col" for="atelierR"><span>R</span><input type="number" id="atelierR" min="0" max="255" value="255" aria-label="Rouge (R)" aria-describedby="atelierMessage"></label>
+                  <label class="at-champ at-champ-col" for="atelierV"><span>V</span><input type="number" id="atelierV" min="0" max="255" value="255" aria-label="Vert (V)" aria-describedby="atelierMessage"></label>
+                  <label class="at-champ at-champ-col" for="atelierB"><span>B</span><input type="number" id="atelierB" min="0" max="255" value="255" aria-label="Bleu (B)" aria-describedby="atelierMessage"></label>
+                </div>
+              </div>
             </div>
             <p class="at-legende" id="atelierRecentesT">Couleurs récentes</p>
-            <div class="at-couleurs" role="group" aria-labelledby="atelierRecentesT">
-              <button type="button" class="at-pastille" data-couleur="#FF8A3D" data-nr="Couleur récente" data-nr-sorte="reglage" aria-label="#FF8A3D"></button>
-              <button type="button" class="at-pastille" data-couleur="#FFFFFF" data-nr="Couleur récente" data-nr-sorte="reglage" aria-label="#FFFFFF"></button>
-              <button type="button" class="at-pastille" data-couleur="#111111" data-nr="Couleur récente" data-nr-sorte="reglage" aria-label="#111111"></button>
-              <button type="button" class="at-pastille" data-couleur="#8FB3D9" data-nr="Couleur récente" data-nr-sorte="reglage" aria-label="#8FB3D9"></button>
+            <div class="at-nuances" id="atelierRecentes" role="group" aria-labelledby="atelierRecentesT"></div>
+          </section>
+          <section class="at-pan" id="atelierPanNuancier" aria-labelledby="atelierPanNuancierT" hidden>
+            <h2 id="atelierPanNuancierT">Nuancier</h2>
+            <div id="atelierNuancierGroupes"></div>
+            <span id="atelierNuancierVideAide" hidden>« Nouvelle nuance » ajoute à ce groupe la couleur affichée dans le panneau Couleur.</span>
+            <p class="at-legende at-nuance-choisie" id="atelierNuanceChoisie">Nuance choisie : —</p>
+            <div class="at-ligne at-nuancier-actions">
+              <button type="button" class="at-b" id="atelierNuanceAjouter" title="Ajoute la couleur affichée dans le panneau Couleur au groupe « Livrée »"><span aria-hidden="true">+</span> Nouvelle nuance</button>
+              <button type="button" class="at-b" id="atelierNuanceSupprimer" title="Supprime la nuance choisie">Supprimer la nuance</button>
             </div>
           </section>
           <section class="at-pan" id="atelierPanCalques" aria-labelledby="atelierPanCalquesT">

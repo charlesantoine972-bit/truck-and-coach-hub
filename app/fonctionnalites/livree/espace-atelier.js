@@ -11,11 +11,12 @@
 
 const atEl = (id) => document.getElementById(id);
 /* Disposition (coquille de l'atelier, décision de Charles du 11 décembre 2026 : « Oui, avec les correctifs »).
-   Panneaux en groupes à onglets ; disposition « Livrée » : Couleur, Calques, Pièces devant (VALIDÉ). Le Nuancier et
-   « Fond et contour » de la maquette viendront avec leurs lots : seuls les panneaux existants sont repris. */
-const ATELIER_PANNEAUX = { couleur: 'atelierPanCouleur', calques: 'atelierPanCalques', pieces: 'atelierPanPieces', proprietes: 'atelierPanProprietes', historique: 'atelierPanHistorique' };
-const ATELIER_PAN_NOMS = { couleur: 'Couleur', calques: 'Calques', pieces: 'Pièces', proprietes: 'Propriétés', historique: 'Historique' };
-const ATELIER_LIVREE = [['couleur'], ['calques', 'historique'], ['pieces', 'proprietes']];
+   Panneaux en groupes à onglets ; disposition « Livrée » : Couleur, Calques, Pièces devant (VALIDÉ). Nuancier : lot B
+   (roue.js) ; « Fond et contour » de la maquette viendra avec le lot C. Une disposition gardée d'avant le Nuancier reste
+   valide : le Nuancier est alors proposé par Fenêtre et la bande d'icônes. */
+const ATELIER_PANNEAUX = { couleur: 'atelierPanCouleur', nuancier: 'atelierPanNuancier', calques: 'atelierPanCalques', pieces: 'atelierPanPieces', proprietes: 'atelierPanProprietes', historique: 'atelierPanHistorique' };
+const ATELIER_PAN_NOMS = { couleur: 'Couleur', nuancier: 'Nuancier', calques: 'Calques', pieces: 'Pièces', proprietes: 'Propriétés', historique: 'Historique' };
+const ATELIER_LIVREE = [['couleur', 'nuancier'], ['calques', 'historique'], ['pieces', 'proprietes']];
 const ATELIER_DISPO = () => ({
   groupes: ATELIER_LIVREE.map((o, i) => ({ id: 'g' + i, onglets: o.slice(), actif: o[0], flottant: false, replie: false, x: 0, y: 0 })),
   icones: false, bandeau: true, barre: { libre: false, epingle: false, x: 0, y: 0 }, options: 'haut', secondeVisible: true, secondeRepliee: false, regles: true, seconde: 300,
@@ -43,9 +44,10 @@ const atEsc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&':
 let atelierMessageMinuterie = 0;
 function atelierMessage(texte){
   const e = atEl('atelierMessage');
-  e.textContent = texte;
   clearTimeout(atelierMessageMinuterie);
-  atelierMessageMinuterie = setTimeout(() => { if (e.textContent === texte) e.textContent = ''; }, 12000);
+  const poser = () => { e.textContent = texte; atelierMessageMinuterie = setTimeout(() => { if (e.textContent === texte) e.textContent = ''; }, 12000); };
+  // Même message une seconde fois : vidé puis réécrit, pour que le lecteur d'écran le relise
+  if (e.textContent === texte) { e.textContent = ''; atelierMessageMinuterie = setTimeout(poser, 60); } else poser();
 }
 function atelierNonRelie(nom, sorte){
   atelierMessage({
@@ -338,6 +340,7 @@ let atelierMajOutils = () => {}, atelierMajBandeau = () => {}, atelierMajBande =
 function atelierMode(mode, annoncer){
   if (!ATELIER_MODES[mode]) mode = 'peinture';
   atelier.mode = mode; atelierGarder();
+  if (typeof couleurMajEtat === 'function') couleurMajEtat();   // mention « pas posée : mode Dessin » du panneau Couleur
   const sec = atEl('v-livree');
   sec.dataset.mode = mode;
   document.querySelectorAll('[data-atelier-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.atelierMode === mode ? 'true' : 'false'));
@@ -409,9 +412,11 @@ function atelierRendreOptions(o){
   }
   opts.forEach(x => {
     if (x === '|') { h += '<span class="at-sep" aria-hidden="true"></span>'; return; }
-    const [sorte, nom, val, nomLong] = x;
+    const [sorte, nom, defaut, nomLong] = x;
+    const val = sorte === 'pastille' && typeof couleurValeur === 'function' ? couleurValeur(nom === 'Fond' ? 'fond' : 'contour') : defaut;
     if (sorte === 'champ') h += `<label class="at-champ"><span>${atEsc(nom)}</span><input type="text"${nomLong ? ` aria-label="${atEsc(nomLong)}"` : ''} value="${atEsc(val)}" spellcheck="false" autocomplete="off" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"></label>`;
-    else if (sorte === 'pastille') h += `<span class="at-champ"><span id="atOpt${atEsc(nom)}">${atEsc(nom)}</span><button type="button" class="at-pastille" data-couleur="${val}" aria-labelledby="atOpt${atEsc(nom)}" aria-describedby="atOpt${atEsc(nom)}Val" data-roue="${nom === 'Fond' ? 'fond' : 'contour'}" aria-haspopup="dialog" aria-controls="atelierRoue" aria-expanded="${typeof roueOuverte === 'function' && roueOuverte() && !(roue.ouvreur && roue.ouvreur.isConnected && roue.ouvreur.closest('#atelierPanneaux')) && roue.quoi === (nom === 'Fond' ? 'fond' : 'contour')}"></button><span class="sr-only" id="atOpt${atEsc(nom)}Val">${val}</span></span>`;
+    // Pastilles Fond / Contour : amènent le panneau Couleur devant, sur ce proxy (roue.js : couleurAmener)
+    else if (sorte === 'pastille') h += `<span class="at-champ"><span id="atOpt${atEsc(nom)}">${atEsc(nom)}</span><button type="button" class="at-pastille" data-couleur="${val}" aria-labelledby="atOpt${atEsc(nom)}" aria-describedby="atOpt${atEsc(nom)}Val" data-roue="${nom === 'Fond' ? 'fond' : 'contour'}" aria-controls="atelierPanCouleur" title="Choisir dans le panneau Couleur"></button><span class="sr-only" id="atOpt${atEsc(nom)}Val">${val}</span></span>`;
     else if (sorte === 'case') h += `<label class="livree-case"><input type="checkbox" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"> ${atEsc(nom)}</label>`;
     else if (sorte === 'bascule') h += `<button type="button" class="at-b" aria-pressed="false" data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${atEsc(nom)}</button>`;
     else if (sorte === 'choix') h += `<label class="at-champ"><span>${atEsc(nom)}</span><select data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${val.map(v => `<option>${atEsc(v)}</option>`).join('')}</select></label>`;
@@ -867,7 +872,8 @@ function atelierOuvrirAide(){
       <li>Exporter le template en PNG (panneau Pièces, menu Fichier, « … » de la barre contextuelle).</li>
       <li>Importer ta livrée (PNG, JPEG, WebP) et la voir sur le véhicule et sur la toile, sous le template.</li>
       <li>Dessiner en vectoriel en mode Dessin (moteur de VectorCraft) : Sélection, Sélection directe, Plume, Formes (rectangle), Texte (polices de ce PC) ; annuler, rétablir, couper, copier, coller, grouper, refléter, aligner sur la pièce, unir, soustraire, intersection (menus Édition, Objet, Sélection).</li>
-      <li>Choisir la couleur du fond et du contour sur une roue chromatique, en hexadécimal ou en R, V, B (pastilles du panneau Couleur et des options de l’outil).</li>
+      <li>Choisir la couleur du fond et du contour dans le panneau Couleur : roue (anneau de teinte, carré saturation et luminosité), curseurs T, S, L, hexadécimal, R, V, B, couleurs récentes, « Échanger » ; les pastilles Fond et Contour des options de l’outil y mènent.</li>
+      <li>Garder ses couleurs dans le Nuancier (groupes « Livrée » et « Couleurs de base », nouvelle nuance, supprimer la nuance), gardé sur ce PC.</li>
       <li>Importer un logo ou un dessin SVG en formes modifiables (menu Fichier).</li>
       <li>Zoomer et déplacer la toile à plat (outils Main et Zoom, menu Affichage, Ctrl + molette).</li>
       <li>Ton dessin est gardé : il est enregistré pièce par pièce et retrouvé à la réouverture.</li>
@@ -1059,7 +1065,7 @@ function atelierClavier(e){
     e.preventDefault(); e.stopPropagation(); atelierFermerVolet(true);
   }));
   document.addEventListener('pointerdown', e => {
-    if (!atelierVolet || e.target.closest('.at-grp-volet, #atelierBande [data-panneau], .at-menu, #atelierRoue')) return;
+    if (!atelierVolet || e.target.closest('.at-grp-volet, #atelierBande [data-panneau], .at-menu, #atelierOptions [data-roue]')) return;
     const v = document.querySelector('.at-grp-volet');
     atelierFermerVolet(!!(v && v.contains(document.activeElement)));
   });
@@ -1076,7 +1082,9 @@ function atelierClavier(e){
   // Aide dans la barre d'état pendant que le focus est sur une poignée ou dans les actions de la barre ; l'aide de l'outil revient ensuite
   const AIDE_FOCUS = [['#atelierBandeauPoignee', 'Flèches : déplacer · Maj + flèches : grand pas · Tab : actions de la barre · Échap : revenir'],
     ['#atelierBandeauBarre', 'Flèches : d’une action à l’autre · Maj + Tab : poignée pour déplacer · F6 ou Échap : revenir · × masque (Ctrl + . la réaffiche)'],
-    ['[data-grp-poignee]', 'Flèches : déplacer le groupe · Maj + flèches : grand pas']];
+    ['[data-grp-poignee]', 'Flèches : déplacer le groupe · Maj + flèches : grand pas'],
+    ['#atelierRoueAnneau', '← → teinte · Maj : 15° · posée après une pause'],
+    ['#atelierRoueCarre', '← → saturation · ↑ ↓ luminosité · Maj : 10 % · posée après une pause']];
   let astuceOutil = null;
   const astuceRendre = () => { if (astuceOutil !== null) { atEl('atelierAstuce').innerHTML = astuceOutil; astuceOutil = null; } };
   sec.addEventListener('focusin', e => {

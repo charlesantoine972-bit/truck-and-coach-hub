@@ -306,16 +306,43 @@ ol.at-liste{counter-reset:none}
   .at-onglets [role="tab"][aria-selected="true"]{outline:2px solid Highlight;outline-offset:-2px}
   .at-grp-flottant,.at-bandeau-boite{border-color:CanvasText}
 }
-/* Roue chromatique (roue.js) : fenêtre ouverte depuis une pastille de couleur, rien à l'écran quand elle est fermée */
-.at-roue{position:fixed;z-index:45;width:208px;max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border:var(--border) solid var(--line-fort);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
-.at-roue[hidden]{display:none}
-.at-roue-tete{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.at-roue h2{margin:0;font-size:var(--fs-second);font-weight:var(--fw-demi);color:var(--text)}
-.at-roue .at-groupe .at-b{flex:1}
-.at-roue .at-groupe .at-b:not([aria-pressed="true"]){border-color:var(--line)}
-.at-roue-disque{width:176px;height:176px;align-self:center;cursor:crosshair;touch-action:none;forced-color-adjust:none}
-.at-roue .at-champ input[type="range"]{width:100%;height:auto;padding:0;border:0;background:none;accent-color:var(--text)}
-.at-roue span.at-pastille{cursor:default}
-@media (max-height:640px){ .at-roue-disque{width:120px;height:120px} }
-.at-roue .at-champ input[type="text"]{width:120px}
-.at-roue .at-rvb .at-champ input{width:56px}
+/* Panneau Couleur (roue.js, lot B) : proxy Fond / Contour, roue, curseurs T / S / L, hexadécimal et R V B, couleurs récentes.
+   La couleur des proxys, de la roue et des pastilles est du contenu (posée par le script), pas un token. */
+.at-coul-tete{display:flex;gap:12px;align-items:flex-start}
+.at-proxy{position:relative;width:56px;height:56px;flex:none}
+.at-proxy button{position:absolute;width:32px;height:32px;padding:0;box-sizing:border-box;border-radius:var(--radius-sm);cursor:pointer;forced-color-adjust:none}
+.at-proxy-fond{left:0;top:0;z-index:1}
+/* Contour : carré creux, bord à la couleur du contour, liserés intérieur et extérieur pour se détacher du fond */
+.at-proxy-contour{right:0;bottom:0;z-index:1;border:7px solid;background:var(--panel);box-shadow:0 0 0 var(--border) var(--line-fort),inset 0 0 0 var(--border) var(--line-fort)}
+.at-proxy [aria-pressed="true"]{z-index:2}
+.at-proxy button:focus-visible{z-index:3;outline-offset:2px}
+.at-coul-actions{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.at-coul-actions .at-b{padding:0 6px}
+/* Mention sous le titre de la roue (« se pose en mode Dessin »…) : ligne réservée, toujours une seule ligne, la roue ne bouge pas */
+.at-roue-etat{height:1.45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-coul-roue{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0;min-width:0}
+.at-roue{position:relative;width:168px;height:168px;align-self:center;cursor:crosshair;touch-action:none}
+.at-roue canvas{display:block;width:168px;height:168px;forced-color-adjust:none}
+.at-roue-anneau{position:absolute;inset:0;border-radius:50%}
+.at-roue-carre{position:absolute;left:40px;top:40px;width:88px;height:88px}
+.at-roue-anneau:focus-visible,.at-roue-carre:focus-visible{outline-offset:2px}
+.at-curseurs{display:grid;grid-template-columns:14px minmax(0,1fr) 28px;gap:0 6px;align-items:center;color:var(--muted)}
+.at-curseurs input[type="range"]{width:100%;height:24px;margin:0;accent-color:var(--text)}
+.at-curseur-val{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.at-coul-valeurs{display:flex;gap:4px;align-items:flex-end}
+.at-coul-hex{flex:1.6 1 0;min-width:0}
+.at-coul-rvb{flex:3 1 0;min-width:0;display:flex;gap:4px}
+.at-coul-rvb .at-champ{flex:1 1 0;min-width:0}
+.at-pan .at-coul-valeurs .at-champ input{width:100%;padding:0 4px}
+/* Pastilles des couleurs récentes et du nuancier : grille, une seule tabulation par grille (flèches dedans) */
+.at-nuances{display:flex;flex-wrap:wrap;gap:3px;min-height:24px;align-items:center}
+.at-nuances .at-pastille[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--text)}
+.at-nuancier-nom{margin-top:2px}
+/* Groupe vide et groupe rempli : même hauteur (les boutons dessous ne bougent pas) ; filet au-dessus des actions */
+#atelierNuancierGroupes .at-nuances{min-height:24px}
+.at-nuancier-vide{height:24px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-nuance-choisie{font-variant-numeric:tabular-nums;user-select:text}
+.at-nuancier-actions{border-top:var(--border) solid var(--line);padding-top:4px}
+@media (forced-colors:active){
+  .at-proxy [aria-pressed="true"],.at-nuances .at-pastille[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:2px}
+}

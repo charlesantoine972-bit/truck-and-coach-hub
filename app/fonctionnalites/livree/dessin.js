@@ -323,29 +323,37 @@ function dessinMajInterface(){
   const c = e && e.cadre, px = (n) => `${Math.round(n)} px`;
   champ('Position X', c ? px(c[0]) : '0 px'); champ('Position Y', c ? px(c[1]) : '0 px'); champ('Largeur', c ? px(c[2]) : '0 px'); champ('Hauteur', c ? px(c[3]) : '0 px');
   const past = (nom, v) => { const b = document.querySelector(`#atelierOptions .at-pastille[aria-labelledby="atOpt${nom}"]`); if (b && v) { b.dataset.couleur = v; b.style.background = v; const s = atEl(`atOpt${nom}Val`); if (s) s.textContent = v; } };
-  if (e) { past('Fond', e.fond); past('Contour', e.contour); if (e.fond) dessinCouleurAffichee(e.fond.toUpperCase()); }
+  if (e) { past('Fond', e.fond); past('Contour', e.contour); if (typeof couleurMoteur === 'function') couleurMoteur(e.fond, e.contour); }
+  if (typeof couleurMajEtat === 'function') couleurMajEtat();   // mention « pas posée : … » du panneau Couleur (pièce ouverte ou fermée)
   if (typeof atelierMaj === 'function' && !dessinMajInterface.dedans) { dessinMajInterface.dedans = true; try { atelierMaj(); } finally { dessinMajInterface.dedans = false; } }
   // Historique : les étapes réelles du moteur, puis celles de l'atelier
   if (typeof atelierRendreHisto === 'function') atelierRendreHisto();
 }
-/* Panneau Couleur : la couleur de premier plan, en hexadécimal et en R, V, B */
-function dessinCouleurAffichee(hex){
-  const pose = (id, v) => { const i = atEl(id); if (i && document.activeElement !== i) { i.value = v; i.defaultValue = v; } };
-  const n = parseInt(hex.slice(1), 16);
-  pose('atelierHex', hex); pose('atelierR', String(n >> 16 & 255)); pose('atelierV', String(n >> 8 & 255)); pose('atelierB', String(n & 255));
-  const p = document.querySelector('#atelierPanCouleur .at-pastille-grande');
-  if (p) { p.dataset.couleur = hex; p.style.background = hex; p.setAttribute('aria-label', 'Couleur de premier plan (fond des objets) : ' + hex); }
+/* Pourquoi la couleur ne peut pas être posée maintenant (seule source de ces messages, pour dessin.js et roue.js) :
+   { long : message affiché, court : mention sous le titre de la roue, qui parle des prochaines couleurs } ; null si elle peut l'être */
+function dessinRaisonCouleur(){
+  if (dessinActif()) return null;
+  if (!dessinDispo()) return { long: 'La couleur ne peut pas être posée : le moteur de dessin n’est pas disponible.', court: 'moteur de dessin absent' };
+  if (atelier.mode !== 'dessin') return { long: 'La couleur se pose en mode Dessin : passe en mode Dessin (touche 1).', court: 'se pose en mode Dessin' };
+  if (!livreeTemplateChoisi() || atEl('livreeFeuille').hidden) return { long: 'La couleur se pose sur une pièce : choisis-en une dans le panneau Pièces.', court: 'se pose sur une pièce' };
+  return { long: 'La pièce affichée n’est pas encore ouverte en dessin : attends un instant ; si rien ne change, choisis-la de nouveau dans le panneau Pièces.', court: 'pièce pas encore ouverte' };
 }
-/* Couleur du fond ou du contour (panneau Couleur, roue chromatique) : prochains objets et sélection, en mode Dessin */
+const dessinMessageCouleur = () => { const r = dessinRaisonCouleur(); return r ? r.long : ''; };
+/* Couleur du fond ou du contour (panneaux Couleur et Nuancier, roue.js) : prochains objets et sélection, en mode Dessin.
+   muet : vrai = rien n'est annoncé ; texte = annoncé à la place de la phrase habituelle.
+   Rend une promesse : vrai si le moteur a posé la couleur (« Échanger » n'envoie la seconde que si la première est posée). */
 function dessinPoserCouleur(quoi, hex, muet){
-  if (!dessinActif()) { atelierMessage('La couleur se pose en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.'); return; }
-  dessinEnvoyer(async () => {
+  const reste = () => typeof couleurValeur === 'function' ? ` Le ${quoi} reste ${couleurValeur(quoi)}.` : '';
+  if (!dessinActif()) { atelierMessage(dessinMessageCouleur() + reste()); return Promise.resolve(false); }
+  let pose = false;
+  return dessinEnvoyer(async () => {
     const r = await window.tel.livree.dessinCouleur(quoi, hex).catch(er => ({ ok: false, error: er.message }));
-    if (!r.ok) { atelierMessage(r.error); return; }
-    if (quoi === 'fond') dessinCouleurAffichee(hex);
+    if (!r.ok) { atelierMessage(r.error + reste()); if (typeof couleurRevenir === 'function') couleurRevenir(); return; }   // le panneau revient à la couleur posée
+    pose = true;
     await dessinReponse(r, true);
-    if (!muet) announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
-  });
+    if (typeof muet === 'string') announce(muet);
+    else if (!muet) announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);
+  }).then(() => pose);
 }
 /* Lignes du panneau Calques et des Propriétés propres au dessin (appelé par atelierMaj) */
 function dessinCalques(li){
@@ -440,21 +448,7 @@ function dessinImporterSvg(){
 (function dessinBrancher(){
   if (!atEl('v-livree')) return;
   dessinBrancherToile();
-  // Panneau Couleur : hexadécimal ou R, V, B → fond des prochains objets et de la sélection (mode Dessin)
-  atEl('v-livree').addEventListener('change', (e) => {
-    const id = e.target.id;
-    if (!['atelierHex', 'atelierR', 'atelierV', 'atelierB'].includes(id) || !dessinActif()) return;
-    e.stopImmediatePropagation();
-    let hex;
-    if (id === 'atelierHex') hex = String(e.target.value).trim();
-    else {
-      const v = ['atelierR', 'atelierV', 'atelierB'].map(i => Math.round(Number(atEl(i).value)));
-      if (v.some(n => !Number.isFinite(n) || n < 0 || n > 255)) { e.target.value = e.target.defaultValue; atelierMessage('Chaque valeur R, V, B va de 0 à 255.'); return; }
-      hex = '#' + v.map(n => n.toString(16).padStart(2, '0')).join('');
-    }
-    if (!/^#?[0-9a-f]{6}$/i.test(hex)) { e.target.value = e.target.defaultValue; atelierMessage('Écris la couleur en hexadécimal, par exemple #1E3A5F.'); return; }
-    dessinPoserCouleur('fond', '#' + hex.replace('#', '').toUpperCase());
-  }, true);
+  // Panneau Couleur (hexadécimal, R V B, roue) : roue.js, par dessinPoserCouleur
   const CHAMPS = { 'Position X': 'x', 'Position Y': 'y', 'Largeur': 'largeur', 'Hauteur': 'hauteur' };
   atEl('v-livree').addEventListener('change', (e) => {
     const i = e.target.closest('#atelierOptions input[aria-label]'), champ = i && CHAMPS[i.getAttribute('aria-label')];
