@@ -1,4 +1,4 @@
-/* Espace du jeu → VTC (lot 11 de la 1.2) : fiche chauffeur, Discord de la VTC, Prêt pour le convoi.
+/* Entreprise → VTC (lot 11 de la 1.2) : fiche chauffeur, Discord de la VTC, Prêt pour le convoi.
    Seulement des tokens (app/commun/tokens.css) ; l'accent orange reste réservé aux actions. */
 .vtc-pile{display:flex;flex-direction:column;gap:var(--gap-bloc);max-width:960px}
 .vtc-pile > .panel{display:flex;flex-direction:column;gap:var(--sp-12)}
@@ -29,4 +29,7 @@
 .vtc-mods{margin:0;padding-left:var(--sp-20);line-height:1.7;font-size:var(--fs-second);color:var(--soft)}
 
 /* Entrées du menu (même rendu que les autres, sans style en ligne) */
-#navHub .navbtn[data-view^="vtc-"] > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#navEntreprise .navbtn[data-view^="vtc-"] > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Dans le menu d'Entreprise, les entrées sont hors groupe : le groupe VTC s'aligne sur elles ; en menu réduit, un filet le sépare (titre masqué) */
+#navSecVtc + .navgroup{padding-left:0}
+[data-nav="mini"] #navSecVtc + .navgroup{border-top:var(--border) solid var(--line);margin-top:6px;padding-top:6px}

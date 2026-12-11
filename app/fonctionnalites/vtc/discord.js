@@ -1,4 +1,4 @@
-/* Espace du jeu → VTC → Discord de la VTC (lot 11 de la 1.2, demande de Charles).
+/* Entreprise → VTC → Discord de la VTC (lot 11 de la 1.2, demande de Charles).
    Le joueur colle l'adresse d'un webhook de son salon ; Rust la vérifie, la chiffre par Windows comme la clé Steam
    et ne la renvoie jamais. Rien n'est envoyé tant que l'interrupteur est éteint (essai compris).
    Envoyés ensuite : chaque livraison (trajet, cargaison, km, note, bénéfice) et le rapport de la semaine passée.

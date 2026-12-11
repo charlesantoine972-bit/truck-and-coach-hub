@@ -9,7 +9,7 @@ const lastView = { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', e
    et Éditeur de partie (côté editeur : réglage « Éditeur de partie » par jeu, masqué en entier par le Mode réaliste : fonctionnalites/modes/modes.js) */
 const EDITEUR_VIEWS = ['at-carriere', 'at-camion', 'at-remorque', 'at-coach'];
 /* Espace Entreprise : même mécanique que l'espace Paramètres (le menu du Hub est remplacé par le sien, avec Retour) */
-const ENT_VIEWS = ['entreprise', 'feuilleRoute', 'flotte', 'garages', 'finances', 'telemetrie'];
+const ENT_VIEWS = ['entreprise', 'feuilleRoute', 'flotte', 'garages', 'finances', 'telemetrie', 'vtc-fiche', 'vtc-discord', 'vtc-convoi'];   // VTC : groupe du menu d'Entreprise (demande de Charles du 10 décembre)
 const EN_JEU_VIEWS = ['accueil', 'cartePerso', 'hud', 'modes'];
 let lastEnJeu = 'accueil';   // page du groupe « Général » (ex-« En jeu ») où revenir avec Retour
 let atelierPrecedent = 'hub';   // espace d'où l'on est venu dans l'Atelier livrée (bouton « ← espace précédent » : fonctionnalites/livree/espace-atelier.js)

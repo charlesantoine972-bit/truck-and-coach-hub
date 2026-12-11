@@ -1,4 +1,4 @@
-/* Espace du jeu → VTC → Prêt pour le convoi (lot 11 de la 1.2, demande de Charles).
+/* Entreprise → VTC → Prêt pour le convoi (lot 11 de la 1.2, demande de Charles).
    La liste des mods requis (collée par le joueur) est comparée aux mods actifs du profil choisi, d'après l'analyse
    des mods existante (mods.analyser, même cache que Santé de la partie → Mods). Vérifie aussi les 128 places
    (atelier.convoy), le profil (atelier.profiles) et le plugin (pluginStatus). Rien n'est modifié ici : chaque

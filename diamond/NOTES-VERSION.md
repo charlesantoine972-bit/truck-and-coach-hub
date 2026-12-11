@@ -4,6 +4,14 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
+## Diamond, prochaine mise à jour — en préparation · VTC dans Entreprise
+
+Prochaine mise à jour, publiée sur décision de Charles. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+
+**Changements**
+
+- Le groupe VTC (fiche chauffeur, Discord de la VTC, « Prêt pour le convoi ») est maintenant dans Entreprise : ouvre « Entreprise » dans le menu de l'espace du jeu, il est en bas. Ses pages ne changent pas.
+
 ## Diamond 1.2.2 — 11 décembre 2026 · Catalogue du jeu, nouvel Atelier livrée
 
 Mise à jour de la 1.2.1 : le Catalogue du jeu et la nouvelle présentation de l'Atelier livrée. Suivi détaillé : `TABLEAU-DE-BORD.md`.

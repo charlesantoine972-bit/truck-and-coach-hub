@@ -1,4 +1,4 @@
-/* Espace du jeu → VTC → Fiche chauffeur (lot 11 de la 1.2, demande de Charles : une sorte de « CV » pour
+/* Entreprise → VTC → Fiche chauffeur (lot 11 de la 1.2, demande de Charles : une sorte de « CV » pour
    candidater à une VTC). Km chargés et à vide, livraisons, note moyenne (la note A à E du débrief), régularité.
    Seulement l'historique réel de l'appli : snapshot().totals et journal() (300 dernières missions, jours roulés).
    Marquée « Déclaratif » : sans serveur, la VTC ne peut pas vérifier ces chiffres.

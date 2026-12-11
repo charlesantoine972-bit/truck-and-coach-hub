@@ -209,7 +209,7 @@ Fonctions ajoutées par Diamond (`diamond/coquille/src/pont.js` → `diamond/coq
 | ⚠ `locaux.exporterTableau(contenu)` | appel | `locaux_exporter_tableau` | Changements du tableau de bord (Paramètres → Avancé, mode développeur) enregistrés où le joueur choisit. Contenu vérifié : JSON, 1 Mo au plus. Branchée dans le pont le 9 décembre 2026 (constat f des agents). | texte JSON | `data = {fichier}` ou `null` (annulé) |
 | `locaux.onRaccourci(cb)` | événement | `raccourci-jeu` | Raccourci en jeu pressé (tauri-plugin-global-shortcut). | — | `'hud'` ou `'bandeau'` |
 
-## Diamond seulement : espace du jeu → VTC (`vtc.*`, lot 11 de la 1.2)
+## Diamond seulement : Entreprise → VTC (`vtc.*`, lot 11 de la 1.2)
 
 Ajoutées le 9 décembre 2026 (`diamond/coquille/src/pont.js` → `diamond/coquille/src/commandes/vtc.rs`, logique du webhook dans `diamond/fonctionnalites/discord/src/webhook.rs`). Interface : `app/fonctionnalites/vtc/`. « Prêt pour le convoi » n'a pas de fonction propre : il réutilise `mods.analyser`, `atelier.profiles`, `atelier.convoy` et `pluginStatus`. Réponses `{ok, data}` ou `{ok: false, error}`, jamais de rejet. **L'adresse du webhook n'est jamais renvoyée à l'interface ni écrite dans un message.** Client HTTPS des envois : celui de `tch-steam` (`http::envoyer_json` : rustls, HTTPS seulement, 10 s, aucune redirection), à fusionner dans le client unique du lot 7.
 

@@ -1,4 +1,4 @@
-//! Espace du jeu → VTC (lot 11 de la 1.2) : export de la fiche chauffeur et webhook Discord de la VTC.
+//! Entreprise → VTC (lot 11 de la 1.2) : export de la fiche chauffeur et webhook Discord de la VTC.
 //! « Prêt pour le convoi » n'a pas de commande propre : il réutilise `mods.analyser`, `atelier.profiles`,
 //! `atelier.convoy` et `pluginStatus`.
 //! Réponses `{ok, data}` (ou `{ok: false, error}`), jamais d'exception. L'adresse du webhook ne revient jamais.

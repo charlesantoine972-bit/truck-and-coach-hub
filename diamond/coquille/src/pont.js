@@ -54,7 +54,7 @@
     'locaux.restaurer': ['locaux_copie_restaurer', 'nom', 'interface'], 'locaux.journal': ['locaux_journal', 'niveau', 'corps'],
     'locaux.diagnostic': ['locaux_diagnostic', 'avecReglages', 'interface'],
     'locaux.exporterTableau': ['locaux_exporter_tableau', 'contenu'],
-    // Espace du jeu → VTC (lot 11 de la 1.2) : fiche chauffeur et webhook Discord de la VTC.
+    // Entreprise → VTC (lot 11 de la 1.2) : fiche chauffeur et webhook Discord de la VTC.
     'vtc.exporterFiche': ['vtc_fiche_exporter', 'format', 'donnees'], 'vtc.webhook': ['vtc_webhook_etat'],
     'vtc.webhookEnregistrer': ['vtc_webhook_enregistrer', 'adresse'], 'vtc.webhookEffacer': ['vtc_webhook_effacer'],
     'vtc.webhookActiver': ['vtc_webhook_activer', 'on'], 'vtc.webhookEssai': ['vtc_webhook_essai'],

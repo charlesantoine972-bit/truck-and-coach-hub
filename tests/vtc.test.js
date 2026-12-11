@@ -1,4 +1,4 @@
-// Espace du jeu → VTC (lot 11 de la 1.2) : fiche chauffeur, Discord de la VTC, Prêt pour le convoi.
+// Entreprise → VTC (lot 11 de la 1.2) : fiche chauffeur, Discord de la VTC, Prêt pour le convoi.
 // Calculs purs sur des données fabriquées (sans navigateur), et branchement dans l'interface et le pont.
 // La logique du webhook (adresse, chiffrement, activation, messages) est testée en Rust (tch-discord, webhook.rs).
 const { test } = require('node:test');
@@ -118,16 +118,18 @@ test('convoi : 128 places, profil et plugin vérifiés ; tout prêt seulement si
   assert.equal(plain(B.vtcControles({ analyse: null, demandes: [], comparaison: { manquants: 0 }, profil: 'x', convoi: null, plugin: pluginOk }))[3].etat, 'non');
 });
 
-test('VTC branché : menu de l’espace du jeu (pas Entreprise), pages, pont, contrat, sans style en ligne', () => {
+test('VTC branché : menu d’Entreprise (plus dans l’espace du jeu), pages, pont, contrat, sans style en ligne', () => {
   const html = lire('app/index.html');
   const hub = html.slice(html.indexOf('<nav class="navscroll" id="navHub"'), html.indexOf('</nav>', html.indexOf('id="navHub"')));
   const ent = html.slice(html.indexOf('id="navEntreprise"'), html.indexOf('</nav>', html.indexOf('id="navEntreprise"')));
   for (const v of ['vtc-fiche', 'vtc-discord', 'vtc-convoi']) {
-    assert.ok(hub.includes(`data-view="${v}"`), `${v} dans le menu de l’espace du jeu`);
-    assert.ok(!ent.includes(v), `${v} hors de l’espace Entreprise (gelé)`);
+    assert.ok(ent.includes(`data-view="${v}"`), `${v} dans le menu d’Entreprise`);
+    assert.ok(!hub.includes(v), `${v} plus dans le menu de l’espace du jeu`);
     const sec = html.slice(html.indexOf(`<section id="v-${v}"`), html.indexOf('</section>', html.indexOf(`<section id="v-${v}"`)));
     assert.ok(sec.length > 100 && !/style="/.test(sec), `section v-${v} présente, sans style en ligne`);
   }
+  // une page VTC ouvre l’espace Entreprise (son menu, avec Retour)
+  assert.ok(/ENT_VIEWS = \[[^\]]*'vtc-fiche', 'vtc-discord', 'vtc-convoi'\]/.test(lire('app/commun/navigation.js')), 'pages VTC dans ENT_VIEWS');
   for (const f of ['fiche.js', 'discord.js', 'convoi.js', 'vtc.js']) {
     assert.ok(html.includes(`<script src="fonctionnalites/vtc/${f}"></script>`), f);
     assert.ok(lire(`app/fonctionnalites/vtc/${f}`).split('\n').length < 300, `${f} : moins de 300 lignes`);
