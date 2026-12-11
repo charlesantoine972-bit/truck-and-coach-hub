@@ -549,3 +549,124 @@ fn nom_d_accessoire_en_anglais_si_absent_en_francais() {
     assert_eq!((rampe.nom.as_str(), rampe.nom_traduit), ("Dutch roof bar", true));
     let _ = std::fs::remove_dir_all(d);
 }
+
+const REGLAGES: &str = "\tname: \"@@pj_bulles@@\"\n\tprice: 12500\n\tunlock: 5\n\tbase_color: (0.39, 0.5, 0.7)\n\tbase_color_locked: false\n\tcolor_variant[]: (0.1, 0.2, 0.3)\n\tcolor_variant[]: (1, 1, 1)\n\tmask_r_color: (0.1, 0.1, 0.2)\n\tmask_r_locked: true\n\tmask_g_color: (0, 0, 0)\n\tpart_type: \"aftermarket\"\n";
+
+#[test]
+fn livrees_du_jeu_des_dlc_et_du_dossier() {
+    use crate::livrees::{livrees, Mode};
+    let d = dossier_temporaire("livrees");
+    let pj = "def/vehicle/truck/scania.s_2016/paint_job";
+    let bulles = "SiiNunit\n{\naccessory_paint_job_data : bulles_a.scania.s_2016.paint_job\n{\n@include \"bulles_settings.sui\"\n\tpaint_job_mask: \"/vehicle/pj/bulles.tobj\"\n\tsuitable_for[]: \"highline.scania.s_2016.cabin\"\n}\n}\n";
+    let unie = "SiiNunit\n{\naccessory_paint_job_data : color0.scania.s_2016.paint_job\n{\n\tname: \"@@pj_unie@@\"\n\tprice: 5200\n\tbase_color: (1, 1, 1)\n\tbase_color_locked: false\n\tstock: true\n}\n}\n";
+    let metal = "SiiNunit\n{\naccessory_paint_job_data : met.scania.s_2016.paint_job\n{\n\tname: \"Metal\"\n\tpaint_job_mask: \"/vehicle/pj/met.tobj\"\n\tairbrush: true\n\tflipflake: true\n\tflake_color: (1, 1, 1)\n\tflake_color_locked: false\n\tflip_color: (0, 0, 0.4)\n\tbase_texture_override: true\n\talternate_uvset: true\n}\n}\n";
+    let perdu = "accessory_paint_job_data : perdu.x.paint_job\n{\n@include \"absent.sui\"\n}\n}\n";
+    let acc = "SiiNunit\n{\nsimple_paint_job_data : .ovr0\n{\n\tpaint_job_mask: \"/vehicle/pj/bulles_acc.tobj\"\n\tacc_list[]: \"sideskirt.4x2_p\"\n}\n}\n";
+    let pj_acc = format!("{pj}/accessory");
+    let base = fabriquer(
+        &[
+            (&format!("{pj}/fichier_bulles.sii"), bulles.as_bytes(), true),
+            (&format!("{pj}/bulles_settings.sui"), REGLAGES.as_bytes(), true),
+            (&format!("{pj}/color0.sii"), unie.as_bytes(), false),
+            (&format!("{pj}/perdu.sii"), perdu.as_bytes(), true),
+            (&format!("{pj_acc}/bulles_a.sii"), acc.as_bytes(), true),
+        ],
+        &[(pj, &["/accessory", "fichier_bulles.sii", "bulles_settings.sui", "color0.sii", "perdu.sii"]), (&pj_acc, &["bulles_a.sii"])],
+    );
+    std::fs::write(d.join("def.scs"), base).unwrap();
+    // le DLC remplace les réglages : prix changé pour toutes les variantes qui les reprennent
+    let reglages_dlc = REGLAGES.replace("12500", "99");
+    std::fs::write(d.join("dlc_x.scs"), fabriquer(&[(&format!("{pj}/bulles_settings.sui"), reglages_dlc.as_bytes(), true)], &[(pj, &["bulles_settings.sui"])])).unwrap();
+    // fichier posé dans le dossier du jeu
+    let pose = d.join("def/vehicle/truck/scania.s_2016/paint_job");
+    std::fs::create_dir_all(&pose).unwrap();
+    std::fs::write(pose.join("met.sii"), metal).unwrap();
+    let sui = "\tkey[]: \"pj_bulles\"\n\tval[]: \"Bulles\"\n";
+    std::fs::write(d.join("locale.scs"), fabriquer(&[("locale/fr_fr/paintjobs.sui", sui.as_bytes(), true)], &[])).unwrap();
+
+    let r = livrees(&d, "truck/scania.s_2016", "fr_fr").unwrap();
+    let ids: Vec<_> = r.livrees.iter().map(|l| (l.id.as_str(), l.source.as_str())).collect();
+    assert_eq!(ids, vec![("bulles_a.scania.s_2016.paint_job", "def.scs"), ("color0.scania.s_2016.paint_job", "def.scs"), ("met.scania.s_2016.paint_job", "dossier"), ("perdu.x.paint_job", "def.scs")]);
+    let b = &r.livrees[0];
+    assert_eq!((b.nom.as_str(), b.nom_traduit, b.prix, b.niveau), ("Bulles", true, Some(99), Some(5)));
+    assert_eq!(b.modes, vec![Mode::Colormask]);
+    let couleurs: Vec<_> = b.couleurs.iter().map(|c| (c.role, c.verrouillee)).collect();
+    assert_eq!(couleurs, vec![("base", Some(false)), ("masque_r", Some(true)), ("masque_g", None)]);
+    assert_eq!(b.variantes, vec![[0.1, 0.2, 0.3], [1.0, 1.0, 1.0]]);
+    assert_eq!(b.compatible_avec, vec!["highline.scania.s_2016.cabin"]);
+    assert_eq!(b.masques_accessoires[0].accessoires, vec!["sideskirt.4x2_p"]);
+    assert_eq!(b.textures(), vec!["vehicle/pj/bulles.tobj", "vehicle/pj/bulles_acc.tobj"]);
+    assert_eq!(b.definition, format!("{pj}/fichier_bulles.sii"), "masques reliés par l'id, pas par le fichier");
+    let u = &r.livrees[1];
+    assert!(u.modes.is_empty() && u.d_usine && u.masque.is_none());
+    assert_eq!((u.nom.as_str(), u.nom_traduit), ("pj_unie", false), "clé sans traduction : gardée sans ses @@");
+    let m = &r.livrees[2];
+    assert_eq!(m.modes, vec![Mode::Airbrush, Mode::Flipflake, Mode::BaseOverride]);
+    assert!(m.uv_alternatives);
+    assert_eq!(m.couleurs.iter().map(|c| c.role).collect::<Vec<_>>(), vec!["paillettes", "reflet"]);
+    let illisibles: Vec<_> = r.illisibles.iter().map(|(f, e)| format!("{f} : {e}")).collect();
+    assert_eq!(illisibles, vec![format!("def.scs:{pj}/perdu.sii : inclusion introuvable : absent.sui")]);
+    let j = r.vers_json();
+    assert_eq!(j["livrees"][0]["modes"][0], "colormask");
+    assert_eq!(j["livrees"][2]["modes"][2], "base_override");
+    assert_eq!(j["livrees"][0]["couleurs"][2]["verrouillee"], Value::Null);
+    assert_eq!(j["livrees"][0]["remplacableParMod"]["textures"][1], "vehicle/pj/bulles_acc.tobj");
+    assert!(livrees(&d, "truck/../../x", "fr_fr").is_err());
+    assert!(livrees(&d, "truck/scania.s_2016", "../x").is_err());
+    assert!(livrees(&d, "truck/absent", "fr_fr").unwrap().livrees.is_empty());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn inclusion_qui_se_reprend_elle_meme_bornee() {
+    use crate::livrees::livrees;
+    let d = dossier_temporaire("livrees-boucle");
+    let pj = "def/vehicle/truck/x.y/paint_job";
+    let a = "accessory_paint_job_data : a.x.y.paint_job\n{\n@include \"boucle.sui\"\n}\n";
+    let boucle = "\tprice: 1\n@include \"boucle.sui\"\n";
+    std::fs::write(d.join("def.scs"), fabriquer(&[(&format!("{pj}/a.sii"), a.as_bytes(), true), (&format!("{pj}/boucle.sui"), boucle.as_bytes(), true)], &[(pj, &["a.sii", "boucle.sui"])])).unwrap();
+    let r = livrees(&d, "truck/x.y", "fr_fr").unwrap();
+    assert_eq!(r.livrees[0].prix, Some(1));
+    assert!(r.illisibles.iter().any(|(_, e)| e.contains("trop nombreuses ou trop profondes")));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn inclusions_nombreuses_bornees() {
+    use crate::livrees::livrees;
+    let d = dossier_temporaire("livrees-bombe");
+    let pj = "def/vehicle/truck/x.y/paint_job";
+    let a = "accessory_paint_job_data : a.x.y.paint_job\n{\n@include \"b.sui\"\n}\n";
+    let bombe = "\tprice: 1\n".to_string() + &"@include \"b.sui\"\n".repeat(1000);
+    std::fs::write(d.join("def.scs"), fabriquer(&[(&format!("{pj}/a.sii"), a.as_bytes(), true), (&format!("{pj}/b.sui"), bombe.as_bytes(), true)], &[(pj, &["a.sii", "b.sui"])])).unwrap();
+    let debut = std::time::Instant::now();
+    let r = livrees(&d, "truck/x.y", "fr_fr").unwrap();
+    assert!(debut.elapsed() < std::time::Duration::from_secs(5), "{:?}", debut.elapsed());
+    assert_eq!(r.livrees[0].prix, Some(1));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// Sur le vrai jeu : `TCH_JEU="D:\ETS2 - copie" cargo test -p tch-catalogue vraies_livrees -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn vraies_livrees() {
+    use crate::livrees::livrees;
+    let jeu = PathBuf::from(std::env::var("TCH_JEU").expect("TCH_JEU = dossier du jeu"));
+    for vehicule in ["truck/scania.s_2016", "truck/daf.2021", "trailer_owned/scs.box"] {
+        let debut = std::time::Instant::now();
+        let r = livrees(&jeu, vehicule, "fr_fr").unwrap();
+        let mut modes = std::collections::BTreeMap::new();
+        for l in &r.livrees {
+            *modes.entry(l.modes.iter().map(|m| m.cle()).collect::<Vec<_>>().join("+")).or_insert(0) += 1;
+        }
+        let libres = r.livrees.iter().filter(|l| l.couleurs.iter().any(|c| c.verrouillee == Some(false))).count();
+        let non_traduits = r.livrees.iter().filter(|l| !l.nom_traduit).count();
+        println!("{vehicule} : {} livrées en {:?}, modes {modes:?}, {libres} avec couleur libre, {non_traduits} noms non traduits, illisibles {:?}", r.livrees.len(), debut.elapsed(), r.illisibles);
+        for l in r.livrees.iter().step_by(37) {
+            println!("  {} | {} | {:?} € | niv. {:?} | {:?} | {} textures | {}", l.id, l.nom, l.prix, l.niveau, l.modes, l.textures().len(), l.source);
+        }
+        if vehicule.starts_with("truck/") {
+            assert!(r.livrees.len() > 20);
+        }
+    }
+}
