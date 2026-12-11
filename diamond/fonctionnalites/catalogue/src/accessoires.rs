@@ -83,6 +83,9 @@ pub struct AccessoiresVehicule {
     pub vehicule: String,
     pub accessoires: Vec<Accessoire>,
     pub illisibles: Vec<(String, String)>,
+    /// Nom de chaque emplacement dans la langue du jeu (« b_grill » → « Protège-calandre ») ; absent si le jeu
+    /// n'en donne pas (lot 4.5).
+    pub noms_emplacements: BTreeMap<String, String>,
 }
 
 impl AccessoiresVehicule {
@@ -92,6 +95,7 @@ impl AccessoiresVehicule {
             "accessoires": self.accessoires.iter().map(Accessoire::vers_json).collect::<Vec<_>>(),
             "illisibles": self.illisibles.iter()
                 .map(|(f, e)| json!({ "fichier": f, "erreur": e })).collect::<Vec<_>>(),
+            "nomsEmplacements": self.noms_emplacements,
         })
     }
 }
@@ -287,10 +291,14 @@ pub fn accessoires(dossier_jeu: &Path, vehicule: &str, langue: &str) -> Result<A
         }
     }
     // noms dans la langue du jeu
-    let cles: Vec<String> = trouves.values().filter_map(|a| cle_du_nom(&a.nom).map(str::to_string)).collect();
+    let mut cles: Vec<String> = trouves.values().filter_map(|a| cle_du_nom(&a.nom).map(str::to_string)).collect();
+    // noms des emplacements : la clé du jeu est le nom du dossier (`b_grill`)
+    let emplacements: BTreeSet<String> = trouves.values().map(|a| a.emplacement.clone()).collect();
+    cles.extend(emplacements.iter().cloned());
     let cles: Vec<&str> = cles.iter().map(String::as_str).collect();
     let mut erreurs = Vec::new();
     let textes = locale::traductions(dossier_jeu, langue, &["accessories.sui", "localization.sui"], &cles, &mut erreurs);
+    resultat.noms_emplacements = emplacements.into_iter().filter_map(|e| textes.get(&e).map(|t| (e, t.clone()))).collect();
     resultat.illisibles.extend(erreurs.into_iter().map(|e| ("locale.scs".to_string(), e)));
     for a in trouves.values_mut() {
         if let Some(cle) = cle_du_nom(&a.nom).map(str::to_string) {

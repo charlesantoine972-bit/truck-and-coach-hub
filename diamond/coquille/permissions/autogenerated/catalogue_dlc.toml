@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-catalogue-dlc"
+description = "Enables the catalogue_dlc command without any pre-configured scope."
+commands.allow = ["catalogue_dlc"]
+
+[[permission]]
+identifier = "deny-catalogue-dlc"
+description = "Denies the catalogue_dlc command without any pre-configured scope."
+commands.deny = ["catalogue_dlc"]

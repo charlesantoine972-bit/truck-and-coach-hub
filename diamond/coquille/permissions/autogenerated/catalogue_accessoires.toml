@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-catalogue-accessoires"
+description = "Enables the catalogue_accessoires command without any pre-configured scope."
+commands.allow = ["catalogue_accessoires"]
+
+[[permission]]
+identifier = "deny-catalogue-accessoires"
+description = "Denies the catalogue_accessoires command without any pre-configured scope."
+commands.deny = ["catalogue_accessoires"]

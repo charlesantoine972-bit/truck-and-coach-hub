@@ -37,6 +37,9 @@
     'tchMap.start': ['tchmap_demarrer'], 'tchMap.visible': ['tchmap_visible', 'on', 'opts'], 'tchMap.theme': ['tchmap_theme', 'theme'],
     'tchMap.jeuStatut': ['tchmap_statut', 'game'], 'tchMap.preparer': ['tchmap_preparer', 'game'], 'tchMap.annuler': ['tchmap_annuler'],
     'mods.analyser': ['mods_analyser', 'game'], 'mods.ouvrir': ['mods_ouvrir', 'quoi'],
+    // Catalogue du jeu (Bloc 4, lot 4.5) : lecture seule, résultats gardés tant que le jeu ne change pas.
+    'catalogue.dlc': ['catalogue_dlc', 'game'], 'catalogue.vehicules': ['catalogue_vehicules', 'game'],
+    'catalogue.accessoires': ['catalogue_accessoires', 'game', 'vehicule'], 'catalogue.livrees': ['catalogue_livrees', 'game', 'vehicule'],
     'livree.vehicules': ['livree_vehicules', 'game'], 'livree.generer': ['livree_generer', 'game', 'vehicule'],
     'livree.apercu': ['livree_apercu', 'fichier'], 'livree.modele': ['livree_modele', 'fichier'], 'livree.exporter': ['livree_exporter', 'chemin'],
     'livree.creerMod': ['livree_creer_mod', 'demande'],
