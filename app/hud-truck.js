@@ -150,11 +150,11 @@ function hudTruck(root, d) {
   q('b-vehicule').classList.toggle('warn', worst != null && worst >= 0.1);
   q('b-vehicule').classList.toggle('late', worst != null && worst >= 0.3);
   box('vehicule', worst != null);
-  // Copilote (coquille/src/copilote.rs) : d.aire = { genre, km, dans } ; « carte » : aires pas encore lues dans le jeu
+  // Copilote (coquille/src/copilote.rs) : d.aire = { genre, km, dans, tard } ; absent : rien à proposer, ou carte du jeu pas encore préparée
   const aire = preview ? { genre: 'aire', km: 42 } : d.aire || null;
-  const quoi = aire && { tard: aire.genre === 'plein' ? 'Plein au plus vite : station à' : 'Pause au plus vite : aire à', pause: 'Pause : aire à', plein: 'Plein : station à', aire: 'Aire à', carte: 'Prochaine aire :' }[aire.tard ? 'tard' : aire.genre];
+  const quoi = aire && { tard: aire.genre === 'plein' ? 'Plein au plus vite : station à' : 'Pause au plus vite : aire à', pause: 'Pause : aire à', plein: 'Plein : station à', aire: 'Aire à' }[aire.tard ? 'tard' : aire.genre];
   set('aireQuoi', quoi || 'Aire');
-  set('aire', !aire ? '—' : aire.genre === 'carte' ? 'carte à préparer' : ok(aire.km) ? '≈ ' + n(U.dist(aire.km)) + ' ' + U.d : '—');
+  set('aire', aire && ok(aire.km) ? '≈ ' + n(U.dist(aire.km)) + ' ' + U.d : '—');
   q('b-aire').classList.toggle('warn', !!aire && (aire.genre === 'pause' || aire.genre === 'plein'));
   box('aire', !!quoi);
   const modes = boxes.modes ? truckModesLire(live.game === 'ats' || (!live.game && d.game === 'ats') ? 'ats' : 'ets2') || (preview ? { texte: 'Réaliste · permis 12/12 · éco A', alerte: false } : null) : null;

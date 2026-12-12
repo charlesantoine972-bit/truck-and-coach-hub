@@ -1,7 +1,7 @@
 //! Case « Prochaine aire » du HUD : branche le copilote de `tch-carte` sur la position du camion.
 use crate::commandes::carte::EtatCarte;
 use crate::noyau::verrou;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -18,7 +18,8 @@ static MEMOIRE: Mutex<Option<Memoire>> = Mutex::new(None);
 /// Positions des villes (`villes.js`, livré avec l'appli), lues une fois.
 static VILLES: OnceLock<Value> = OnceLock::new();
 
-/// `{genre, km, dans?}`, `{genre: 'carte'}` si les aires n'ont pas encore été lues dans la carte du jeu, ou `null`.
+/// `{genre, km, dans?, tard?}`, ou `null` : rien à proposer, ou aires pas encore lues dans la carte du jeu (la case
+/// n'est alors pas affichée, décision de Charles du 12 décembre).
 pub fn aire(app: &AppHandle, sn: &Value) -> Value {
     let live = &sn["live"];
     let jeu = if live["game"] == "ats" { "ats" } else { "ets2" };
@@ -36,10 +37,7 @@ pub fn aire(app: &AppHandle, sn: &Value) -> Value {
         _ => fichier.as_ref().and_then(|f| std::fs::read(f).ok()).and_then(|o| lire_aires(&o)),
     };
     let villes = VILLES.get_or_init(|| tch_carte::lire_villes(&c.annexes.villes));
-    let proposition = match &aires {
-        Some(l) => proposer(live, l, destination(sn, villes, jeu)).unwrap_or(Value::Null),
-        None => json!({ "genre": "carte" }),
-    };
+    let proposition = aires.as_ref().and_then(|l| proposer(live, l, destination(sn, villes, jeu))).unwrap_or(Value::Null);
     *garde = Some(Memoire { a: Instant::now(), jeu: jeu.into(), proposition: proposition.clone(), fichier, aires });
     proposition
 }

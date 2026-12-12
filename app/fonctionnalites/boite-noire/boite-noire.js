@@ -165,7 +165,7 @@ function bnRendreDetail(e){
     <section class="panel" aria-labelledby="bnResumeTitre"><h3 id="bnResumeTitre">Ce qui s’est passé</h3>
       <ol class="bn-moments${e.moments.length > 1 ? '' : ' bn-seul'}">${e.moments.map(m => `<li>${esc(bnPhrase(m, e.jeu))}${m.at !== e.at ? ` <span class="muted">(${bnInstant(m.at - e.at)})</span>` : ''}</li>`).join('')}</ol>${e.moments.length > 1 ? '<p class="muted">Les mêmes numéros sont sur les courbes et le tracé.</p>' : ''}
       <p class="muted">${esc([e.camion, bnTrajet(e), e.mission && e.mission.cargo].filter(Boolean).join(' · '))}</p>
-      <p>${e.marque ? 'Tu as marqué ce moment : il n’est jamais effacé tout seul.' : 'L’appli a gardé ce moment toute seule. Elle l’effacera quand il ne sera plus parmi les 100 derniers.'}</p></section>
+      <p>${e.marque ? 'Tu as marqué ce moment : il n’est jamais effacé tout seul.' : 'L’appli a gardé ce moment toute seule. Elle l’effacera après 100 moments plus récents. Pour qu’un moment ne soit jamais effacé, marque-le pendant que tu conduis.'}</p></section>
     <section class="panel" aria-labelledby="bnCourbesTitre"><h3 id="bnCourbesTitre">Courbes et tracé</h3>
       <p class="muted">Le « g » mesure la force que subit le véhicule : plus il est grand, plus le freinage ou le virage est fort.</p>
       <div class="bn-lecture"><label for="bnInstantR">Instant, en secondes autour du moment</label>
@@ -221,7 +221,7 @@ function bnObsRendre(d, formulaire){
   if (formulaire) { bnEl('bnObsAdresse').value = d.adresse; bnEl('bnObsPort').value = d.port; bnEl('bnObsMdp').value = ''; }
   bnEl('bnObsMdpAide').textContent = d.motDePasse ? 'Un mot de passe est enregistré, chiffré par Windows. Laisse vide pour le garder.' : 'Chiffré par Windows sur ce PC, comme la clé Steam. Jamais affiché ensuite.';
   bnEl('bnObsOublier').classList.toggle('hidden', !d.motDePasse);
-  bnEl('bnObsPremiere').classList.toggle('hidden', d.motDePasse);
+  bnEl('bnObsPremiere').classList.toggle('hidden', d.motDePasse && d.actif);
   bnEtat('bnObsDerniere', d.derniere ? `Dernier échange avec OBS (${bnQuand(d.derniere.at)}) : ${d.derniere.message}` : '', d.derniere && !d.derniere.ok);
 }
 const bnObsChamps = () => document.querySelectorAll('#v-boite-obs input, #v-boite-obs select, #v-boite-obs button');
@@ -241,8 +241,9 @@ async function bnObsRegler(patch, formulaire){
 }
 async function bnObsTester(){
   const r = await window.tel.boite.obsEssai().catch(e => ({ ok: false, error: e.message }));
-  if (r.ok) bnEl('bnObsPremiere').classList.add('hidden');   // déjà connecté, même sans mot de passe
-  return r.ok ? { ok: true, texte: `Connecté à OBS${r.data.version ? ' ' + r.data.version : ''}. ${r.data.tampon ? 'Le tampon de relecture tourne.' : 'Le tampon de relecture démarrera avec le jeu.'}` } : { ok: false, texte: r.error };
+  const actif = bnEl('bnObsActif').checked;
+  if (r.ok && actif) bnEl('bnObsPremiere').classList.add('hidden');   // tout est prêt, même sans mot de passe
+  return r.ok ? { ok: true, texte: `Connecté à OBS${r.data.version ? ' ' + r.data.version : ''}. ${!actif ? 'Dernière étape : active « Demander une vidéo à OBS », en haut de la page.' : r.data.tampon ? 'Le tampon de relecture tourne.' : 'Le tampon de relecture démarrera avec le jeu.'}` } : { ok: false, texte: r.error };
 }
 /* État de la connexion sous l'interrupteur ; abandonné si un autre message ou une autre page l'a remplacé */
 async function bnObsConnexion(debut){
