@@ -216,7 +216,8 @@ const dessinPret = () => dessinActif();
 function dessinAppliquerVue(){
   const f = atEl('livreeFeuille'), v = dessin.vue;
   f.style.transform = v.z === 1 && !v.x && !v.y ? '' : `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
-  requestAnimationFrame(dessinTailleCanvas);
+  // Les règles suivent le zoom et le déplacement de la feuille
+  requestAnimationFrame(() => { dessinTailleCanvas(); atelierCadrer(); });
 }
 /* Zoom maximal : 32, et jamais un calque de repères de plus de 8192 px de côté */
 const dessinZoomMax = () => { const f = atEl('livreeFeuille'), d = Math.max(f.clientWidth, f.clientHeight, 1) * (window.devicePixelRatio || 1); return Math.max(1, Math.min(32, 8192 / d)); };

@@ -460,6 +460,21 @@ impl Dessin {
 
     fn nombre_selection(&self) -> usize { self.session.doc().map(|s| s.selection.objects.len()).unwrap_or(0) }
 
+    /// Objets de la sélection (et des groupes choisis) qui n'ont pas de contour.
+    fn selection_sans_contour(&self) -> Vec<u64> {
+        fn chercher(n: &Node, ids: &mut Vec<u64>) {
+            match peintures(n) {
+                Some((_, _, e)) => if e == 0.0 { ids.push(n.id.0) },
+                None => if let Some(enfants) = n.children() { for x in enfants { chercher(x, ids); } },
+            }
+        }
+        let mut ids = vec![];
+        if let (Ok(s), Some(doc)) = (self.session.doc(), self.doc()) {
+            for i in s.selection.objects.iter() { if let Some(n) = doc.node(*i) { chercher(n, &mut ids); } }
+        }
+        ids
+    }
+
     /// Couleur de remplissage (`fond`) ou de contour des prochains objets, et de la sélection s'il y en a une.
     /// `aucune` : pas de fond, ou pas de contour (bouton « Aucune » du panneau Couleur).
     pub fn couleur(&mut self, quoi: &str, hex: &str) -> Result<Value, String> {
@@ -471,8 +486,18 @@ impl Dessin {
         if self.nombre_selection() > 0 {
             let cmd = if fond { "paint.setFill" } else { "paint.setStroke" };
             let p = match &c { Some(c) => json!({ "color": c.to_hex() }), None => json!({ "none": true }) };
+            // Texte en cours de frappe : rangé d'abord dans sa propre étape, sinon annuler la couleur l'effacerait aussi
+            self.session.keep_typing().map_err(|e| e.to_string())?;
             let avant = self.derniere_etape();
-            self.session.execute(cmd, &p).map_err(|e| e.to_string())?;
+            // Le moteur crée un contour neuf à 1 px : sur ces objets, l'épaisseur des prochains objets, dans la même étape
+            let sans_contour = if fond || aucune { vec![] } else { self.selection_sans_contour() };
+            self.session.begin_undo_group();
+            let r = self.session.execute(cmd, &p).and_then(|_| if sans_contour.is_empty() { Ok(Value::Null) } else {
+                let e = self.session.paint.stroke_width;
+                self.session.execute("stroke.set", &json!({ "ids": sans_contour, "weight": e }))
+            });
+            self.session.end_undo_group(r.is_err());
+            r.map_err(|e| e.to_string())?;
             if aucune { self.nommer_etape(&avant, if fond { "Enlever le fond" } else { "Enlever le contour" }.into()); }
         }
         Ok(self.reponse(1.0))

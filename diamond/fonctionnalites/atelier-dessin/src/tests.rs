@@ -479,6 +479,49 @@ fn fond_et_contour_aucune_epaisseur_rotation() {
     assert!(d.cadre("rotation", 1000.0).is_err());
 }
 
+/// Parcours de la 1.2.4 : un contour enlevé puis remis revenait à 1 px, donc invisible sur un template de 4096.
+#[test]
+fn contour_enleve_puis_remis_garde_une_epaisseur_visible() {
+    let (mut d, _) = Dessin::ouvrir(&dossier("contour-remis"), "k", 4096, 2048).unwrap();
+    d.outil("formes").unwrap();
+    glisser(&mut d, (200.0, 200.0), (1200.0, 1200.0));
+    let r = d.couleur("contour", "#ff0000").unwrap();
+    assert_eq!(r["etat"]["aspect"]["epaisseur"], 8.0, "premier contour");
+    d.couleur("contour", "aucune").unwrap();
+    let r = d.couleur("contour", "#00ff00").unwrap();
+    assert_eq!(r["etat"]["aspect"]["contour"], "#00ff00");
+    assert_eq!(r["etat"]["aspect"]["epaisseur"], 8.0, "contour remis");
+    let r = d.commande("annuler").unwrap();
+    assert_eq!(r["etat"]["aspect"]["contour"], "aucune", "une seule étape à annuler");
+    // Une épaisseur choisie par le joueur ne change pas avec la couleur
+    d.commande("retablir").unwrap();
+    d.objet(None, "epaisseur", &json!(20)).unwrap();
+    d.session.paint.stroke_width = 8.0;
+    assert_eq!(d.couleur("contour", "#0000ff").unwrap()["etat"]["aspect"]["epaisseur"], 20.0);
+    // Dans un groupe aussi
+    glisser(&mut d, (1500.0, 200.0), (1900.0, 700.0));
+    d.commande("tout").unwrap();
+    d.couleur("contour", "aucune").unwrap();
+    d.commande("grouper").unwrap();
+    let r = d.couleur("contour", "#123456").unwrap();
+    let e: Vec<Value> = lignes_arbre(&r).iter().filter(|l| l["contour"] == "#123456").map(|l| l["epaisseur"].clone()).collect();
+    assert_eq!(e, vec![json!(8.0), json!(8.0)], "objets du groupe");
+}
+
+/// Couleur choisie pendant la frappe : l'annuler garde le texte.
+#[test]
+fn couleur_pendant_la_frappe_annulee_sans_effacer_le_texte() {
+    for (quoi, c) in [("fond", "#ff0000"), ("contour", "#00ff00"), ("fond", "aucune")] {
+        let (mut d, _) = Dessin::ouvrir(&dossier(&format!("frappe-{quoi}-{}", c.trim_start_matches('#'))), "k", 400, 200).unwrap();
+        d.outil("texte").unwrap();
+        cliquer(&mut d, (40.0, 100.0));
+        d.texte("VTC", 1.0).unwrap();
+        d.couleur(quoi, c).unwrap();
+        let r = d.commande("annuler").unwrap();
+        assert_eq!(r["etat"]["objets"], 1, "{quoi} {c} : le texte reste");
+    }
+}
+
 #[test]
 fn nouveau_calque_dupliquer_supprimer_une_ligne() {
     let mut d = deux_formes();

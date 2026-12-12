@@ -503,7 +503,7 @@ span.at-calque-plier:hover{background:transparent}
 .at-histo-pas{width:100%;min-height:24px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 8px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .at-histo-pas:hover{background:var(--hover)}
 .at-histo-pas[aria-current="step"]{background:var(--active)}
-.at-histo-pas small{color:var(--muted);font-size:var(--fs-meta)}
+.at-histo-pas small{color:var(--muted);font-size:var(--fs-meta);white-space:nowrap;flex:none}
 .at-histo-pas[aria-current="step"] small{color:var(--text)}
 .at-histo-annulee span{color:var(--muted)}
 @media (forced-colors:active){

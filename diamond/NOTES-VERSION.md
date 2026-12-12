@@ -13,7 +13,7 @@ Cette page réunit toute la série 1.2, rangée par thème (demande de Charles, 
 - Boîte noire, un nouvel espace (nouveau dans la 1.2.4) : Diamond garde la minute autour d'un choc, d'une amende, d'un freinage brusque, d'un coup de volant, d'un excès de vitesse ou d'une livraison ; tu retrouves ensuite la vitesse, le freinage et le tracé.
 - Boîte noire : « Marquer ce moment », sur la page ou en conduisant (Ctrl + Alt + M, modifiable, si les raccourcis en jeu sont activés). Un moment marqué par toi n'est jamais effacé tout seul.
 - Boîte noire : en option, OBS enregistre la vidéo du moment avec son tampon de relecture. Éteint par défaut.
-- HUD : deux cases en plus, « Prochaine aire » (aires de repos et stations devant toi, une fois la carte préparée) et « Modes ». Éteintes au départ : à activer dans Paramètres → HUD (nouveau dans la 1.2.4).
+- HUD (bandeau camion) : deux cases en plus, « Prochaine aire » (aire de repos devant toi, ou station quand le carburant baisse, une fois la carte préparée) et « Modes ». Éteintes au départ : à activer dans Paramètres → HUD (nouveau dans la 1.2.4).
 - Atelier livrée : panneau Calques avec recherche, filtre, couleur, vignette, œil, cadenas, groupes, opacité et fusion (nouveau dans la 1.2.4).
 - Atelier livrée : panneaux Fond et contour, Propriétés (position, taille, rotation) et Historique, pour revenir à une étape d'un clic (nouveau dans la 1.2.4).
 - Atelier livrée : « Aucune » couleur pour le fond ou le contour, pipette, fenêtre Sélecteur de couleurs, vue Palette, et Nuancier rangé en palettes, les tiennes et quatre fournies (nouveau dans la 1.2.4).
@@ -45,6 +45,7 @@ Cette page réunit toute la série 1.2, rangée par thème (demande de Charles, 
 **Corrections**
 
 - Atelier livrée : « Créer le mod .scs » n'échoue plus quand une pièce est dessinée sans livrée importée, et n'oublie plus les pièces dessinées un autre jour (corrigé dans la 1.2.4).
+- Atelier livrée : les règles de la toile suivent le zoom et le déplacement (corrigé dans la 1.2.4).
 - Fermer la fenêtre arrête bien l'appli et son HUD ; « Installer et fermer » est plus fiable.
 - Un fichier de réglages ou d'historique abîmé est mis de côté au lieu d'être écrasé, et la copie d'origine de `config.cfg` n'est plus jamais écrasée.
 - La télémétrie ne se tait plus après une erreur interne.
