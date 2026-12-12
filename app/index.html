@@ -655,7 +655,7 @@
             <div class="at-coul-tete">
               <div class="at-proxy" role="group" aria-label="Couleur à modifier : fond ou contour">
                 <button type="button" class="at-pastille at-pastille-grande at-proxy-fond" id="atelierProxyFond" data-proxy="fond" data-couleur="#FFFFFF" aria-pressed="true" aria-label="Fond : #FFFFFF" title="Fond" tabindex="0"></button>
-                <button type="button" class="at-proxy-contour" id="atelierProxyContour" data-proxy="contour" data-couleur="#1E3A5F" aria-pressed="false" aria-label="Contour : #1E3A5F" title="Contour" tabindex="-1"></button>
+                <button type="button" class="at-proxy-contour at-aucune" id="atelierProxyContour" data-proxy="contour" data-couleur="" aria-pressed="false" aria-label="Contour : aucun" title="Contour" tabindex="-1"></button>
               </div>
               <div class="at-coul-actions">
                 <button type="button" class="at-b" id="atelierEchanger" title="Échanger les couleurs du fond et du contour"><span aria-hidden="true">⇄</span> Échanger</button>
@@ -704,12 +704,12 @@
             <h2 id="atelierPanCalquesT">Calques</h2>
             <!-- Lot C (calques.js) : opacité et fusion de l'objet choisi, arbre du dessin relié au moteur, actions -->
             <div class="at-calques-reglages">
-              <label class="at-champ" for="atelierCalqueOpacite"><span>Opacité</span><input type="number" id="atelierCalqueOpacite" min="0" max="100" step="1" value="100" aria-describedby="atelierCalqueReglagesAide"></label>
+              <label class="at-champ" for="atelierCalqueOpacite"><span>Opacité</span><input type="number" id="atelierCalqueOpacite" min="0" max="100" step="1" value="100" aria-describedby="atelierCalqueReglagesAide" title="Opacité de l’objet choisi"><span>%</span></label>
               <label class="at-champ" for="atelierCalqueFusion"><span>Fusion</span><select id="atelierCalqueFusion" aria-describedby="atelierCalqueReglagesAide"></select></label>
             </div>
             <span id="atelierCalqueReglagesAide" hidden>De l'objet choisi, sur la toile ou dans la liste des calques.</span>
             <ul class="at-calques" id="atelierCalques" aria-label="Calques, du dessus vers le dessous" aria-describedby="atelierCalquesAide"></ul>
-            <p class="at-legende" id="atelierCalquesAide">Flèches : d’une ligne à l’autre · Ctrl + clic : ajouter · Alt + ↑ ↓ ou glisser : déplacer · F2 ou double-clic : renommer</p>
+            <p class="at-legende" id="atelierCalquesAide">↑ ↓ : d’une ligne à l’autre · ← → : replier · Ctrl + clic ou Ctrl + Espace : ajouter · Alt + ↑ ↓ ou glisser : déplacer · F2 ou double-clic : renommer</p>
             <div class="at-calques-actions" id="atelierCalquesActions" role="toolbar" aria-label="Actions des calques">
               <button type="button" class="at-b at-b-icone" data-calques="nouveau" aria-label="Nouveau calque" title="Nouveau calque"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
               <button type="button" class="at-b at-b-icone" data-calques="dupliquer" tabindex="-1" aria-label="Dupliquer" title="Dupliquer l'objet choisi"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button>
@@ -730,13 +730,13 @@
               <span class="at-aspect-val" id="atelierAspectFondVal">#FFFFFF</span>
               <button type="button" class="at-b" data-aspect-aucun="fond" aria-label="Aucun fond">Aucun</button>
               <span class="at-aspect-nom" id="atelierAspectContourT">Contour</span>
-              <button type="button" class="at-pastille" id="atelierAspectContour" data-aspect="contour" data-couleur="#1E3A5F" aria-labelledby="atelierAspectContourT" aria-describedby="atelierAspectContourVal" title="Choisir dans le panneau Couleur"></button>
-              <span class="at-aspect-val" id="atelierAspectContourVal">#1E3A5F</span>
+              <button type="button" class="at-pastille at-aucune" id="atelierAspectContour" data-aspect="contour" data-couleur="" aria-labelledby="atelierAspectContourT" aria-describedby="atelierAspectContourVal" title="Choisir dans le panneau Couleur"></button>
+              <span class="at-aspect-val" id="atelierAspectContourVal">aucun</span>
               <button type="button" class="at-b" data-aspect-aucun="contour" aria-label="Aucun contour">Aucun</button>
             </div>
             <div class="at-ligne">
-              <label class="at-champ" for="atelierAspectEpaisseur"><span>Épaisseur du contour</span><input type="number" id="atelierAspectEpaisseur" min="0" max="1000" step="1" value="8"><span aria-hidden="true">px</span></label>
-              <label class="at-champ" for="atelierAspectOpacite"><span>Opacité</span><input type="number" id="atelierAspectOpacite" min="0" max="100" step="1" value="100"><span aria-hidden="true">%</span></label>
+              <label class="at-champ" for="atelierAspectEpaisseur"><span>Épaisseur du contour</span><input type="number" id="atelierAspectEpaisseur" min="0" max="1000" step="1" value="8"><span>px</span></label>
+              <label class="at-champ" for="atelierAspectOpacite"><span>Opacité</span><input type="number" id="atelierAspectOpacite" min="0" max="100" step="1" value="100" title="Opacité de l’objet choisi"><span>%</span></label>
             </div>
           </section>
           <section class="at-pan" id="atelierPanPieces" aria-labelledby="atelierPanPiecesT">

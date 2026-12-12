@@ -298,12 +298,17 @@ fn reglages_de_depart_visibles_sur_un_grand_template() {
     let (mut d, _) = Dessin::ouvrir(&dossier("depart"), "k", 4096, 2048).unwrap();
     assert_eq!(d.etat()["fond"], FOND_DE_DEPART.to_lowercase(), "fond du panneau Couleur");
     assert_eq!(d.session.paint.stroke_width, 8.0, "contour de 8 px sur 4096");
+    assert!(d.etat()["contour"].is_null(), "pas de contour au départ (demande de Charles du 12 décembre)");
     d.outil("formes").unwrap();
-    glisser(&mut d, (100.0, 100.0), (600.0, 400.0));
+    let r = glisser(&mut d, (100.0, 100.0), (600.0, 400.0));
+    assert_eq!(r["etat"]["aspect"]["contour"], "aucune");
     let p = d.rendu([300, 250, 1, 1]).unwrap();
     assert_eq!(&p[..4], &[0x1e, 0x3a, 0x5f, 255], "rectangle du fond de départ");
     let p = d.rendu([103, 250, 1, 1]).unwrap();
-    assert_eq!(&p[..4], &[0, 0, 0, 255], "contour noir de 8 px");
+    assert_eq!(&p[..4], &[0x1e, 0x3a, 0x5f, 255], "aucun bord");
+    d.couleur("contour", "#000000").unwrap();
+    let p = d.rendu([103, 250, 1, 1]).unwrap();
+    assert_eq!(&p[..4], &[0, 0, 0, 255], "contour noir de 8 px dès qu'on en choisit un");
     let (mut d, _) = Dessin::ouvrir(&dossier("depart-texte"), "k", 4096, 2048).unwrap();
     d.outil("texte").unwrap();
     cliquer(&mut d, (1000.0, 1000.0));
@@ -395,7 +400,7 @@ fn arbre_des_calques_et_proprietes_d_un_objet() {
     let r = d.objet(Some(haut), "nom", &json!("Bande bleue")).unwrap();
     assert!(r.get("refus").is_none(), "{}", r["refus"]);
     assert_eq!(lignes_arbre(&r)[1]["nom"], "Bande bleue");
-    assert_eq!(r["etat"]["annuler"][0], "Renommer « Rectangle »", "étape d'historique nommée");
+    assert_eq!(r["etat"]["annuler"][0], "Renommer en « Bande bleue »", "étape d'historique nommée");
     assert!(d.objet(Some(haut), "nom", &json!("  ")).is_err());
     assert!(d.objet(Some(haut), "nom", &json!("a\nb")).is_err());
     let r = d.objet(None, "opacite", &json!(40)).unwrap();
@@ -430,7 +435,7 @@ fn monter_descendre_et_historique() {
     assert!(r["zone"].is_array(), "la toile est redessinée : {}", r["zone"]);
     let l = lignes_arbre(&r);
     assert_eq!((l[1]["id"].as_u64().unwrap(), l[2]["id"].as_u64().unwrap()), (bas, haut), "l'ordre a changé");
-    assert_eq!(r["etat"]["annuler"][0], "Ordre des calques");
+    assert_eq!(r["etat"]["annuler"][0], "Ordre de « Rectangle »");
     assert!(d.ranger(bas, bas, "dessus").is_err());
     assert!(d.ranger(bas, haut, "ailleurs").is_err());
     // Historique : revenir trois étapes en arrière puis deux en avant
@@ -460,8 +465,15 @@ fn fond_et_contour_aucune_epaisseur_rotation() {
     assert!(d.objet(None, "epaisseur", &json!(-1)).is_err());
     let r = d.couleur("fond", "aucune").unwrap();
     assert_eq!(r["etat"]["aspect"]["fond"], "aucune");
+    assert_eq!(r["etat"]["annuler"][0], "Enlever le fond");
+    assert_eq!(lignes_arbre(&r)[1]["fond"], "aucune", "pastille de la ligne");
     assert!(r["etat"]["fond"].is_null(), "prochains objets sans fond");
     assert_eq!(alpha(&mut d, 70, 70), 0, "plus de fond au centre");
+    let r = d.commande("annuler").unwrap();
+    assert_eq!(r["etat"]["fond"], r["etat"]["aspect"]["fond"], "« Aucun » annulé : les prochains objets retrouvent le fond");
+    assert!(r["etat"]["fond"].is_string());
+    let r = d.commande("retablir").unwrap();
+    assert!(r["etat"]["fond"].is_null());
     let r = d.cadre("rotation", 30.0).unwrap();
     assert!((r["etat"]["aspect"]["rotation"].as_f64().unwrap() - 30.0).abs() < 0.01, "{}", r["etat"]["aspect"]);
     assert!(d.cadre("rotation", 1000.0).is_err());
@@ -539,7 +551,7 @@ fn choisir_un_calque_vide_la_selection_et_refus_en_francais() {
     assert_eq!(r["etat"]["calqueActif"], nouveau);
     let r = d.objet(Some(nouveau), "nom", &json!("Logos")).unwrap();
     assert!(r.get("refus").is_none(), "{}", r["refus"]);
-    assert_eq!(r["etat"]["annuler"][0], "Renommer « Calque 2 »");
+    assert_eq!(r["etat"]["annuler"][0], "Renommer en « Logos »");
     // Objet disparu après Ctrl + Z
     d.commande("tout").unwrap();
     let r = d.commande("dupliquer").unwrap();
@@ -563,4 +575,41 @@ fn arbre_renvoye_seulement_s_il_change() {
     d.pointeur("haut", 160.0, 150.0, m, 1.0).unwrap();
     let r = d.commande("aucun").unwrap();
     assert!(r["etat"].get("arbre").is_some(), "la ligne choisie a changé");
+}
+
+/// Plusieurs objets ou un groupe : une couleur seulement si elle est vraie pour tous, sinon `mixte`.
+#[test]
+fn aspect_de_plusieurs_objets_et_coller_sur_un_calque_masque() {
+    let mut d = deux_formes();
+    d.commande("aucun").unwrap();
+    let r = d.commande("tout").unwrap();
+    let l = lignes_arbre(&r);
+    let (calque, haut) = (l[0]["id"].as_u64().unwrap(), l[1]["id"].as_u64().unwrap());
+    let r = d.couleur("fond", "#00ff00").unwrap();
+    assert_eq!(r["etat"]["aspect"]["fond"], "#00ff00", "la même partout");
+    d.choisir(Some(haut), false).unwrap();
+    d.couleur("fond", "#ff0000").unwrap();
+    let r = d.commande("tout").unwrap();
+    assert_eq!(r["etat"]["aspect"]["fond"], "mixte");
+    let r = d.commande("grouper").unwrap();
+    assert_eq!(r["etat"]["aspect"]["fond"], "mixte");
+    let r = d.couleur("fond", "#0000ff").unwrap();
+    assert_eq!(r["etat"]["aspect"]["fond"], "#0000ff", "groupe d'une seule couleur : cette couleur");
+    d.historique(-2).unwrap();
+    d.objet(Some(haut), "opacite", &json!(50)).unwrap();
+    let r = d.commande("tout").unwrap();
+    assert!(r["etat"]["aspect"]["opacite"].is_null());
+    let r = d.commande("grouper").unwrap();
+    assert_eq!(r["etat"]["aspect"]["sorte"], "Groupe");
+    assert_eq!(r["etat"]["aspect"]["fond"], "mixte");
+    assert!(lignes_arbre(&r)[1].get("fond").is_none(), "un groupe n'a pas de couleur à lui");
+    d.commande("copier").unwrap();
+    d.objet(Some(calque), "visible", &json!(false)).unwrap();
+    let r = d.commande("coller").unwrap();
+    assert!(r["message"].as_str().unwrap_or("").starts_with("Le calque actif est masqué"), "{}", r["refus"]);
+    // Création d'un calque annulée : un calque reste actif
+    d.objet(Some(calque), "visible", &json!(true)).unwrap();
+    d.commande("nouveau-calque").unwrap();
+    let r = d.commande("annuler").unwrap();
+    assert_eq!(r["etat"]["calqueActif"], calque);
 }

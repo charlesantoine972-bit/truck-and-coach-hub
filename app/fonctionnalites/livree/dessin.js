@@ -129,10 +129,13 @@ async function dessinReponse(r, fin, nom, muet){
   if (!r || !r.ok) { if (r && r.error) atelierMessage(r.error); return; }
   const d = r.data;
   if (d.refus) { atelierMessage(d.message || DESSIN_REFUS[nom] || 'Rien n’a changé : choisis d’abord le ou les objets concernés avec la Sélection (V), puis recommence.'); console.info('Moteur de dessin :', d.refus); }
-  else if (fin && !muet && d.etat && d.etat.annuler[0] && d.etat.annuler[0] !== (dessin.etat && dessin.etat.annuler[0]) ) announce(`Fait : ${d.etat.annuler[0]}.`);
+  // Étape nouvelle : nom différent, ou même nom et une étape de plus (deux rectangles de suite)
+  else if (fin && !muet && d.etat && d.etat.annuler[0] && (!dessin.etat || d.etat.annuler[0] !== dessin.etat.annuler[0] || d.etat.annuler.length > dessin.etat.annuler.length)) announce(`Fait : ${d.etat.annuler[0]}.`);
   if (d.etat) {
     // Arbre des calques absent : il n'a pas changé depuis la réponse précédente (survol du pointeur)
     if (!('arbre' in d.etat) && dessin.etat) { d.etat.arbre = dessin.etat.arbre; d.etat.arbreCoupe = dessin.etat.arbreCoupe; }
+    // Autre calque actif : la ligne choisie du panneau n'est plus la bonne (un nouveau calque la devient)
+    if (dessin.etat && d.etat.calqueActif !== dessin.etat.calqueActif && calques.ligne !== d.etat.calqueActif) calques.ligne = nom === 'nouveau-calque' ? d.etat.calqueActif : null;
     dessin.etat = d.etat; dessin.dessinees.set(dessin.fichier, d.etat.objets || 0);
   }
   if (d.reperes) dessin.reperes = d.reperes;
@@ -154,6 +157,8 @@ function dessinOuvrirPiece(){
     const r = await window.tel.livree.dessinOuvrir(cle, l, h).catch(e => ({ ok: false, error: e.message }));
     if (!r.ok) { atelierMessage(r.error); dessinFermer(); return; }
     Object.assign(dessin, { cle, fichier: t.fichier, l, h, etat: r.data.etat, reperes: [], vue: { z: 1, x: 0, y: 0 } });
+    // Les identifiants du moteur repartent de 1 dans chaque pièce : rien de choisi ni de replié ne passe de l'une à l'autre
+    calques.ligne = calques.focus = calques.renomme = null; calques.replies.clear();
     dessin.dessinees.set(t.fichier, r.data.etat.objets || 0);
     dessinTexture();
     dessinAppliquerVue();
@@ -177,7 +182,13 @@ function dessinChoisirOutil(id){
 /* Commande d'un menu (liste fermée côté Rust) */
 function dessinCommande(nom){
   if (!dessinActif()) { atelierMessage('Le dessin se fait en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.'); return; }
-  dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinCommande(nom).catch(e => ({ ok: false, error: e.message })), true, nom));
+  dessinEnvoyer(async () => {
+    // Annuler, rétablir : l'étape concernée est la dernière d'avant, pas celle où l'on arrive
+    const sens = { annuler: 'Annulé', retablir: 'Rétabli' }[nom], etape = sens && dessin.etat && dessin.etat[nom][0];
+    const r = await window.tel.livree.dessinCommande(nom).catch(e => ({ ok: false, error: e.message }));
+    await dessinReponse(r, true, nom, !!sens);
+    if (etape && r.ok && !r.data.refus) announce(`${sens} : ${etape}.`);
+  });
 }
 const dessinPret = () => dessinActif();
 
@@ -224,7 +235,9 @@ function dessinPointeur(sorte, e){
   }
   // Relâché avant que le dernier mouvement soit parti : il part d'abord, au point du relâchement (sinon la forme reste plus
   // petite que le geste, ou vide si le geste est rapide)
-  if (sorte === 'haut' && dessin.deplacement && dessin.deplacement.sorte === 'glisse') dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinPointeur({ ...ev, sorte: 'glisse' }).catch(er => ({ ok: false, error: er.message }))));
+  // (geste interrompu par le système : l'évènement n'a pas de position utile, on garde celle du dernier mouvement)
+  const der = sorte === 'haut' && dessin.deplacement && dessin.deplacement.sorte === 'glisse' ? (e.type === 'pointercancel' ? dessin.deplacement : { ...ev, sorte: 'glisse' }) : null;
+  if (der) dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinPointeur(der).catch(er => ({ ok: false, error: er.message }))));
   dessin.deplacement = null;
   dessinEnvoyer(async () => dessinReponse(await window.tel.livree.dessinPointeur(ev).catch(er => ({ ok: false, error: er.message })), sorte === 'haut'));
 }
@@ -357,13 +370,13 @@ function dessinMajInterface(){
   // Options de l'outil (famille « objet ») : position et taille de la sélection, couleurs des prochains objets
   const champ = (aria, v) => { const i = document.querySelector(`#atelierOptions input[aria-label="${aria}"]`); if (i && document.activeElement !== i) { i.value = v; i.defaultValue = v; } };
   const c = e && e.cadre, px = (n) => `${Math.round(n)} px`;
-  champ('Position X', c ? px(c[0]) : '0 px'); champ('Position Y', c ? px(c[1]) : '0 px'); champ('Largeur', c ? px(c[2]) : '0 px'); champ('Hauteur', c ? px(c[3]) : '0 px');
+  champ('Position X', c ? px(c[0]) : ''); champ('Position Y', c ? px(c[1]) : ''); champ('Largeur', c ? px(c[2]) : ''); champ('Hauteur', c ? px(c[3]) : '');
   // Rotation et opacité de la sélection (lot C)
   const a = e && e.selection ? e.aspect : null;
-  champ('Rotation', a ? `${Math.round((a.rotation || 0) * 10) / 10}°` : '0°'); champ('Opacité de l’objet', a ? `${a.opacite} %` : '100 %');
-  // « Aucune » (lot C) : pastille barrée, texte « aucun »
-  const past = (nom, v) => { const b = document.querySelector(`#atelierOptions .at-pastille[aria-labelledby="atOpt${nom}"]`); if (!b || v === undefined) return; b.dataset.couleur = v || ''; b.style.background = v || ''; b.classList.toggle('at-aucune', !v); const s = atEl(`atOpt${nom}Val`); if (s) s.textContent = v || 'aucun'; };
-  if (e) { past('Fond', e.fond); past('Contour', e.contour); if (typeof couleurMoteur === 'function') couleurMoteur(e.fond, e.contour); }
+  champ('Rotation', a ? `${Math.round((a.rotation || 0) * 10) / 10}°` : ''); champ('Opacité de l’objet', a && a.opacite != null ? `${a.opacite} %` : '');
+  // Pastilles et proxy : les couleurs de la sélection, sinon celles des prochains objets ; « selon les objets » si elles diffèrent
+  const past = (nom, v) => { const b = document.querySelector(`#atelierOptions .at-pastille[aria-labelledby="atOpt${nom}"]`); if (!b) return; calquesPastille(b, v); const s = atEl(`atOpt${nom}Val`); if (s) s.textContent = calquesPeinture(v); };
+  if (e) { const f = a ? a.fond : e.fond || 'aucune', t = a ? a.contour : e.contour || 'aucune'; past('Fond', f); past('Contour', t); if (typeof couleurMoteur === 'function') couleurMoteur(f, t); }
   if (typeof couleurMajEtat === 'function') couleurMajEtat();   // mention « pas posée : … » du panneau Couleur (pièce ouverte ou fermée)
   if (typeof atelierMaj === 'function' && !dessinMajInterface.dedans) { dessinMajInterface.dedans = true; try { atelierMaj(); } finally { dessinMajInterface.dedans = false; } }
   // Historique : les étapes réelles du moteur, puis celles de l'atelier
@@ -383,14 +396,14 @@ const dessinMessageCouleur = () => { const r = dessinRaisonCouleur(); return r ?
    muet : vrai = rien n'est annoncé ; texte = annoncé à la place de la phrase habituelle.
    Rend une promesse : vrai si le moteur a posé la couleur (« Échanger » n'envoie la seconde que si la première est posée). */
 function dessinPoserCouleur(quoi, hex, muet){
-  const reste = () => typeof couleurValeur === 'function' ? ` Le ${quoi} reste ${couleurValeur(quoi)}.` : '';
+  const reste = () => typeof couleurValeur === 'function' ? ` Le ${quoi} reste ${calquesPeinture(couleurValeur(quoi))}.` : '';
   if (!dessinActif()) { atelierMessage(dessinMessageCouleur() + reste()); return Promise.resolve(false); }
   let pose = false;
   return dessinEnvoyer(async () => {
     const r = await window.tel.livree.dessinCouleur(quoi, hex).catch(er => ({ ok: false, error: er.message }));
     if (!r.ok) { atelierMessage(r.error + reste()); if (typeof couleurRevenir === 'function') couleurRevenir(); return; }   // le panneau revient à la couleur posée
     pose = true;
-    await dessinReponse(r, true);
+    await dessinReponse(r, true, undefined, true);   // annoncé ci-dessous, une seule fois
     if (typeof muet === 'string') announce(muet);
     else if (!muet && hex === 'aucune') announce(`${quoi === 'fond' ? 'Aucun fond' : 'Aucun contour'}${r.data.etat.selection ? ' (aussi pour la sélection)' : ' pour les prochains objets'}.`);
     else if (!muet) announce(`${quoi === 'fond' ? 'Couleur de fond' : 'Couleur du contour'} : ${hex}${r.data.etat.selection ? ' (posée aussi sur la sélection)' : ' (pour les prochains objets)'}.`);

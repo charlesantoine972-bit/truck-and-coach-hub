@@ -227,7 +227,8 @@ main > section#v-livree{max-width:none;margin:0}
 .at-bande button{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
 .at-bande button:hover{background:var(--hover)}
 .at-bande button[aria-pressed="true"]{background:var(--active);color:var(--text);border-color:var(--line-fort)}
-.at-panneaux{width:264px;flex:none;overflow-y:auto;background:var(--bg);border-left:var(--border) solid var(--line)}
+/* position : les titres masqués (.sr-only, en position absolue) restent dans la colonne qui défile, au lieu d'agrandir la page */
+.at-panneaux{position:relative;width:264px;flex:none;overflow-y:auto;background:var(--bg);border-left:var(--border) solid var(--line)}
 .at-panneaux[hidden]{display:none}
 .at-bande .at-outils-sep{margin:2px 0}
 .at-bande .at-pousse{flex:1}
@@ -372,12 +373,15 @@ ol.at-liste{counter-reset:none}
 .at-calques{margin:0;padding:0;list-style:none;border:var(--border) solid var(--line);border-radius:var(--radius-sm);max-height:320px;overflow:auto}
 .at-calque{display:flex;align-items:center;gap:1px;min-height:28px;padding:0 4px 0 2px;border-bottom:var(--border) solid var(--line);color:var(--text)}
 .at-calque:last-child{border-bottom:0}
-.at-calque.on{background:var(--active)}
+.at-calque.on{background:var(--active);box-shadow:inset 2px 0 0 var(--text)}
+.at-calque.on .at-calque-b,.at-calque.on .at-calque-plier{color:var(--text)}
+/* Pastille d'un objet : fond (intérieur) et contour (anneau), à la place du ▾ ; un clic dessus choisit la ligne, comme son nom */
+.at-calque-peinture{flex:none;box-sizing:border-box;width:22px;height:16px;margin:0 1px 0 calc(var(--niveau, 0) * 12px + 1px);border:var(--border) solid var(--ctl);border-radius:var(--radius-sm);cursor:pointer;forced-color-adjust:none}
+.at-calque.on .at-calque-peinture{border-color:var(--text)}
 .at-calque-b,.at-calque-plier{flex:none;width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer}
 .at-calque-b:hover,.at-calque-plier:hover{background:var(--hover)}
 .at-calque-b[aria-pressed="true"]{color:var(--text)}
 .at-calque-b[aria-disabled="true"]{cursor:default}
-.at-calque-b .at-plein{fill:currentColor}
 .at-calque-case{flex:none;width:24px;height:24px}
 span.at-calque-plier{cursor:default}
 span.at-calque-plier:hover{background:transparent}
@@ -408,8 +412,12 @@ span.at-calque-plier:hover{background:transparent}
 .at-aspect-titre{color:var(--text);font-weight:var(--fw-demi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .at-pan .at-ligne .at-champ input[type="number"]{width:60px}
 /* « Aucune » : pastille barrée (fond ou contour absent) */
-.at-pastille.at-aucune,.at-proxy .at-aucune{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--danger) calc(50% - 1px),var(--danger) calc(50% + 1px),transparent calc(50% + 1px)),var(--panel)}
+.at-pastille.at-aucune,.at-proxy .at-aucune,.at-calque-peinture.at-aucune{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--danger) calc(50% - 1px),var(--danger) calc(50% + 1px),transparent calc(50% + 1px)),var(--panel)}
 .at-proxy-contour.at-aucune{border-color:var(--line-fort)}
+/* Couleurs différentes selon les objets choisis : « ? » ; dégradé ou motif : dégradé neutre */
+.at-pastille.at-mixte{display:inline-grid;place-items:center;background:var(--panel);color:var(--text);font-weight:var(--fw-demi)}
+.at-pastille.at-mixte::after{content:"?" / ""}
+.at-pastille.at-degrade,.at-calque-peinture.at-degrade{background:linear-gradient(90deg,var(--text),var(--panel))}
 /* Propriétés : transformation de la sélection */
 .at-transfo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .at-transfo[hidden]{display:none}
@@ -428,6 +436,9 @@ span.at-calque-plier:hover{background:transparent}
 .at-histo-annulee span{color:var(--muted)}
 @media (forced-colors:active){
   .at-calque.on,.at-histo-pas[aria-current="step"]{outline:2px solid Highlight;outline-offset:-2px}
+  .at-histo-pas[aria-current="step"]:focus-visible{outline:4px double CanvasText}
+  .at-calque.at-depot-dessus{border-top:2px solid Highlight}
+  .at-calque.at-depot-dessous{border-bottom:2px solid Highlight}
   .at-pastille.at-aucune,.at-proxy .at-aucune{forced-color-adjust:auto}
 }
 /* Titre de la roue (« Couleur du fond — pas posée (mode Dessin) ») : une seule ligne, la roue ne bouge pas (texte complet en info-bulle) */

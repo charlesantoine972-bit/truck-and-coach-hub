@@ -16,10 +16,11 @@ const CALQUES_FUSIONS = [['Normal', 'Normal'], ['Darken', 'Obscurcir'], ['Multip
   ['Difference', 'Différence'], ['Exclusion', 'Exclusion'], ['Hue', 'Teinte'], ['Saturation', 'Saturation'], ['Color', 'Couleur'], ['Luminosity', 'Luminosité']];
 const CALQUES_OEIL = ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM3 3l18 18'];
 // Fermé : corps plein, anse fermée ; ouvert : contour seul, anse basculée sur le côté
-const CALQUES_CADENAS = ['M6 11h12v9H6zM8 11V8a4 4 0 018 0v3', 'M4 11h12v9H4zM13 11V8a4 4 0 018 0v2'];
+const CALQUES_CADENAS_CORPS = 'M6 11h12v9H6z';
+const CALQUES_CADENAS = ['M8 11V8a4 4 0 018 0v3', 'M4 11h12v9H4zM13 11V8a4 4 0 018 0v2'];
 // focus : ligne qui porte les arrêts de tabulation ; ligne : ligne choisie dans le panneau quand rien n'est sélectionné sur la toile
 // (un calque, un objet masqué ou verrouillé). La ligne surlignée est toujours celle que visent Monter, Descendre et Supprimer
-const calques = { replies: new Set(), focus: null, ligne: null, renomme: null, glisse: null, geste: false, attente: false, signature: '', modeleCache: false };
+const calques = { replies: new Set(), focus: null, ligne: null, renomme: null, glisse: null, geste: false, attente: false, signature: '', choisis: '', modeleCache: false };
 const calquesPret = () => typeof dessinActif === 'function' && dessinActif();
 const CALQUES_HORS_DESSIN = 'Le dessin se modifie en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.';
 
@@ -46,16 +47,22 @@ function calquesLignes(){
   l.push({ cle: 'modele', nom: 'Template du jeu', detail: 'toujours au-dessus · jamais exporté', fixe: true, visible: !calques.modeleCache, verrou: true, niveau: 0 });
   if (e && Array.isArray(e.arbre)) {
     if (e.selection || !calquesNoeud(calques.ligne)) calques.ligne = null;
-    const choisie = calques.ligne != null ? calques.ligne : e.calqueActif;
-    const parcourir = (liste, niveau) => liste.forEach(n => {
+    const parcourir = (liste, niveau, dans) => liste.forEach(n => {
       const enfants = Array.isArray(n.enfants) && n.enfants.length;
-      l.push({ cle: String(n.id), id: n.id, nom: n.nom, sorte: n.sorte, calque: n.sorte === 'Calque', visible: n.visible, verrou: n.verrou, choisi: e.selection ? n.choisi : n.id === choisie, actif: n.sorte === 'Calque' && e.calqueActif === n.id, niveau, enfants: !!enfants, parent: niveau });
-      if (enfants && !calques.replies.has(n.id)) parcourir(n.enfants, niveau + 1);
+      l.push({ cle: String(n.id), id: n.id, nom: n.nom, sorte: n.sorte, calque: n.sorte === 'Calque', visible: n.visible, verrou: n.verrou, choisi: e.selection ? n.choisi : n.id === calques.ligne, fond: n.fond, contour: n.contour, epaisseur: n.epaisseur, actif: n.sorte === 'Calque' && e.calqueActif === n.id, niveau, enfants: !!enfants, dans });
+      if (enfants && !calques.replies.has(n.id)) parcourir(n.enfants, niveau + 1, n.nom);
     });
     parcourir(e.arbre, 0);
   } else if (typeof dessinDispo === 'function' && dessinDispo()) l.push({ cle: 'info', info: atelier.mode === 'dessin' ? 'Dessin : ouverture de la pièce…' : 'Dessin : ses calques se modifient en mode Dessin (touche 1).' });
   l.push({ cle: 'livree', nom: imp ? 'Ma livrée' : 'Pas encore de livrée', detail: imp ? imp.nom : '« Importer ma livrée… » dans la barre contextuelle ou le menu Fichier.', fixe: true, sans: true, niveau: 0 });
   return l;
+}
+/* Ligne qui contient celle-ci (calque ou groupe) ; null : un calque du premier niveau */
+function calquesParent(id){
+  const e = dessin.etat; if (!e || !e.arbre) return null;
+  const chercher = (liste, parent) => { for (const n of liste) { if (n.id === id) return { parent }; const r = Array.isArray(n.enfants) && chercher(n.enfants, n); if (r) return r; } return null; };
+  const r = chercher(e.arbre, null);
+  return r && r.parent;
 }
 /* Frères d'une ligne du moteur (même parent), du dessus vers le dessous */
 function calquesFreres(id){
@@ -66,7 +73,19 @@ function calquesFreres(id){
   return r;
 }
 const calquesNoeud = (id) => { const f = calquesFreres(id); return f && f.find(n => n.id === id); };
-const calquesSvg = (d, plein) => `<svg${plein ? ' class="at-plein"' : ''} aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const calquesSvg = (d, plein) => `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${plein ? `<path fill="currentColor" d="${plein}"/>` : ''}<path d="${d}"/></svg>`;
+/* Défile la liste seule (jamais la colonne des panneaux) jusqu'à montrer cet élément */
+function calquesMontrer(liste, el){
+  const a = liste.getBoundingClientRect(), b = el.getBoundingClientRect();
+  if (b.top < a.top) liste.scrollTop -= a.top - b.top; else if (b.bottom > a.bottom) liste.scrollTop += b.bottom - a.bottom;
+}
+const calquesFocus = (b) => { b.focus({ preventScroll: true }); calquesMontrer(atEl('atelierCalques'), b); };
+/* Pastille d'un objet (maquette v2) : intérieur = fond, anneau = contour ; barrée : pas de fond ; un calque ou un groupe n'en a pas */
+function calquesPeint(l){
+  if (!l.fond) return '<span class="at-calque-plier" aria-hidden="true"></span>';
+  const hex = (p) => /^#[0-9a-f]{6}$/i.test(p) ? p : null, c = l.epaisseur > 0 && hex(l.contour);
+  return `<span class="at-calque-peinture${l.fond === 'aucune' ? ' at-aucune' : hex(l.fond) ? '' : ' at-degrade'}" aria-hidden="true" data-peint style="${hex(l.fond) ? `background:${hex(l.fond)};` : ''}${c ? `box-shadow:inset 0 0 0 3px ${c}` : ''}"></span>`;
+}
 
 /* Rendu de tout ce qui dépend de l'état du dessin (appelé par atelierMaj à chaque réponse du moteur) ;
    force : refaire même si rien n'a changé (champ refusé à remettre à sa valeur) */
@@ -76,7 +95,12 @@ function calquesRendre(force){
   const sig = JSON.stringify([lignes, calques.focus, calques.renomme, e && e.arbreCoupe]);
   // Un geste en cours (clic, glisser, nom en cours de saisie) garde la liste telle quelle : elle est refaite à la fin
   if (calquesOccupee()) calques.attente = true;
-  else if (force || sig !== calques.signature) { calques.attente = false; calques.signature = sig; calquesRendreListe(lignes); }
+  else if (force || sig !== calques.signature) {
+    calques.attente = false; calques.signature = sig; calquesRendreListe(lignes);
+    // Autre sélection (toile ou liste) : sa ligne en vue dans la liste
+    const choisis = (lignes || []).filter(l => l.choisi).map(l => l.cle).join();
+    if (choisis !== calques.choisis) { calques.choisis = choisis; const li = atEl('atelierCalques').querySelector('.at-calque.on'); if (li && li.offsetParent) calquesMontrer(atEl('atelierCalques'), li); }
+  }
   calquesRendreReglages(e, force);
   calquesRendreAspect(e, force);
   calquesRendreTransfo(e, force);
@@ -96,34 +120,37 @@ function calquesRendreListe(lignes){
     const oeil = l.sans ? '<span class="at-calque-case" aria-hidden="true"></span>'
       : `<button type="button" class="at-calque-b" data-oeil aria-pressed="${l.visible}" aria-label="Visible : ${nom}" title="${l.visible ? 'Masquer' : 'Afficher'}${l.cle === 'modele' ? ' le template à l’écran' : ''}" tabindex="${tab}">${calquesSvg(CALQUES_OEIL[l.visible ? 0 : 1])}</button>`;
     const cadenas = l.sans ? '<span class="at-calque-case" aria-hidden="true"></span>'
-      : `<button type="button" class="at-calque-b${l.verrou ? ' at-calque-verrou' : ''}" data-cadenas aria-pressed="${l.verrou}" aria-label="Verrouillé : ${nom}${l.fixe ? ' (toujours)' : ''}"${l.fixe ? ' aria-disabled="true"' : ''} title="${l.fixe ? 'Toujours verrouillé' : l.verrou ? 'Déverrouiller' : 'Verrouiller'}" tabindex="${tab}">${calquesSvg(CALQUES_CADENAS[l.verrou ? 0 : 1], l.verrou)}</button>`;
-    const plier = l.enfants ? `<button type="button" class="at-calque-plier" data-plier aria-expanded="${!calques.replies.has(l.id)}" aria-label="${calques.replies.has(l.id) ? 'Déplier' : 'Replier'} ${nom}" tabindex="-1"><span aria-hidden="true">${calques.replies.has(l.id) ? '▸' : '▾'}</span></button>` : '<span class="at-calque-plier" aria-hidden="true"></span>';
+      : `<button type="button" class="at-calque-b${l.verrou ? ' at-calque-verrou' : ''}" data-cadenas aria-pressed="${l.verrou}" aria-label="Verrouillé : ${nom}${l.fixe ? ' (toujours)' : ''}"${l.fixe ? ' aria-disabled="true"' : ''} title="${l.fixe ? 'Toujours verrouillé' : l.verrou ? 'Déverrouiller' : 'Verrouiller'}" tabindex="${tab}">${calquesSvg(CALQUES_CADENAS[l.verrou ? 0 : 1], l.verrou && CALQUES_CADENAS_CORPS)}</button>`;
+    const plier = l.enfants ? `<button type="button" class="at-calque-plier" data-plier aria-expanded="${!calques.replies.has(l.id)}" aria-label="Contenu de ${nom}" title="${calques.replies.has(l.id) ? 'Déplier' : 'Replier'}" tabindex="-1"><span aria-hidden="true">${calques.replies.has(l.id) ? '▸' : '▾'}</span></button>` : calquesPeint(l);
     // Sorte sous le nom, sauf si le nom la répète déjà (« Rectangle »)
-    const detail = l.fixe ? l.detail : [l.nom !== l.sorte ? l.sorte : '', l.actif ? 'calque actif' : ''].filter(Boolean).join(' · ');
+    const detail = l.fixe ? l.detail : [l.calque ? (l.actif || l.nom.startsWith(l.sorte) ? '' : l.sorte) : l.nom !== l.sorte ? l.sorte : '', l.actif ? 'calque actif' : ''].filter(Boolean).join(' · ');
+    // Dit au lecteur d'écran ce que montrent le retrait, l'œil, le cadenas et la pastille
+    const dit = l.fixe ? '' : [l.dans ? `dans « ${l.dans} »` : '', l.visible ? '' : 'masqué', l.verrou ? 'verrouillé' : '', l.fond ? `fond ${calquesPeinture(l.fond)}` : '', l.fond && l.epaisseur > 0 && l.contour !== 'aucune' ? `contour ${calquesPeinture(l.contour)}` : ''].filter(Boolean).map(x => ', ' + x).join('');
     const titre = calques.renomme === l.cle
       ? `<input type="text" class="at-calque-champ" data-renommer value="${nom}" aria-label="Nouveau nom de « ${nom} »" maxlength="120" spellcheck="false" autocomplete="off">`
-      : `<button type="button" class="at-calque-nom" data-nom aria-pressed="${!!l.choisi}"${l.enfants ? ` aria-expanded="${!calques.replies.has(l.id)}"` : ''} tabindex="${tab}"><span class="at-calque-titre">${nom}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}</button>`;
+      : `<button type="button" class="at-calque-nom" data-nom title="${nom}${detail ? ` — ${atEsc(detail)}` : ''}" aria-pressed="${!!l.choisi}"${l.enfants ? ` aria-expanded="${!calques.replies.has(l.id)}"` : ''} tabindex="${tab}"><span class="at-calque-titre">${nom}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}${dit ? `<span class="sr-only">${atEsc(dit)}</span>` : ''}</button>`;
     return `<li class="at-calque${l.choisi ? ' on' : ''}${l.visible === false ? ' at-calque-masque' : ''}" data-ligne="${atEsc(l.cle)}"${l.fixe ? '' : ' draggable="true"'} style="--niveau:${l.niveau}">${oeil}${cadenas}${plier}${titre}</li>`;
   }).join('') + (calquesPret() && dessin.etat && dessin.etat.arbreCoupe ? '<li class="at-calque-info"><small>Liste coupée : le dessin a plus de 2000 lignes.</small></li>' : '');
   const champ = ul.querySelector('[data-renommer]');
-  if (champ) { champ.focus(); champ.select(); return; }
-  if (garde && garde.cle) { const li = ul.querySelector(`[data-ligne="${CSS.escape(garde.cle)}"]`); const b = li && (li.querySelector(`[${garde.sorte}]`) || li.querySelector('[data-nom]')); if (b) b.focus(); else { const n = ul.querySelector('[data-nom][tabindex="0"]'); if (n) n.focus(); } }
+  if (champ) { calquesFocus(champ); champ.select(); return; }
+  if (garde && garde.cle) { const li = ul.querySelector(`[data-ligne="${CSS.escape(garde.cle)}"]`); const b = li && (li.querySelector(`[${garde.sorte}]`) || li.querySelector('[data-nom]')); if (b) calquesFocus(b); else { const n = ul.querySelector('[data-nom][tabindex="0"]'); if (n) calquesFocus(n); } }
 }
 /* Opacité et fusion de l'objet choisi (en tête du panneau Calques) */
 function calquesRendreReglages(e, force){
   const op = atEl('atelierCalqueOpacite'), fu = atEl('atelierCalqueFusion'); if (!op) return;
-  if (!fu.options.length) fu.innerHTML = CALQUES_FUSIONS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  if (!fu.options.length) fu.innerHTML = '<option value="" disabled hidden>—</option>' + CALQUES_FUSIONS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
   const a = e && e.selection ? e.aspect : null;
-  if (document.activeElement !== op || force) op.value = a ? String(a.opacite) : '';
+  if (document.activeElement !== op || force) op.value = a && a.opacite != null ? String(a.opacite) : '';
   op.placeholder = '—';
-  if (document.activeElement !== fu || force) fu.value = a ? a.fusion : 'Normal';
+  if (document.activeElement !== fu || force) fu.value = (a && a.fusion) || '';   // rien de choisi, ou modes différents : vide
 }
-/* Peinture affichée : #hex, aucune, autre (dégradé, motif) */
-function calquesPeinture(p){ return p === 'aucune' || p == null ? 'aucun' : p === 'autre' ? 'dégradé ou motif' : p.toUpperCase(); }
+/* Peinture affichée : #hex, aucune, autre (dégradé, motif), mixte (différente selon les objets choisis), null (image) */
+function calquesPeinture(p){ return p == null ? '—' : { aucune: 'aucun', autre: 'dégradé ou motif', mixte: 'selon les objets' }[p] || p.toUpperCase(); }
 function calquesPastille(b, p){
   const hex = /^#[0-9a-f]{6}$/i.test(p || '') ? p.toUpperCase() : null;
   b.dataset.couleur = hex || ''; b.style.background = hex || '';
-  b.classList.toggle('at-aucune', !hex);
+  // Barrée : seulement « aucun » ; « ? » : couleurs différentes selon les objets ; dégradé ou motif : dégradé neutre
+  b.classList.toggle('at-aucune', p === 'aucune'); b.classList.toggle('at-mixte', p === 'mixte'); b.classList.toggle('at-degrade', p === 'autre');
 }
 function calquesRendreAspect(e, force){
   const titre = atEl('atelierAspectTitre'); if (!titre) return;
@@ -135,10 +162,11 @@ function calquesRendreAspect(e, force){
   const contour = a ? a.contour : e ? (e.contour || 'aucune') : (typeof couleurValeur === 'function' ? couleurValeur('contour') : '#1E3A5F');
   calquesPastille(atEl('atelierAspectFond'), fond); calquesPastille(atEl('atelierAspectContour'), contour);
   atEl('atelierAspectFondVal').textContent = calquesPeinture(fond); atEl('atelierAspectContourVal').textContent = calquesPeinture(contour);
+  ['Fond', 'Contour'].forEach(q => { const v = atEl(`atelierAspect${q}Val`); v.title = v.textContent; });   // texte complet s'il est coupé
   const ep = atEl('atelierAspectEpaisseur'), op = atEl('atelierAspectOpacite');
   const epV = a ? a.epaisseur : e ? e.epaisseur : null;
   if (document.activeElement !== ep || force) ep.value = epV == null ? '' : String(Math.round(epV * 100) / 100);
-  if (document.activeElement !== op || force) op.value = a ? String(a.opacite) : '';
+  if (document.activeElement !== op || force) op.value = a && a.opacite != null ? String(a.opacite) : '';
   op.placeholder = '—';
 }
 function calquesRendreTransfo(e, force){
@@ -158,9 +186,9 @@ function calquesChoisir(cle, ajouter){
   calques.focus = cle;
   if (cle === 'modele' || cle === 'livree') { calquesRendre(true); return; }
   const id = Number(cle), n = calquesNoeud(id);
-  calques.ligne = id;
+  calques.ligne = ajouter ? null : id;
   calquesAppel('dessinChoisir', { id, ajouter: !!ajouter }, 'choisir', (r) => {
-    if (r && r.ok && !r.data.refus && n) announce(n.sorte === 'Calque' ? `« ${n.nom} » : calque actif, les prochains objets y vont.` : `« ${n.nom} » ${ajouter ? 'ajouté à la sélection ou retiré' : 'choisi'} : ${r.data.etat.selection} objet${r.data.etat.selection > 1 ? 's' : ''} sélectionné${r.data.etat.selection > 1 ? 's' : ''}.`);
+    if (r && r.ok && !r.data.refus && n) announce(n.sorte === 'Calque' ? `« ${n.nom} » : calque actif, les prochains objets y vont.` : `« ${n.nom} » ${!ajouter ? 'choisi' : (calquesNoeud(id) || {}).choisi ? 'ajouté à la sélection' : 'retiré de la sélection'} : ${r.data.etat.selection} objet${r.data.etat.selection > 1 ? 's' : ''} sélectionné${r.data.etat.selection > 1 ? 's' : ''}.`);
   });
 }
 function calquesOeil(cle){
@@ -200,10 +228,25 @@ function calquesMonter(sens, ligne){
   if (!calquesPret()) { atelierMessage(CALQUES_HORS_DESSIN); return; }
   const id = ligne != null ? ligne : calquesReference();
   if (id == null) { atelierMessage('Choisis d’abord une ligne dans Calques (ou un objet sur la toile), puis recommence.'); return; }
-  const f = calquesFreres(id), i = f.findIndex(n => n.id === id), voisin = f[i + sens], n = f[i];
-  if (!voisin) { atelierMessage(`« ${n.nom} » est déjà ${sens < 0 ? 'en haut' : 'en bas'} de son groupe.`); return; }
+  const f = calquesFreres(id), i = f.findIndex(n => n.id === id), n = f[i], avant = calquesParent(id);
+  let cible = f[i + sens], place = sens < 0 ? 'dessus' : 'dessous';
+  // Au bord de son groupe : il en sort ; au bord de son calque : il passe dans le calque voisin (comme au glisser)
+  if (!cible && avant && (calquesParent(avant.id) || n.sorte === 'Calque')) cible = avant;
+  else if (!cible && avant) {
+    const l = dessin.etat.arbre, v = l[l.findIndex(x => x.id === avant.id) + sens], dedans = v && v.enfants && v.enfants.length;
+    if (dedans) { cible = sens < 0 ? v.enfants[v.enfants.length - 1] : v.enfants[0]; place = sens < 0 ? 'dessous' : 'dessus'; }
+    else if (v) { cible = v; place = 'dans'; }
+  }
+  if (!cible) { atelierMessage(`« ${n.nom} » est déjà tout en ${sens < 0 ? 'haut' : 'bas'} du dessin.`); return; }
   calques.focus = String(id);
-  calquesAppel('dessinRanger', { id, cible: voisin.id, place: sens < 0 ? 'dessus' : 'dessous' }, 'ranger', (r) => { if (r && r.ok && !r.data.refus) announce(`« ${n.nom} » ${sens < 0 ? 'monté' : 'descendu'}.`); });
+  calquesAppel('dessinRanger', { id, cible: cible.id, place }, 'ranger', (r) => { if (r && r.ok && !r.data.refus) calquesDirePlace(n, avant, `« ${n.nom} » ${sens < 0 ? 'monté' : 'descendu'}.`); });
+}
+/* Place annoncée après un rangement : le calque ou le groupe où la ligne vient d'entrer (déplié), sinon la phrase habituelle */
+function calquesDirePlace(n, avant, phrase){
+  const p = calquesParent(n.id);
+  if (!p || (avant && p.id === avant.id)) { announce(phrase); return; }
+  if (calques.replies.delete(p.id)) calquesRendre(true);
+  announce(`« ${n.nom} » placé dans « ${p.nom} ».`);
 }
 function calquesRenommer(cle){
   if (!calquesNoeud(Number(cle))) return;
@@ -215,9 +258,9 @@ function calquesFinRenommer(valider){
   const i = atEl('atelierCalques').querySelector('[data-renommer]'), n = calquesNoeud(Number(cle));
   const nom = i ? i.value.trim() : '';
   calques.renomme = null;
-  if (!valider || !n || !nom || nom === n.nom) { calquesRendre(true); const b = atEl('atelierCalques').querySelector(`[data-ligne="${CSS.escape(cle)}"] [data-nom]`); if (b) b.focus(); if (valider && !nom) atelierMessage('Écris un nom.'); return; }
+  if (!valider || !n || !nom || nom === n.nom) { calquesRendre(true); const b = atEl('atelierCalques').querySelector(`[data-ligne="${CSS.escape(cle)}"] [data-nom]`); if (b) calquesFocus(b); if (valider && !nom) atelierMessage('Écris un nom.'); return; }
   calquesRendre(true);
-  const b = atEl('atelierCalques').querySelector(`[data-ligne="${CSS.escape(cle)}"] [data-nom]`); if (b) b.focus();
+  const b = atEl('atelierCalques').querySelector(`[data-ligne="${CSS.escape(cle)}"] [data-nom]`); if (b) calquesFocus(b);
   calquesAppel('dessinObjet', { id: n.id, champ: 'nom', valeur: nom }, 'objet');
 }
 function calquesSupprimer(){
@@ -234,18 +277,28 @@ function calquesAller(li, j){
   const c = l[Math.max(0, Math.min(l.length - 1, k))]; if (!c) return;
   calques.focus = c.dataset.ligne;
   l.forEach(x => x.querySelectorAll('[data-oeil], [data-cadenas], [data-nom]').forEach(b => { b.tabIndex = x === c ? 0 : -1; }));
-  c.querySelector('[data-nom]').focus();
+  calquesFocus(c.querySelector('[data-nom]'));
 }
 
 /* ---------- Historique : les étapes du moteur (appelé par atelierRendreHisto quand le dessin est ouvert) ---------- */
 function histoRendre(ol, e){
+  // Rien de nouveau (survol de la toile, valeur changée) : ni la liste, ni le focus, ni le défilement ne bougent
+  const sig = JSON.stringify([e.cle, e.annuler, e.retablir, e.annulerPlus]);
+  if (ol.dataset.etapes === sig) return;
   const dedans = ol.contains(document.activeElement);
   const faites = e.annuler.slice().reverse();
   const lignes = [...(e.annulerPlus ? [] : [{ nom: 'Ouverture de la pièce', pas: -faites.length }]),
     ...faites.map((n, i) => ({ nom: n, pas: i + 1 - faites.length })), ...e.retablir.map((n, i) => ({ nom: n, pas: i + 1, annulee: true }))];
   ol.innerHTML = lignes.map(l => `<li><button type="button" class="at-histo-pas${l.annulee ? ' at-histo-annulee' : ''}" data-pas="${l.pas}" aria-current="${l.pas === 0 ? 'step' : 'false'}" tabindex="${l.pas === 0 ? 0 : -1}"><span>${atEsc(l.nom)}</span>${l.annulee ? '<small>annulée</small>' : l.pas === 0 ? '<small>état actuel</small>' : ''}</button></li>`).join('');
+  ol.dataset.etapes = sig;
   const c = ol.querySelector('[aria-current="step"]');
-  if (c) { if (dedans) c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest' }); }
+  if (c && dedans) c.focus({ preventScroll: true });
+  histoMontrer();
+}
+/* L'étape actuelle en vue dans la liste (aussi quand l'onglet Historique s'ouvre : espace-atelier.js) */
+function histoMontrer(){
+  const ol = atEl('atelierHistorique'), c = ol && ol.querySelector('[aria-current="step"]');
+  if (c && ol.clientHeight) calquesMontrer(ol, c);
 }
 function histoAller(pas){
   if (!pas) return;
@@ -261,10 +314,10 @@ function histoAller(pas){
     if (e.target.closest('[data-oeil]')) calquesOeil(cle);
     else if (e.target.closest('[data-cadenas]')) calquesCadenas(cle);
     else if (e.target.closest('[data-plier]')) calquesPlier(cle);
-    else if (e.target.closest('[data-nom]')) calquesChoisir(cle, e.ctrlKey || e.metaKey);
+    else if (e.target.closest('[data-nom], [data-peint]')) calquesChoisir(cle, e.ctrlKey || e.metaKey);
   });
   // Geste en cours : du bouton enfoncé à son relâchement (après le clic), ou à la fin du glisser
-  ul.addEventListener('pointerdown', () => { calques.geste = true; });
+  ul.addEventListener('pointerdown', () => { calques.geste = true; calques.glisse = null; });
   ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { if (calques.geste) setTimeout(calquesFinGeste, 0); }));
   ul.addEventListener('dblclick', e => { const cle = cleDe(e.target); if (cle != null && e.target.closest('[data-nom]') && cle !== 'modele' && cle !== 'livree') calquesRenommer(cle); });
   ul.addEventListener('keydown', e => {
@@ -305,9 +358,9 @@ function histoAller(pas){
     const li = e.target.closest('li[data-ligne]'), id = calques.glisse; nettoyer();
     if (id == null || !li || !Number.isFinite(Number(li.dataset.ligne)) || Number(li.dataset.ligne) === id) return;
     e.preventDefault();
-    const r = li.getBoundingClientRect(), place = e.clientY < r.top + r.height / 2 ? 'dessus' : 'dessous', n = calquesNoeud(id), c = calquesNoeud(Number(li.dataset.ligne));
+    const r = li.getBoundingClientRect(), place = e.clientY < r.top + r.height / 2 ? 'dessus' : 'dessous', n = calquesNoeud(id), c = calquesNoeud(Number(li.dataset.ligne)), avant = calquesParent(id);
     calques.focus = String(id);
-    calquesAppel('dessinRanger', { id, cible: Number(li.dataset.ligne), place }, 'ranger', (rep) => { if (rep && rep.ok && !rep.data.refus && n && c) announce(`« ${n.nom} » placé ${place === 'dessus' ? 'au-dessus' : 'au-dessous'} de « ${c.nom} ».`); });
+    calquesAppel('dessinRanger', { id, cible: Number(li.dataset.ligne), place }, 'ranger', (rep) => { if (rep && rep.ok && !rep.data.refus && n && c) calquesDirePlace(n, avant, `« ${n.nom} » placé ${place === 'dessus' ? 'au-dessus' : 'au-dessous'} de « ${c.nom} ».`); });
   });
   ul.addEventListener('dragend', () => { nettoyer(); calques.glisse = null; calquesFinGeste(); });
   // Actions des calques (barre d'outils : un seul arrêt de tabulation)

@@ -158,9 +158,11 @@ impl Dessin {
         }
         let mut session = Session::new();
         session.add_document(doc, None);
-        // Prochains objets : le fond affiché par le panneau Couleur, un contour visible à l'échelle du template
+        // Prochains objets : le fond affiché par le panneau Couleur, sans contour (demande de Charles du 12 décembre, comme
+        // Photoshop et Illustrator). Dès qu'une couleur de contour est choisie, son épaisseur se voit à l'échelle du template
         // (le blanc et le contour de 1 px du moteur ne se voyaient pas sur un template de 4096 px réduit à l'écran).
         session.paint.fill = Paint::solid(Color::from_hex(FOND_DE_DEPART).unwrap_or(Color::BLACK));
+        session.paint.stroke = Paint::None;
         session.paint.stroke_width = (cote / 512.0).round().max(1.0);
         let mut d = Dessin { cle: cle.to_owned(), largeur, hauteur, session, empreintes: HashMap::new(), instantane: None, casse: false, revision_arbre: u64::MAX, empreinte_arbre: 0 };
         d.session.select_tool("selection", d.vue(1.0)).map_err(|e| e.to_string())?;
@@ -277,6 +279,7 @@ impl Dessin {
     pub fn commande(&mut self, nom: &str) -> Result<Value, String> {
         let cmd = COMMANDES.iter().find(|(a, _)| *a == nom).map(|(_, c)| *c).ok_or("Commande pas encore reliée.")?;
         let r = self.session.execute(cmd, &parametres(nom));
+        if matches!(nom, "annuler" | "retablir") { self.recaler_peintures(); }
         Ok(self.reponse_ou_refus(r))
     }
 
@@ -302,6 +305,26 @@ impl Dessin {
     }
     /// Calque ou sous-calque.
     fn est_calque(&self, id: NodeId) -> bool { self.doc().and_then(|d| d.node(id)).is_some_and(Node::is_layer) }
+
+    /// Après annuler ou rétablir : les prochains objets reprennent les couleurs de la sélection, comme quand on la choisit (le
+    /// moteur ne le fait que si la sélection change : « Aucun » annulé laissait les formes suivantes sans fond).
+    fn recaler_peintures(&mut self) {
+        let Some(a) = self.session.doc().ok().map(|s| aspect(&s.doc, &s.selection.objects)) else { return };
+        let (fond, contour) = self.session.proxy_paints();
+        let unique = |v: &Value| v.as_str().is_some_and(|x| x == "aucune" || x.starts_with('#'));
+        if unique(&a["fond"]) { self.session.paint.fill = fond; }
+        if unique(&a["contour"]) { self.session.paint.stroke = contour; }
+        if let Some(e) = a["epaisseur"].as_f64().filter(|e| *e > 0.0) { self.session.paint.stroke_width = e; }
+    }
+
+    /// Document gardé par la dernière étape d'historique : dit si une commande en a ajouté une (la longueur ne bouge plus
+    /// quand l'historique est plein).
+    fn derniere_etape(&self) -> Option<std::sync::Arc<Document>> { self.session.doc().ok().and_then(|s| s.history.undo.last().map(|e| e.doc.clone())) }
+    /// Donne son nom français à l'étape ajoutée depuis `avant`, s'il y en a une.
+    fn nommer_etape(&mut self, avant: &Option<std::sync::Arc<Document>>, nom: String) {
+        let nouvelle = match (avant, self.derniere_etape()) { (Some(a), Some(b)) => !std::sync::Arc::ptr_eq(a, &b), (None, Some(_)) => true, _ => false };
+        if nouvelle { if let Some(e) = self.session.doc_mut().ok().and_then(|s| s.history.undo.last_mut()) { e.label = nom; } }
+    }
 
     /// Ni masqué ni verrouillé : lui-même, ses groupes et son calque.
     fn libre(&self, id: NodeId) -> bool { self.doc().is_some_and(|d| d.ancestry(id).is_some_and(|a| a.iter().all(|x| d.node(*x).is_some_and(|n| n.visible && !n.locked)))) }
@@ -358,17 +381,14 @@ impl Dessin {
         let etape = match champ {
             "visible" => format!("{} {quoi}", if valeur.as_bool() == Some(true) { "Afficher" } else { "Masquer" }),
             "verrou" => format!("{} {quoi}", if valeur.as_bool() == Some(true) { "Verrouiller" } else { "Déverrouiller" }),
-            "nom" => format!("Renommer {quoi}"),
+            "nom" => format!("Renommer en « {} »", valeur.as_str().map_or("", str::trim)),
             "opacite" => format!("Opacité de {quoi}"),
             _ => format!("Fusion de {quoi}"),
         };
-        // Étape ajoutée ou non : le document gardé par la dernière étape (la longueur ne bouge plus quand l'historique est plein)
-        let derniere = |s: &Session| s.doc().ok().and_then(|s| s.history.undo.last().map(|e| e.doc.clone()));
-        let avant = derniere(&self.session);
+        let avant = self.derniere_etape();
         let r = self.session.execute(cmd, &p);
         if r.is_ok() {
-            let nouvelle = match (&avant, derniere(&self.session)) { (Some(a), Some(b)) => !std::sync::Arc::ptr_eq(a, &b), (None, Some(_)) => true, _ => false };
-            if nouvelle { if let Some(e) = self.session.doc_mut().ok().and_then(|s| s.history.undo.last_mut()) { e.label = etape; } }
+            self.nommer_etape(&avant, etape);
             if matches!(champ, "visible" | "verrou") { self.lacher_verrouilles(); }
         }
         Ok(self.reponse_ou_refus(r))
@@ -380,7 +400,10 @@ impl Dessin {
         let place = match place { "dessus" => "above", "dessous" => "below", "dans" => "inside", _ => return Err("Place inconnue.".into()) };
         let (id, cible) = (self.noeud(id)?, self.noeud(cible)?);
         if id == cible { return Err("Place refusée.".into()); }
+        let nom = self.doc().and_then(|d| d.node(id)).map(nom_affiche).unwrap_or_default();
+        let avant = self.derniere_etape();
         let r = self.session.execute("layer.move", &json!({ "ids": [id.0], "target": cible.0, "place": place }));
+        if r.is_ok() { self.nommer_etape(&avant, format!("Ordre de « {nom} »")); }
         Ok(self.reponse_ou_refus(r))
     }
 
@@ -413,6 +436,7 @@ impl Dessin {
         if pas == 0 || !(-PAS_MAX..=PAS_MAX).contains(&pas) { return Err("Étape refusée.".into()); }
         let cmd = if pas < 0 { "edit.undo" } else { "edit.redo" };
         for _ in 0..pas.abs() { if self.session.execute(cmd, &json!({})).is_err() { break; } }
+        self.recaler_peintures();
         Ok(self.reponse(1.0))
     }
 
@@ -429,7 +453,9 @@ impl Dessin {
         if self.nombre_selection() > 0 {
             let cmd = if fond { "paint.setFill" } else { "paint.setStroke" };
             let p = match &c { Some(c) => json!({ "color": c.to_hex() }), None => json!({ "none": true }) };
+            let avant = self.derniere_etape();
             self.session.execute(cmd, &p).map_err(|e| e.to_string())?;
+            if aucune { self.nommer_etape(&avant, if fond { "Enlever le fond" } else { "Enlever le contour" }.into()); }
         }
         Ok(self.reponse(1.0))
     }
@@ -495,8 +521,9 @@ impl Dessin {
             "selection": ids.len(), "cadre": cadre,
             "objets": doc.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum::<usize>(),
             "fond": hex(&self.session.paint.fill), "contour": hex(&self.session.paint.stroke), "epaisseur": self.session.paint.stroke_width,
-            "calqueActif": s.current_layer().map(|i| i.0),
-            "aspect": ids.first().and_then(|i| doc.node(*i)).map(aspect),
+            // Calque actif disparu (Ctrl + Z de sa création) : celui où le moteur mettra les prochains objets
+            "calqueActif": s.current_layer().or_else(|| doc.default_layer()).map(|i| i.0),
+            "aspect": aspect(doc, &ids),
             "annuler": s.history.undo.iter().rev().take(HISTO_MAX).map(|e| etape(&e.label)).collect::<Vec<_>>(), "retablir": s.history.redo.iter().rev().take(HISTO_MAX).map(|e| etape(&e.label)).collect::<Vec<_>>(),
             // Plus d'étapes que celles listées : le panneau Historique ne propose pas de revenir à l'ouverture de la pièce
             "annulerPlus": s.history.undo.len() > HISTO_MAX,
@@ -577,6 +604,7 @@ fn refus_francais(e: &str) -> Option<&'static str> {
     if e.contains("at least one layer") { Some("Un dessin garde au moins un calque.") }
     else if e.contains("can't go into itself") { Some("Une ligne ne va pas dans elle-même.") }
     else if e.contains("can't go into") { Some("Cette ligne ne peut pas aller là : un calque ne va pas dans un groupe.") }
+    else if e.contains("locked or hidden") { Some("Le calque actif est masqué ou verrouillé : son œil ou son cadenas le libère, puis recommence.") }
     else if e.contains("is locked") { Some("Cette ligne ne peut pas aller là : un calque ou un groupe verrouillé ne reçoit rien.") }
     else { None }
 }
@@ -628,6 +656,7 @@ fn arbre(doc: &Document, choisis: &[NodeId]) -> Vec<Value> {
         *reste -= 1;
         let mut v = json!({ "id": n.id.0, "nom": nom_affiche(n), "sorte": sorte(n), "visible": n.visible, "verrou": n.locked,
             "opacite": (f64::from(n.opacity) * 100.0).round(), "fusion": n.blend.label(), "choisi": choisis.contains(&n.id) });
+        if let Some((fond, contour, epaisseur)) = peintures(n) { v["fond"] = json!(fond); v["contour"] = json!(contour); v["epaisseur"] = json!(epaisseur); }
         if !matches!(n.kind, NodeKind::Compound { .. }) {
             if let Some(e) = n.children() { v["enfants"] = Value::Array(e.iter().rev().filter_map(|c| ligne(c, choisis, reste)).collect()); }
         }
@@ -637,20 +666,39 @@ fn arbre(doc: &Document, choisis: &[NodeId]) -> Vec<Value> {
     doc.layers.iter().rev().filter_map(|l| ligne(l, choisis, &mut reste)).collect()
 }
 
-/// Fond, contour, épaisseur, opacité, fusion et angle d'un objet (le premier de la sélection), pour les panneaux.
-fn aspect(n: &Node) -> Value {
-    let (fond, contour, epaisseur) = match &n.kind {
+/// Fond, contour et épaisseur d'un objet ; `None` : un calque, un groupe, une image ou un symbole n'en ont pas à eux.
+fn peintures(n: &Node) -> Option<(String, String, f64)> {
+    match &n.kind {
         // Un texte porte la peinture de ses caractères (celle du premier passage), comme le lit le moteur
         NodeKind::Text(t) => {
             let defaut = vectorcraft_engine::doc::CharStyle::default();
             let st = t.runs.first().map_or(&defaut, |r| &r.style);
-            (peinture(&st.fill), peinture(&st.stroke), if st.stroke.is_none() { 0.0 } else { st.stroke_width })
+            Some((peinture(&st.fill), peinture(&st.stroke), if st.stroke.is_none() { 0.0 } else { st.stroke_width }))
         }
-        _ if n.is_container() && !matches!(n.kind, NodeKind::Compound { .. }) => ("autre".into(), "autre".into(), 0.0),
-        _ => (peinture(&n.appearance.fill_paint()), peinture(&n.appearance.stroke_paint()), n.appearance.stroke_width()),
-    };
-    json!({ "id": n.id.0, "nom": nom_affiche(n), "sorte": sorte(n), "fond": fond, "contour": contour, "epaisseur": epaisseur,
-        "opacite": (f64::from(n.opacity) * 100.0).round(), "fusion": n.blend.label(), "rotation": n.bbox_angle })
+        _ if n.is_container() && !matches!(n.kind, NodeKind::Compound { .. }) => None,
+        _ if matches!(sorte(n), "Image" | "Symbole") => None,
+        _ => Some((peinture(&n.appearance.fill_paint()), peinture(&n.appearance.stroke_paint()), n.appearance.stroke_width())),
+    }
+}
+
+/// Peintures de tout ce que contient un objet (lui-même s'il n'est pas un groupe).
+fn peintures_dedans(n: &Node, o: &mut Vec<(String, String, f64)>) {
+    if let Some(p) = peintures(n) { o.push(p); } else { for c in n.children().into_iter().flatten() { peintures_dedans(c, o); } }
+}
+
+/// La sélection, pour les panneaux : nom, sorte et angle du premier objet ; fond et contour communs à tout ce qui est choisi
+/// (contenu des groupes compris), `mixte` s'ils diffèrent, `null` s'il n'y en a pas (image) ; épaisseur, opacité et fusion
+/// communes, sinon `null`.
+fn aspect(doc: &Document, ids: &[NodeId]) -> Value {
+    fn commun<T: PartialEq>(mut v: impl Iterator<Item = T>) -> Option<T> { let a = v.next()?; v.all(|x| x == a).then_some(a) }
+    let objets: Vec<&Node> = ids.iter().filter_map(|i| doc.node(*i)).collect();
+    let Some(n) = objets.first() else { return Value::Null };
+    let mut p = Vec::new();
+    for o in &objets { peintures_dedans(o, &mut p); }
+    let couleur = |c: Option<String>| if p.is_empty() { None } else { Some(c.unwrap_or_else(|| "mixte".into())) };
+    json!({ "id": n.id.0, "nom": nom_affiche(n), "sorte": sorte(n),
+        "fond": couleur(commun(p.iter().map(|x| x.0.clone()))), "contour": couleur(commun(p.iter().map(|x| x.1.clone()))), "epaisseur": commun(p.iter().map(|x| x.2)),
+        "opacite": commun(objets.iter().map(|n| (f64::from(n.opacity) * 100.0).round())), "fusion": commun(objets.iter().map(|n| n.blend.label())), "rotation": n.bbox_angle })
 }
 
 /// Un repère du moteur, pour l'interface (coordonnées en pixels du template).

@@ -40,7 +40,8 @@ const roueHexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 /* ---------- État : couleurs posées (celles du moteur en mode Dessin), proxy choisi, aperçu en cours, nuancier ---------- */
 const COULEUR_DEPART = Object.fromEntries((ATELIER_OPTIONS.objet || []).filter(o => Array.isArray(o) && o[0] === 'pastille').map(o => [o[1] === 'Fond' ? 'fond' : 'contour', o[2]]));
 const couleur = { quoi: 'fond', fond: COULEUR_DEPART.fond || '#FFFFFF', contour: COULEUR_DEPART.contour || '#1E3A5F', h: 0, s: 0, v: 0, geste: null, minuterie: 0, anneau: null, choisie: null, curseurSouris: false, recenteEnAttente: null,
-  nonPosee: false, refusDit: null, aucun: { fond: false, contour: false } };
+  nonPosee: false, refusDit: null, aucun: { fond: false, contour: true },   // au départ : un fond, pas de contour (demande de Charles du 12 décembre)
+  mixte: { fond: false, contour: false } };   // objets choisis de couleurs différentes : la roue garde la sienne, la reposer a un effet
 const couleurDonnees = (function couleurLireDonnees(){
   const d = store.get('atelierCouleurs', {}) || {};
   const nuances = (l) => Array.isArray(l) ? [...new Set(l.filter(roueHexOk).map(x => x.toUpperCase()))] : null;
@@ -52,8 +53,8 @@ const couleurDonnees = (function couleurLireDonnees(){
 })();
 const couleurGarder = () => store.set('atelierCouleurs', couleurDonnees);
 const couleurActuelle = () => roueHex(roueVersRvb(couleur.h, couleur.s, couleur.v));
-/* Couleur posée du fond ou du contour (options de l'outil) */
-const couleurValeur = (quoi) => couleur[quoi];
+/* Couleur posée du fond ou du contour (options de l'outil) ; 'aucune' : pas de fond, ou pas de contour */
+const couleurValeur = (quoi) => couleur.aucun[quoi] ? 'aucune' : couleur[quoi];
 
 /* Charge une couleur dans la roue ; un gris garde sa teinte, un noir garde aussi sa saturation (la roue ne saute pas) */
 function couleurCharger(hex){
@@ -220,7 +221,7 @@ function couleurPoser(muet, source = 'geste'){
   clearTimeout(couleur.minuterie); couleur.minuterie = 0;
   const hex = couleurActuelle(), quoi = couleur.quoi;
   if (!couleurMoteurPret()) { couleurGarderSansPoser(); return; }
-  if (hex === couleur[quoi] && !couleur.aucun[quoi]) { couleurPosee(); if (source === 'geste') couleurFinGeste(); return; }   // rien n'a changé : pas de pas d'historique vide
+  if (hex === couleur[quoi] && !couleur.aucun[quoi] && !couleur.mixte[quoi]) { couleurPosee(); if (source === 'geste') couleurFinGeste(); return; }   // rien n'a changé : pas de pas d'historique vide
   dessinPoserCouleur(quoi, hex, muet).then(ok => { if (ok) { couleurPosee(); couleurRetenir(hex, source); } });
 }
 /* Hors mode Dessin (P5 (b)) : la roue garde la couleur choisie, rien n'est posé ; « Nouvelle nuance » peut la garder.
@@ -274,7 +275,10 @@ function couleurFinGeste(){
 function couleurMoteur(fond, contour){
   let change = false;
   [['fond', fond], ['contour', contour]].forEach(([q, v]) => {
-    const aucun = v == null;   // « Aucune » : pas de fond ou pas de contour (la roue garde la dernière couleur)
+    // Couleurs différentes, dégradé, image : pas de couleur unique, le carré garde la sienne
+    couleur.mixte[q] = v !== 'aucune' && !roueHexOk(v);
+    if (couleur.mixte[q]) return;
+    const aucun = v === 'aucune';   // « Aucune » : pas de fond ou pas de contour (la roue garde la dernière couleur)
     if (aucun !== couleur.aucun[q]) { couleur.aucun[q] = aucun; change = true; }
     if (roueHexOk(v) && v.toUpperCase() !== couleur[q]) { couleur[q] = v.toUpperCase(); change = true; }
   });
@@ -298,10 +302,11 @@ function couleurChoisirProxy(quoi){
 function couleurEchanger(){
   if (!couleurMoteurPret()) { atelierMessage(dessinMessageCouleur()); return; }   // la couleur gardée dans la roue reste
   couleurRevenir();   // un aperçu en attente (pause du clavier) est abandonné, pas posé
-  const { fond, contour } = couleur;
-  if (fond === contour) { atelierMessage(`Rien à échanger : le fond et le contour ont la même couleur (${fond}).`); return; }
+  if (couleur.mixte.fond || couleur.mixte.contour) { atelierMessage('Rien à échanger : les objets choisis n’ont pas tous les mêmes couleurs. Choisis un seul objet, puis recommence.'); return; }
+  const fond = couleurValeur('fond'), contour = couleurValeur('contour'), dit = (c) => c === 'aucune' ? 'aucun' : c;
+  if (fond === contour) { atelierMessage(`Rien à échanger : le fond et le contour sont pareils (${dit(fond)}).`); return; }
   // La seconde couleur ne part que si la première a été posée (sinon le fond et le contour finiraient identiques)
-  dessinPoserCouleur('fond', contour, true).then(ok => { if (ok) dessinPoserCouleur('contour', fond, `Fond et contour échangés : fond ${contour}, contour ${fond}.`); });
+  dessinPoserCouleur('fond', contour, true).then(ok => { if (ok) dessinPoserCouleur('contour', fond, `Fond et contour échangés : fond ${dit(contour)}, contour ${dit(fond)}.`); });
 }
 /* « Aucune » (lot C) : pas de fond ou pas de contour, pour la sélection et les prochains objets (proxy choisi, ou quoi) */
 function couleurAucune(quoi = couleur.quoi){
@@ -313,7 +318,7 @@ function couleurAucune(quoi = couleur.quoi){
 /* Pipette (dessin.js) : couleur prise sur la toile, posée sur le proxy choisi comme une nuance */
 function couleurPrendre(hex){
   couleurCharger(hex); couleurApercu();
-  if (hex === couleur[couleur.quoi] && !couleur.aucun[couleur.quoi]) { announce(`Pipette : ${hex}, déjà la couleur du ${COULEUR_NOMS[couleur.quoi]}.`); return; }
+  if (hex === couleur[couleur.quoi] && !couleur.aucun[couleur.quoi] && !couleur.mixte[couleur.quoi]) { announce(`Pipette : ${hex}, déjà la couleur du ${COULEUR_NOMS[couleur.quoi]}.`); return; }
   couleurPoser(`Pipette : ${hex} pris pour le ${COULEUR_NOMS[couleur.quoi]}.`, 'reprise');
 }
 function couleurPipette(){

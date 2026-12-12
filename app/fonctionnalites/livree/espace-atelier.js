@@ -95,7 +95,7 @@ const atelierRelie = (o) => !!(o.relie && o.relie(atelier.mode));
 
 /* Options de l'outil, par famille : [sorte, nom, valeur] ; « | » = séparateur */
 const ATELIER_OPTIONS = {
-  objet: [['pastille', 'Fond', '#FFFFFF'], ['pastille', 'Contour', '#1E3A5F'], ['champ', 'Opacité', '100 %', 'Opacité de l’objet'], '|', ['champ', 'X', '0 px', 'Position X'], ['champ', 'Y', '0 px', 'Position Y'], ['champ', 'L', '0 px', 'Largeur'], ['champ', 'H', '0 px', 'Hauteur'], ['champ', 'Rotation', '0°', 'Rotation'], '|', ['aligner']],
+  objet: [['pastille', 'Fond', '#FFFFFF'], ['pastille', 'Contour', '#1E3A5F'], ['champ', 'Opacité', '', 'Opacité de l’objet'], '|', ['champ', 'X', '', 'Position X'], ['champ', 'Y', '', 'Position Y'], ['champ', 'L', '', 'Largeur'], ['champ', 'H', '', 'Hauteur'], ['champ', 'Rotation', '', 'Rotation'], '|', ['aligner']],
   pixels: [['champ', 'Adoucir', '0 px'], ['champ', 'Tolérance', '32'], ['case', 'Pixels voisins seulement']],
   peinture: [['champ', 'Taille', '40 px'], ['champ', 'Dureté', '80 %'], ['champ', 'Opacité', '100 %'], '|', ['bascule', 'Symétrie G/D']],
   remplissage: [['champ', 'Tolérance', '32'], ['champ', 'Opacité', '100 %'], ['case', 'Toute la pièce']],
@@ -142,7 +142,7 @@ const ATELIER_MENUS = [
     { nom: 'Masque d’écrêtage', ...atD('masque') }, { nom: 'Vectoriser le texte', ...atD('vectoriser') },
   ] },
   { nom: 'Calque', items: [
-    { nom: 'Nouveau calque', nr: true }, { nom: 'Dupliquer le calque', nr: true }, { nom: 'Dupliquer et retourner (autre flanc)', nr: true }, '-',
+    { nom: 'Nouveau calque', ...atD('nouveau-calque') }, { nom: 'Dupliquer le calque', nr: true }, { nom: 'Dupliquer et retourner (autre flanc)', nr: true }, '-',
     { nom: 'Ajouter un masque de calque', nr: true }, { nom: 'Opacité et mode de fusion…', nr: true }, { nom: 'Fusionner avec le dessous', nr: true }, { nom: 'Verrouiller le calque', nr: true },
   ] },
   { nom: 'Sélection', items: [
@@ -417,9 +417,9 @@ function atelierRendreOptions(o){
     if (x === '|') { h += '<span class="at-sep" aria-hidden="true"></span>'; return; }
     const [sorte, nom, defaut, nomLong] = x;
     const val = sorte === 'pastille' && typeof couleurValeur === 'function' ? couleurValeur(nom === 'Fond' ? 'fond' : 'contour') : defaut;
-    if (sorte === 'champ') h += `<label class="at-champ"><span>${atEsc(nom)}</span><input type="text"${nomLong ? ` aria-label="${atEsc(nomLong)}"` : ''} value="${atEsc(val)}" spellcheck="false" autocomplete="off" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"></label>`;
+    if (sorte === 'champ') h += `<label class="at-champ"><span>${atEsc(nom)}</span><input type="text"${nomLong ? ` aria-label="${atEsc(nomLong)}"` : ''} value="${atEsc(val)}"${val === '' ? ` placeholder="—" title="${atEsc((nomLong || nom).replace(' de l’objet', ''))} de l’objet choisi"` : ''} spellcheck="false" autocomplete="off" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"></label>`;
     // Pastilles Fond / Contour : amènent le panneau Couleur devant, sur ce proxy (roue.js : couleurAmener)
-    else if (sorte === 'pastille') h += `<span class="at-champ"><span id="atOpt${atEsc(nom)}">${atEsc(nom)}</span><button type="button" class="at-pastille" data-couleur="${val}" aria-labelledby="atOpt${atEsc(nom)}" aria-describedby="atOpt${atEsc(nom)}Val" data-roue="${nom === 'Fond' ? 'fond' : 'contour'}" aria-controls="atelierPanCouleur" title="Choisir dans le panneau Couleur"></button><span class="sr-only" id="atOpt${atEsc(nom)}Val">${val}</span></span>`;
+    else if (sorte === 'pastille') h += `<span class="at-champ"><span id="atOpt${atEsc(nom)}">${atEsc(nom)}</span><button type="button" class="at-pastille${val === 'aucune' ? ' at-aucune' : ''}" data-couleur="${val === 'aucune' ? '' : val}" aria-labelledby="atOpt${atEsc(nom)}" aria-describedby="atOpt${atEsc(nom)}Val" data-roue="${nom === 'Fond' ? 'fond' : 'contour'}" aria-controls="atelierPanCouleur" title="Choisir dans le panneau Couleur"></button><span class="sr-only" id="atOpt${atEsc(nom)}Val">${val === 'aucune' ? 'aucun' : val}</span></span>`;
     else if (sorte === 'case') h += `<label class="livree-case"><input type="checkbox" data-nr="${atEsc(nom)}" data-nr-sorte="reglage"> ${atEsc(nom)}</label>`;
     else if (sorte === 'bascule') h += `<button type="button" class="at-b" aria-pressed="false" data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${atEsc(nom)}</button>`;
     else if (sorte === 'choix') h += `<label class="at-champ"><span>${atEsc(nom)}</span><select data-nr="${atEsc(nom)}" data-nr-sorte="reglage">${val.map(v => `<option>${atEsc(v)}</option>`).join('')}</select></label>`;
@@ -461,6 +461,7 @@ function atelierRendrePanneaux(focus){
   atelierGarder();
   if (garde && garde.isConnected && garde.getClientRects().length) garde.focus();
   if (focus) { const e = typeof focus === 'string' ? document.querySelector(focus) : focus; if (e) e.focus(); }
+  if (typeof histoMontrer === 'function') histoMontrer();
   requestAnimationFrame(() => { atelierBornerFlottants(); atelierCadrer(); });
 }
 function atelierGroupe(g, volet){
@@ -875,6 +876,7 @@ function atelierRendreHisto(){
   // Dessin ouvert : les étapes du moteur, cliquables (calques.js, lot C) ; sinon le journal de l'atelier
   ol.classList.toggle('at-histo-etapes', !!e);
   if (e && typeof histoRendre === 'function') { histoRendre(ol, e); return; }
+  delete ol.dataset.etapes;
   ol.innerHTML = atelier.historique.slice().reverse().map((x, i) => `<li${i === 0 ? ' class="on"' : ''}><span>${atEsc(x.texte)}</span><small>${x.h}</small></li>`).join('');
 }
 
