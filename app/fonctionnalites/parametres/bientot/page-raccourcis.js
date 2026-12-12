@@ -15,6 +15,7 @@ const PB_PAGE_RACCOURCIS = {
       { titre: 'Activer les raccourcis en jeu', desc: 'Les touches ci-dessous marchent même quand le jeu est au premier plan.', ctl: { type: 'switch' } },
       { titre: 'Afficher / masquer le HUD', desc: 'Le bandeau par-dessus le jeu.', ctl: { type: 'touche', valeur: 'Ctrl + Alt + H' } },
       { titre: 'Bandeau suivant', desc: 'Passe d’un affichage du bandeau à l’autre.', ctl: { type: 'touche', valeur: 'Ctrl + Alt + B' } },
+      { titre: 'Marquer ce moment', desc: 'Garde la dernière minute de conduite dans la Boîte noire.', ctl: { type: 'touche', valeur: 'Ctrl + Alt + M' } },
     ] },
     { titre: 'Remise à zéro', reglages: [
       { titre: 'Raccourcis par défaut', desc: 'Remet toutes les touches ci-dessus comme au départ.', ctl: { type: 'bouton', label: 'Réinitialiser' } },

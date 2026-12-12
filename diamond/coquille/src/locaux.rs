@@ -79,11 +79,11 @@ pub fn appliquer_raccourcis(app: &AppHandle) -> Result<(), String> {
     let p = l.prefs();
     if p["raccourcisJeu"] != true { return Ok(()); }
     let mut erreurs = Vec::new();
-    for (cle, action) in [("toucheHud", "hud"), ("toucheBandeau", "bandeau")] {
+    for (cle, action) in [("toucheHud", "hud"), ("toucheBandeau", "bandeau"), ("toucheMoment", "moment")] {
         let Some(s) = raccourci(&p[cle]) else { continue };
         match gs.register(s) {
             Ok(()) => verrou(&l.raccourcis).push((s.id(), action)),
-            Err(_) => erreurs.push(if action == "hud" { "Afficher / masquer le HUD" } else { "Bandeau suivant" }),
+            Err(_) => erreurs.push(match action { "hud" => "Afficher / masquer le HUD", "moment" => "Marquer ce moment", _ => "Bandeau suivant" }),
         }
     }
     if erreurs.is_empty() { Ok(()) } else {
@@ -91,7 +91,17 @@ pub fn appliquer_raccourcis(app: &AppHandle) -> Result<(), String> {
     }
 }
 
-/// Plugin des raccourcis : une touche enregistrée envoie son action (« hud » ou « bandeau ») à la fenêtre principale.
+/// « Marquer ce moment » : garde l'enregistrement, et le dit dans le bandeau du HUD s'il est affiché.
+pub fn marquer_moment(app: &AppHandle) -> bool {
+    let ok = app.state::<Noyau>().telemetrie.marquer_moment();
+    journaliser(app, "detail", if ok { "Moment marqué" } else { "Moment non marqué : le jeu n’envoie rien ou est en pause" });
+    let (titre, corps) = if ok { ("Moment marqué", "La dernière minute est gardée dans la Boîte noire.") } else { ("Moment non marqué", "Le jeu est en pause ou n’envoie rien.") };
+    montrer_alerte(app, titre, corps, 3.0);
+    ok
+}
+
+/// Plugin des raccourcis : une touche enregistrée envoie son action (« hud » ou « bandeau ») à la fenêtre principale ;
+/// « moment » est traité ici, sans passer par la fenêtre (elle peut être endormie pendant le jeu).
 pub fn plugin_raccourcis() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_global_shortcut::Builder::new()
         .with_handler(|app, s, e| {
@@ -99,7 +109,7 @@ pub fn plugin_raccourcis() -> tauri::plugin::TauriPlugin<tauri::Wry> {
             let action = verrou(&app.state::<Locaux>().raccourcis).iter().find(|(id, _)| *id == s.id()).map(|(_, a)| *a);
             if let Some(a) = action {
                 journaliser(app, "detail", &format!("Raccourci en jeu : {a}"));
-                let _ = app.emit_to("principale", "raccourci-jeu", a);
+                if a == "moment" { marquer_moment(app); } else { let _ = app.emit_to("principale", "raccourci-jeu", a); }
             }
         })
         .build()

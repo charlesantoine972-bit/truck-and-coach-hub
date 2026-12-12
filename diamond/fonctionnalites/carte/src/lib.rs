@@ -12,6 +12,7 @@
 //! que des messages JSON. Aucun shell, aucune commande construite à partir de texte ; les seules
 //! valeurs venant de l'interface sont un code de jeu (`'ets2'` | `'ats'`, autre → `'ets2'`) et un
 //! chemin de tuile vérifié par une expression régulière.
+pub mod copilote;
 mod direct;
 mod extraction;
 mod jeu;

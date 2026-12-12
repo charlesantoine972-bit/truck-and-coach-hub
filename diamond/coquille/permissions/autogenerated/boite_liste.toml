@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-boite-liste"
+description = "Enables the boite_liste command without any pre-configured scope."
+commands.allow = ["boite_liste"]
+
+[[permission]]
+identifier = "deny-boite-liste"
+description = "Denies the boite_liste command without any pre-configured scope."
+commands.deny = ["boite_liste"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-boite-obs-regler"
+description = "Enables the boite_obs_regler command without any pre-configured scope."
+commands.allow = ["boite_obs_regler"]
+
+[[permission]]
+identifier = "deny-boite-obs-regler"
+description = "Denies the boite_obs_regler command without any pre-configured scope."
+commands.deny = ["boite_obs_regler"]

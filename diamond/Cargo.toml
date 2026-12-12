@@ -23,6 +23,7 @@ members = [
   "fonctionnalites/livree",
   "fonctionnalites/atelier-dessin",
   "fonctionnalites/catalogue",
+  "fonctionnalites/obs",
 ]
 
 [workspace.package]

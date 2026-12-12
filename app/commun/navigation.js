@@ -4,7 +4,7 @@
 
 let state = { side:'hub', view:'accueil', metric:'total', period:'mois', profile:'lucas' };
 /* ---------- navigation ---------- */
-const lastView = { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', editeur: 'at-carriere', livree: 'livree', catalogue: 'catalogue-dlc' };
+const lastView = { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', editeur: 'at-carriere', livree: 'livree', catalogue: 'catalogue-dlc', boite: 'boite-moments' };
 /* Outils du jeu en deux espaces : Santé de la partie (côté atelier : sauvegardes, mods, jeu, profil ; toujours visible)
    et Éditeur de partie (côté editeur : réglage « Éditeur de partie » par jeu, masqué en entier par le Mode réaliste : fonctionnalites/modes/modes.js) */
 const EDITEUR_VIEWS = ['at-carriere', 'at-camion', 'at-remorque', 'at-coach'];
@@ -28,10 +28,11 @@ function setSide(side){
   document.getElementById('navAtelier').classList.toggle('hidden', inOpt || side !== 'atelier');
   document.getElementById('navLivree').classList.toggle('hidden', inOpt || side !== 'livree');
   document.getElementById('navCatalogue').classList.toggle('hidden', inOpt || side !== 'catalogue');   // Catalogue du jeu (lot 4.5b)
+  document.getElementById('navBoite').classList.toggle('hidden', inOpt || side !== 'boite');   // Boîte noire (lot 4.7)
   document.getElementById('navEditeur').classList.toggle('hidden', inOpt || side !== 'editeur');
   document.getElementById('navOptions').classList.toggle('hidden', !inOpt);
   document.getElementById('navOptBtn').classList.toggle('hidden', inOpt);
-  setText('spaceTitle', inOpt ? (typeof railTab !== 'undefined' && railTab === 'settings' ? 'SETTINGS' : 'OPTIONS') : inEnt ? 'Entreprise' : ({ hub: nomEspace().toUpperCase(), market: 'MARKETPLACE', atelier: SIDE_NAMES.atelier.toUpperCase(), editeur: SIDE_NAMES.editeur.toUpperCase(), livree: SIDE_NAMES.livree.toUpperCase(), catalogue: SIDE_NAMES.catalogue.toUpperCase() }[side] || ''));
+  setText('spaceTitle', inOpt ? (typeof railTab !== 'undefined' && railTab === 'settings' ? 'SETTINGS' : 'OPTIONS') : inEnt ? 'Entreprise' : ({ hub: nomEspace().toUpperCase(), market: 'MARKETPLACE', atelier: SIDE_NAMES.atelier.toUpperCase(), editeur: SIDE_NAMES.editeur.toUpperCase(), livree: SIDE_NAMES.livree.toUpperCase(), catalogue: SIDE_NAMES.catalogue.toUpperCase(), boite: SIDE_NAMES.boite.toUpperCase() }[side] || ''));
   document.querySelectorAll('#spaceMenu [data-side-btn]').forEach(t => t.setAttribute('aria-checked', t.dataset.sideBtn === side ? 'true' : 'false'));
   // Dans Paramètres, le titre reste un simple titre (pas de liste des espaces, comme avant : pas de ☰ dans Paramètres)
   const tb = document.getElementById('spaceTitleBtn'); if (tb) { if (inOpt) closeSpaces(); tb.disabled = inOpt; }
@@ -148,7 +149,7 @@ function resetSpaces(){
   if (typeof atSel !== 'undefined') { atSel.summary = null; atSel.msg = ''; }
   document.querySelectorAll('.atbody').forEach(b => { b.innerHTML = ''; });
   const f = document.getElementById('atFloat'); if (f) f.classList.add('hidden');
-  Object.assign(lastView, { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', editeur: 'at-carriere', catalogue: 'catalogue-dlc' });
+  Object.assign(lastView, { hub: 'accueil', market: 'mk-discover', atelier: 'at-saves', editeur: 'at-carriere', catalogue: 'catalogue-dlc', boite: 'boite-moments' });
   state.side = 'hub';
 }
 function go(view, rail){
@@ -158,7 +159,7 @@ function go(view, rail){
   state.view = view;
   // Onglet de la barre globale : celui demandé, sinon Settings pour les Options, Support, ou Game (espaces du jeu)
   if (typeof setRail === 'function') setRail(rail || (view === 'support' ? 'support' : 'game'));
-  const side = (view === 'reglages' || view === 'support') ? state.side : (view.startsWith('mk-') ? 'market' : view === 'livree' ? 'livree' : view.startsWith('catalogue-') ? 'catalogue' : EDITEUR_VIEWS.includes(view) ? 'editeur' : view.startsWith('at-') ? 'atelier' : 'hub');
+  const side = (view === 'reglages' || view === 'support') ? state.side : (view.startsWith('mk-') ? 'market' : view === 'livree' ? 'livree' : view.startsWith('catalogue-') ? 'catalogue' : view.startsWith('boite-') ? 'boite' : EDITEUR_VIEWS.includes(view) ? 'editeur' : view.startsWith('at-') ? 'atelier' : 'hub');
   if (view !== 'reglages' && view !== 'support' && !rail) lastView[side] = view;
   // Seules les pages du groupe « Général » servent de retour depuis Entreprise (jamais Paramètres ni Aide : sinon Retour tourne en boucle)
   if (side === 'hub' && EN_JEU_VIEWS.includes(view)) lastEnJeu = view;
@@ -186,6 +187,7 @@ function go(view, rail){
   if (view === 'at-mods') renderMods();
   if (view.startsWith('vtc-') && typeof vtcOuvrir === 'function') vtcOuvrir(view);   // VTC (lot 11) : fonctionnalites/vtc/
   if (view.startsWith('catalogue-') && typeof catOuvrir === 'function') catOuvrir(view);   // Catalogue du jeu (lot 4.5b) : fonctionnalites/catalogue/
+  if (view.startsWith('boite-') && typeof bnOuvrir === 'function') bnOuvrir(view);   // Boîte noire (lot 4.7) : fonctionnalites/boite-noire/
   atFloatShow(false);
   if (AT_PAGES.includes(view)) atEnsure().then(() => renderAtPage(view));
   if (view === 'at-jeu') renderConsole();
@@ -200,7 +202,7 @@ function go(view, rail){
 const reduceMotion = () => document.documentElement.dataset.motion === 'reduit' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Nom de l'espace du jeu : « Espace ETS2 » ou « Espace ATS » (mis à jour par applyGameLabels au changement de jeu)
 const nomEspace = g => (g || (typeof activeGame !== 'undefined' && activeGame)) === 'ats' ? 'Espace ATS' : 'Espace ETS2';
-const SIDE_NAMES = { hub: nomEspace(), market: 'Marketplace', atelier: 'Santé de la partie', editeur: 'Éditeur de partie', livree: 'Atelier livrée', catalogue: 'Catalogue du jeu' };
+const SIDE_NAMES = { hub: nomEspace(), market: 'Marketplace', atelier: 'Santé de la partie', editeur: 'Éditeur de partie', livree: 'Atelier livrée', catalogue: 'Catalogue du jeu', boite: 'Boîte noire' };
 let navIndex = -1;
 function reveal(root){
   if (!root || !revealObs || reduceMotion()) return;

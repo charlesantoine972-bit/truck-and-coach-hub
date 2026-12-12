@@ -1,7 +1,7 @@
 /* Paramètres → Raccourcis clavier (fonctionnels).
    - Dans l'appli : écouteur keydown (rechercher un réglage, changer de jeu, ouvrir la carte) ; Échap reste fixe.
    - Pendant le jeu (Diamond) : raccourcis globaux enregistrés par le cœur Rust (tauri-plugin-global-shortcut),
-     qui envoie l'action à la fenêtre (window.tel.locaux.onRaccourci). Version classique : indisponibles.
+     qui envoie l'action à la fenêtre (window.tel.locaux.onRaccourci), sauf « Marquer ce moment », fait par le cœur. Version classique : indisponibles.
    Une touche = { ctrl, alt, shift, code } avec Ctrl ou Alt, et une lettre, un chiffre ou F1 à F12. */
 
 const RC_DEFAUTS = {
@@ -10,6 +10,7 @@ const RC_DEFAUTS = {
   carte: { ctrl: true, alt: false, shift: false, code: 'KeyM' },
   hud: { ctrl: true, alt: true, shift: false, code: 'KeyH' },
   bandeau: { ctrl: true, alt: true, shift: false, code: 'KeyB' },
+  moment: { ctrl: true, alt: true, shift: false, code: 'KeyM' },
 };
 const RC_CODE = /^(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-2]))$/;
 // Touche d'un évènement clavier, ou null (touche seule, modificateur seul, touche non prise en charge).
@@ -25,12 +26,12 @@ function rcTexte(c){
 const rcEgal = (a, b) => !!a && !!b && a.code === b.code && !!a.ctrl === !!b.ctrl && !!a.alt === !!b.alt && !!a.shift === !!b.shift;
 function rcToutes(){
   const l = Object.assign({}, RC_DEFAUTS, store.get('raccourcis', {}));
-  if (plPrefs) { if (plPrefs.toucheHud) l.hud = plPrefs.toucheHud; if (plPrefs.toucheBandeau) l.bandeau = plPrefs.toucheBandeau; }
+  if (plPrefs) { if (plPrefs.toucheHud) l.hud = plPrefs.toucheHud; if (plPrefs.toucheBandeau) l.bandeau = plPrefs.toucheBandeau; if (plPrefs.toucheMoment) l.moment = plPrefs.toucheMoment; }
   return l;
 }
 // Action déjà prise par cette touche (autre que `sauf`), ou null.
 function rcConflit(touches, c, sauf){ return Object.keys(touches).find(k => k !== sauf && rcEgal(touches[k], c)) || null; }
-const RC_NOMS = { chercher: 'Rechercher un réglage', jeu: 'Changer de jeu', carte: 'Ouvrir la carte', hud: 'Afficher / masquer le HUD', bandeau: 'Bandeau suivant' };
+const RC_NOMS = { chercher: 'Rechercher un réglage', jeu: 'Changer de jeu', carte: 'Ouvrir la carte', hud: 'Afficher / masquer le HUD', bandeau: 'Bandeau suivant', moment: 'Marquer ce moment' };
 
 /* ---------- Actions ---------- */
 function rcRail(nom){ const b = document.querySelector(`.railbtn[data-rail="${nom}"]`); if (b) b.click(); }
@@ -102,6 +103,7 @@ async function rcEnregistrer(t){
   const patch = {};
   if (t.hud) patch.toucheHud = t.hud;
   if (t.bandeau) patch.toucheBandeau = t.bandeau;
+  if (t.moment) patch.toucheMoment = t.moment;
   if (!Object.keys(patch).length) return { ok: true };
   return plPrefsEcrire(patch);
 }
@@ -126,11 +128,12 @@ PL_PAGES.raccourcis = () => {
       plLigne('Activer les raccourcis en jeu', jeuOk ? 'Les touches ci-dessous marchent même quand le jeu est au premier plan.' : plIndispo(), [msgJeu, actifJeu], { off: !jeuOk }),
       plLigne('Afficher / masquer le HUD', 'Le bandeau par-dessus le jeu.', rcTouche('hud', msgJeu, { off: !jeuOk }), { off: !jeuOk }),
       plLigne('Bandeau suivant', 'Passe d’un affichage du bandeau à l’autre (camion ou car, selon le véhicule).', rcTouche('bandeau', msgJeu, { off: !jeuOk }), { off: !jeuOk }),
+      plLigne('Marquer ce moment', 'Garde la dernière minute de conduite dans la Boîte noire. Un moment marqué n’est jamais effacé tout seul.', rcTouche('moment', msgJeu, { off: !jeuOk }), { off: !jeuOk }),
     ]),
     plGroupe('Remise à zéro', [
       plLigne('Raccourcis par défaut', 'Remet toutes les touches ci-dessus comme au départ.', plBouton('Réinitialiser', async () => {
         store.set('raccourcis', {});
-        const r = jeuOk ? await rcEnregistrer({ hud: RC_DEFAUTS.hud, bandeau: RC_DEFAUTS.bandeau }) : { ok: true };
+        const r = jeuOk ? await rcEnregistrer({ hud: RC_DEFAUTS.hud, bandeau: RC_DEFAUTS.bandeau, moment: RC_DEFAUTS.moment }) : { ok: true };
         rcRafraichir(page);
         plDire(msg, r.ok ? 'Raccourcis remis par défaut.' : r.error);
       })),

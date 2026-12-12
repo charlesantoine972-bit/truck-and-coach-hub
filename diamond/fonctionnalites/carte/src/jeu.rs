@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Doit suivre `FORMAT` de tch-map/outils/extraction/tuiles.ts.
-pub const CARTE_FORMAT: u64 = 5;
+pub const CARTE_FORMAT: u64 = 6;
 
 /// Rappel de progression : reçoit `{game, etape, s, mo, fait, total, auto, version, message?}`.
 pub type Progression = Arc<dyn Fn(Value) + Send + Sync>;
@@ -93,12 +93,17 @@ impl CarteJeu {
 
     pub(crate) fn dossier(&self, game: &str) -> PathBuf { self.i.donnees.join(game) }
 
-    /// `info.json` de la carte en service (désignée par courant.txt).
-    pub(crate) fn info(&self, game: &str) -> Option<Value> {
+    /// Fichier `nom` de la carte en service (désignée par courant.txt) ; son chemin change quand la carte est refaite.
+    pub fn fichier(&self, game: &str, nom: &str) -> Option<PathBuf> {
         let cur = std::fs::read_to_string(self.dossier(game).join("courant.txt")).ok()?;
         let cur = cur.trim();
         if cur.is_empty() || !cur.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') { return None; }
-        serde_json::from_str(&std::fs::read_to_string(self.dossier(game).join(cur).join("info.json")).ok()?).ok()
+        Some(self.dossier(game).join(cur).join(nom))
+    }
+
+    /// `info.json` de la carte en service.
+    pub(crate) fn info(&self, game: &str) -> Option<Value> {
+        serde_json::from_str(&std::fs::read_to_string(self.fichier(game, "info.json")?).ok()?).ok()
     }
 
     /// `tchMap.jeuStatut(g)` : `{game, etat: 'a-faire'|'a-jour'|'perimee'|'en-cours'|'sans-jeu', version?, date?, villes?, …}`.

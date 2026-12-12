@@ -114,6 +114,9 @@ test('raccourcis : touches acceptées, texte, conflits', () => {
   const rs = fs.readFileSync(path.join(racine, 'diamond', 'fonctionnalites', 'parametres-locaux', 'src', 'preferences.rs'), 'utf8');
   assert.match(rs, /"toucheHud": \{ "ctrl": true, "alt": true, "shift": false, "code": "KeyH" \}/);
   assert.match(rs, /"toucheBandeau": \{ "ctrl": true, "alt": true, "shift": false, "code": "KeyB" \}/);
+  assert.match(rs, /"toucheMoment": \{ "ctrl": true, "alt": true, "shift": false, "code": "KeyM" \}/);
+  assert.equal(c.rcTexte(c.RC_DEFAUTS.moment), 'Ctrl + Alt + M');
+  assert.equal(c.rcConflit(c.RC_DEFAUTS, c.RC_DEFAUTS.moment, 'moment'), null);
 });
 
 test('langue & région : formats de date, d’heure et de nombres', () => {

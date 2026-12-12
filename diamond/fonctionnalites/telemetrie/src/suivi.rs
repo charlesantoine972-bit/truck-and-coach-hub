@@ -1,5 +1,6 @@
 //! Suivi de la mission en cours : évènements du jeu, dépenses, feuille de route, fin de mission,
 //! force G et tracé pour la carte (`onGameplay`, `recordExpense`, `finishJob`, `trackG`, `recordTrail`).
+use crate::boite_noire::Genre;
 use crate::etat::{Etat, Evenement, Point};
 use crate::js::{ajouter, arrondi, en_nombre, fini, hypot_js, lire, nombre, texte, vrai};
 use crate::mission::{cle_jeu, nom_vehicule, sous_echantillon, JOB_PATH_MAX};
@@ -29,7 +30,10 @@ impl Etat {
         let data = e.get("data");
         let attr = |k: &str| if vrai(data) { lire(data, k) } else { None };
         match e.get("id").and_then(Value::as_str).unwrap_or("") {
-            "job.delivered" | "car_job.delivered" | "bus_job.completed" => self.finir("livrée", data, false, t),
+            "job.delivered" | "car_job.delivered" | "bus_job.completed" => {
+                self.moment(Genre::Livraison, t, json!({})); // avant `finir`, qui vide la mission (contexte)
+                self.finir("livrée", data, false, t);
+            }
             "job.cancelled" | "car_job.cancelled" | "bus_job.cancelled" => {
                 self.depense("annulation", attr("cancel.penalty"), &[]);
                 self.finir("annulée", data, false, t);
@@ -45,6 +49,7 @@ impl Etat {
                 // ville la plus proche (Dépenses « rentabilité »)
                 let pos = |k: &str| self.live.as_ref().and_then(|l| fini(l.get(k))).map(|n| json!((n * 10.0).round() / 10.0));
                 let (x, z) = (pos("x"), pos("z"));
+                self.moment(Genre::Amende, t, json!({ "montant": fini(montant), "infraction": infraction.clone() }));
                 self.depense("amende", montant, &[("offence", infraction), ("x", x), ("z", z)]);
                 self.sale = true;
             }

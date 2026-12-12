@@ -12,7 +12,7 @@ const NOMS = ['chronoAvancer', 'chronoNeuf', 'batterieAvancer', 'vitesseAvancer'
   'surchargeEtat', 'surchargeAvancer', 'entretienAvancer', 'entretienReste', 'entretienFait', 'pneusAvancer', 'carburantAvancer',
   'ecoAvancer', 'ecoScore', 'confortAvancer', 'confortScore', 'noteRealiste', 'noteLettre', 'economieReglages', 'coutsAvancer', 'coutsTotal',
   'bilanMois', 'chargesTotal', 'modesTick', 'modesMission', 'changerModes', 'modesDe', 'pageMasqueeRealiste', 'majMenuRealiste', 'modesDire', 'modesSignaler',
-  'verrouRealiste', 'annonceArret', 'CHRONO', 'ECONOMIE', 'SURCHARGE'];
+  'verrouRealiste', 'annonceArret', 'modesHudResume', 'CHRONO', 'ECONOMIE', 'SURCHARGE'];
 
 function charger(extra = {}) {
   const memoire = {};
@@ -26,6 +26,19 @@ function charger(extra = {}) {
 }
 const { A } = charger();
 const plain = x => JSON.parse(JSON.stringify(x));
+
+/* ---------- Case « Modes » du HUD ---------- */
+test('case Modes du HUD : résumé des modes actifs, alerte, vide sans mode', () => {
+  const { A, memoire } = charger();
+  assert.equal(A.modesHudResume(A.modesDe('ets2'), {}), null);
+  A.changerModes({ realiste: true, eco: true }, 'ets2');
+  assert.deepEqual(JSON.parse(memoire['modes.hud.ets2']), { texte: 'Réaliste · permis 12/12 · éco', alerte: false });
+  const m = A.modesDe('ets2');
+  assert.deepEqual(plain(A.modesHudResume(m, { permis: { points: 0, suspendu: true }, eco: { somme: 160, n: 2 } })), { texte: 'Réaliste · permis suspendu · éco B', alerte: true });
+  assert.deepEqual(plain(A.modesHudResume(Object.assign({}, m, { realiste: false }), {})), { texte: 'Éco', alerte: false });
+  A.changerModes({ realiste: false, eco: false }, 'ets2');
+  assert.equal(JSON.parse(memoire['modes.hud.ets2']), null, 'mode éteint : la case disparaît tout de suite');
+});
 
 /* ---------- Chronotachygraphe complet ---------- */
 function rouleur() {

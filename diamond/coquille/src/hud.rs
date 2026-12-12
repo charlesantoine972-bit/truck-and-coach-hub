@@ -57,6 +57,8 @@ pub fn tic(app: &AppHandle) {
     let mut d = tch_hud::donnees(&instantane, &reglages, n.telemetrie.frais(), test);
     // Alerte des Paramètres → Notifications (« Afficher les alertes dans le bandeau »), le temps choisi.
     if let Some(a) = crate::locaux::alerte_active(app) { d["alerte"] = a; }
+    // Case « Prochaine aire » : calculée seulement si le joueur l'a cochée, jeu en cours.
+    if d["show"] == true && !test && d["options"]["boxes"]["aire"] == true && vehicule != "car" { d["aire"] = crate::copilote::aire(app, &instantane); }
     if d["show"] == true {
         if !f.is_visible().unwrap_or(false) {
             let _ = f.show();

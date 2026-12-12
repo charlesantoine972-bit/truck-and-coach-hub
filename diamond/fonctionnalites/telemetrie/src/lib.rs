@@ -1,6 +1,7 @@
 //! Télémétrie : réception des messages du plugin du jeu (UDP local, 127.0.0.1:47321, JSON) et comptage
 //! des kilomètres, portage de `src/telemetry.js` et `src/coach.js` de la version classique.
 //! Sans Tauri : l'appelant passe les réglages (forme de getSettings()) et lit les évènements dans une file.
+mod boite_noire;
 mod coach;
 mod etat;
 mod historique;
@@ -13,12 +14,14 @@ mod vues;
 #[cfg(test)]
 mod tests_etat;
 
+pub use boite_noire::{horodatage_id as heure_enregistrement, marque_par_le_joueur as moment_marque, DOSSIER as DOSSIER_BOITE_NOIRE};
 pub use etat::{Etat, Evenement};
 pub use mission::{mission_car_job, mission_jeu};
 pub use reprise::{dossiers_classiques, reprendre_historique};
 
 use serde_json::Value;
 use socket2::{Domain, Protocol, Socket, Type};
+use std::collections::HashMap;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,6 +37,8 @@ struct Interne {
     etat: Mutex<Etat>,
     arret: AtomicBool,
     fil: Mutex<Option<JoinHandle<()>>>,
+    /// Boîte noire : résumés des enregistrements déjà lus (identifiant → résumé).
+    resumes: Mutex<HashMap<String, Value>>,
 }
 
 impl Drop for Interne {
@@ -92,7 +97,7 @@ fn ecouter(sock: UdpSocket, faible: Weak<Interne>) {
 
 impl Telemetrie {
     fn avec_etat(etat: Etat) -> Self {
-        Telemetrie { interne: Arc::new(Interne { etat: Mutex::new(etat), arret: AtomicBool::new(false), fil: Mutex::new(None) }) }
+        Telemetrie { interne: Arc::new(Interne { etat: Mutex::new(etat), arret: AtomicBool::new(false), fil: Mutex::new(None), resumes: Mutex::new(HashMap::new()) }) }
     }
 
     /// Écoute le port du plugin, sans historique sur disque.
@@ -176,6 +181,31 @@ impl Telemetrie {
         });
         r.unwrap_or_else(|| Err("Historique occupé : réessaie.".into()))
     }
+
+    /// Boîte noire (lot 4.6) : enregistrements gardés, du plus récent au plus ancien, sans les relevés.
+    /// Les fichiers sont lus hors du verrou : la réception des messages du jeu n'attend pas.
+    pub fn boite_noire(&self) -> Value {
+        let Some(d) = self.avec(|e| e.dossier_boite()) else { return self.avec(|e| e.boite_liste_memoire()) };
+        let mut resumes = self.interne.resumes.lock().unwrap_or_else(|p| p.into_inner());
+        boite_noire::liste(&d, &mut resumes)
+    }
+
+    /// Boîte noire : enregistrement complet (relevés en colonnes), `None` s'il n'existe pas.
+    pub fn boite_noire_lire(&self, id: &str) -> Option<Value> {
+        match self.avec(|e| e.dossier_boite()) { Some(d) => boite_noire::lire_un(&d, id), None => self.avec(|e| e.boite_lire_memoire(id)) }
+    }
+
+    /// Boîte noire : efface un enregistrement ; `false` s'il n'existait pas ou n'a pas pu être effacé.
+    pub fn boite_noire_supprimer(&self, id: &str) -> bool {
+        match self.avec(|e| e.dossier_boite()) { Some(d) => boite_noire::supprimer(&d, id), None => self.avec(|e| e.boite_supprimer_memoire(id)) }
+    }
+
+    /// « Marquer ce moment » : garde les 60 dernières secondes (et les 5 suivantes). `false` si le jeu
+    /// n'envoie rien ou est en pause depuis plus de 3 s.
+    pub fn marquer_moment(&self) -> bool { self.avec(|e| e.moment(boite_noire::Genre::Marque, Instant::now(), Value::Null)) }
+
+    /// Dernière erreur d'écriture de la boîte noire, s'il y en a une.
+    pub fn erreur_boite_noire(&self) -> Option<String> { self.avec(|e| e.boite.erreur.clone()) }
 
     /// Jeu connecté (un message reçu il y a moins de 3 s).
     pub fn connecte(&self) -> bool { self.avec(|e| e.connecte(Instant::now())) }

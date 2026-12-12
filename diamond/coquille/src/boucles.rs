@@ -46,6 +46,9 @@ fn vehicules(app: &AppHandle) {
             Evenement::PasCar(id) => verrou(&n.reglages).noter_vehicule_car(id, false),
             // Lot 11 : livraison envoyée au Discord de la VTC (seulement si le joueur l'a activé).
             Evenement::Mission(m) => { crate::commandes::vtc::livraison_terminee(&n, m); false }
+            // Boîte noire (lot 4.7) : la page « Moments » se met à jour ; une écriture ratée va au journal.
+            Evenement::Enregistrement(Ok(id)) => { crate::obs::moment_garde(app, id); let _ = app.emit_to(PRINCIPALE, "boite-noire", id); false }
+            Evenement::Enregistrement(Err(e)) => { crate::locaux::journaliser(app, "erreur", &format!("Boîte noire : {e}")); false }
             _ => false,
         };
         if change { n.telemetrie.definir_reglages(&n.reglages()); }

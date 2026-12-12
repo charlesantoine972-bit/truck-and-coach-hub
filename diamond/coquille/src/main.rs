@@ -6,11 +6,13 @@ mod boucles;
 #[cfg(test)]
 mod coherence;
 mod commandes;
+mod copilote;
 mod hud;
 mod locaux;
 mod noyau;
+mod obs;
 
-use commandes::{acces, atelier, carte, catalogue, dessin, general, integrations, jeu, livree, mise_a_jour, mods, parametres_locaux, vtc};
+use commandes::{acces, atelier, boite, carte, catalogue, dessin, general, integrations, jeu, livree, mise_a_jour, mods, parametres_locaux, vtc};
 use noyau::Noyau;
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -100,6 +102,7 @@ fn main() {
             prevenir_reglages(&handle, &handle.state::<Noyau>());
             boucles::demarrer(&handle);
             locaux::demarrer(&handle);
+            obs::demarrer(&handle);
             // Restes d'une analyse des mods interrompue (sauvegardes déchiffrées dans le dossier temporaire du
             // système) et fichiers temporaires de plus d'une heure : effacés au démarrage, comme « Nettoyer ».
             let d = handle.state::<Noyau>().dossier.clone();
@@ -141,6 +144,8 @@ fn main() {
             parametres_locaux::locaux_journal, parametres_locaux::locaux_diagnostic, parametres_locaux::locaux_exporter_tableau,
             vtc::vtc_fiche_exporter, vtc::vtc_webhook_etat, vtc::vtc_webhook_enregistrer, vtc::vtc_webhook_effacer,
             vtc::vtc_webhook_activer, vtc::vtc_webhook_essai, vtc::vtc_webhook_semaine,
+            boite::boite_liste, boite::boite_lire, boite::boite_supprimer, boite::boite_marquer,
+            boite::boite_obs_etat, boite::boite_obs_regler, boite::boite_obs_essai,
         ])
         .build(tauri::generate_context!())
         .expect("Truck & Coach Hub Diamond n'a pas pu démarrer");

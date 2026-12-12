@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-boite-supprimer"
+description = "Enables the boite_supprimer command without any pre-configured scope."
+commands.allow = ["boite_supprimer"]
+
+[[permission]]
+identifier = "deny-boite-supprimer"
+description = "Denies the boite_supprimer command without any pre-configured scope."
+commands.deny = ["boite_supprimer"]

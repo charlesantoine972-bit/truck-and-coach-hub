@@ -129,6 +129,13 @@
     "allow-locaux-copie-restaurer",
     "allow-locaux-journal",
     "allow-locaux-diagnostic",
+    "allow-boite-liste",
+    "allow-boite-lire",
+    "allow-boite-supprimer",
+    "allow-boite-marquer",
+    "allow-boite-obs-etat",
+    "allow-boite-obs-regler",
+    "allow-boite-obs-essai",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]
