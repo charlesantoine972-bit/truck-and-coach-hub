@@ -4,18 +4,61 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
-## Diamond 1.2.3 — 11 décembre 2026 · VTC dans Entreprise, images du jeu
+## Diamond 1.2.4 — 12 décembre 2026 · Toute la 1.2 : Atelier livrée, Boîte noire, Catalogue du jeu, carte
 
-Mise à jour de la 1.2.2 : le groupe VTC rejoint Entreprise, et l'Atelier livrée comme le Catalogue du jeu montrent les images de ton jeu. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+Cette page réunit toute la série 1.2, rangée par thème (demande de Charles, 12 décembre). En tête de chaque rubrique : ce qui arrive avec la 1.2.4. Le détail par version est juste en dessous, et le suivi dans `TABLEAU-DE-BORD.md`.
 
 **Nouveautés**
 
-- Images de ton jeu, lues dans ses fichiers, puis gardées dans le dossier de données de Diamond (jamais dans l'installeur) et refaites si le jeu change : logo de la marque au choix du véhicule et icônes des pièces et des accessoires dans l'Atelier livrée ; bannières et pastilles des DLC, icônes des genres et des accessoires dans le Catalogue du jeu. Si une image manque, l'affichage reste comme avant.
+- Boîte noire, un nouvel espace (nouveau dans la 1.2.4) : Diamond garde la minute autour d'un choc, d'une amende, d'un freinage brusque, d'un coup de volant, d'un excès de vitesse ou d'une livraison ; tu retrouves ensuite la vitesse, le freinage et le tracé.
+- Boîte noire : « Marquer ce moment », sur la page ou en conduisant (Ctrl + Alt + M, modifiable, si les raccourcis en jeu sont activés). Un moment marqué par toi n'est jamais effacé tout seul.
+- Boîte noire : en option, OBS enregistre la vidéo du moment avec son tampon de relecture. Éteint par défaut.
+- HUD : deux cases en plus, « Prochaine aire » (aires de repos et stations devant toi, une fois la carte préparée) et « Modes ». Éteintes au départ : à activer dans Paramètres → HUD (nouveau dans la 1.2.4).
+- Atelier livrée : panneau Calques avec recherche, filtre, couleur, vignette, œil, cadenas, groupes, opacité et fusion (nouveau dans la 1.2.4).
+- Atelier livrée : panneaux Fond et contour, Propriétés (position, taille, rotation) et Historique, pour revenir à une étape d'un clic (nouveau dans la 1.2.4).
+- Atelier livrée : « Aucune » couleur pour le fond ou le contour, pipette, fenêtre Sélecteur de couleurs, vue Palette, et Nuancier rangé en palettes, les tiennes et quatre fournies (nouveau dans la 1.2.4).
+- Atelier livrée, un espace à part : choisis ton véhicule, prépare ses templates tirés de ton jeu, vois-le en 3D avec ses vraies textures, sa cabine, son châssis et ses accessoires, importe ta livrée (PNG, JPEG, WebP), puis « Créer le mod .scs » la met dans le jeu.
+- Atelier livrée : dessin vectoriel sur la pièce (moteur de VectorCraft) avec la sélection, la plume, le rectangle et le texte ; grouper, aligner, unir, soustraire, masque d'écrêtage, vectoriser le texte ; import d'un logo SVG en formes modifiables.
+- Atelier livrée : panneaux à onglets, ancrés, flottants ou réduits en icônes, barre contextuelle déplaçable, aperçu 3D masquable (F9) ; ta disposition est retrouvée à la réouverture.
+- Atelier livrée : roue des couleurs, curseurs, code hexadécimal, « Échanger » et couleurs récentes.
+- Catalogue du jeu, un nouvel espace : tes DLC et ce que chacun apporte, les livrées et les accessoires de chaque camion ou remorque ; « Ouvrir dans l'Atelier livrée » y choisit le même modèle.
+- Images de ton jeu dans l'Atelier et le Catalogue : logos des marques, icônes des pièces, bannières des DLC. Elles sont lues sur ton PC, jamais dans l'installeur.
+- VTC, dans Entreprise : fiche chauffeur, rapport Discord de la VTC et « Prêt pour le convoi ».
+- Plugin du jeu propre à Diamond, écrit en Rust, installé depuis Paramètres du jeu → Jeu & plugin.
+
+**Améliorations**
+
+- Atelier livrée : les carrés Fond et Contour sont aussi sous les outils, toujours visibles, avec « Échanger » et « Aucun » (nouveau dans la 1.2.4).
+- Atelier livrée : un style plus doux et plus dense, en clair comme en sombre ; tout se fait au clavier ; les messages ne décalent plus le dessin.
+- Carte : seulement les terres du jeu, sans grandes zones vides ; autoroutes en un seul trait de loin, sans trous.
+- Accessibilité : focus du clavier toujours visible, contraste élevé de Windows lisible, annonces plus courtes, alertes du HUD avec un signe en plus de la couleur.
+- Mods : l'état est écrit en mots à côté de la pastille.
 
 **Changements**
 
-- Le groupe VTC (fiche chauffeur, Discord de la VTC, « Prêt pour le convoi ») est maintenant dans Entreprise : ouvre « Entreprise » dans le menu de l'espace du jeu, il est en bas. Ses pages ne changent pas. Menu réduit : l'entrée s'appelle « Entreprise et VTC ».
-- Discord de la VTC : la page précise que le salon et l'interrupteur sont les mêmes pour ETS2 et ATS.
+- Atelier livrée : une nouvelle forme n'a plus de contour noir au départ ; choisis une couleur de contour pour l'activer (nouveau dans la 1.2.4).
+- Carte : elle se prépare de nouveau une fois, pour ajouter les aires de repos et les stations (nouveau dans la 1.2.4).
+- Le groupe VTC est dans Entreprise, en bas du menu. Menu réduit : « Entreprise et VTC ».
+- Le HUD n'a plus qu'un seul interrupteur ; ses réglages restent dans Paramètres → HUD.
+- Le Market est masqué quand « Pages en préparation » est éteint.
+
+**Corrections**
+
+- Atelier livrée : « Créer le mod .scs » n'échoue plus quand une pièce est dessinée sans livrée importée, et n'oublie plus les pièces dessinées un autre jour (corrigé dans la 1.2.4).
+- Fermer la fenêtre arrête bien l'appli et son HUD ; « Installer et fermer » est plus fiable.
+- Un fichier de réglages ou d'historique abîmé est mis de côté au lieu d'être écrasé, et la copie d'origine de `config.cfg` n'est plus jamais écrasée.
+- La télémétrie ne se tait plus après une erreur interne.
+- Des boutons « Retour » et des liens qui menaient au mauvais endroit sont réparés.
+
+## Diamond 1.2.3 — 11 décembre 2026 · VTC dans Entreprise, images du jeu
+
+**Nouveautés**
+
+- Images de ton jeu dans l'Atelier livrée et le Catalogue du jeu.
+
+**Changements**
+
+- Le groupe VTC rejoint Entreprise ; Discord de la VTC précise que le salon et l'interrupteur sont les mêmes pour ETS2 et ATS.
 
 **Corrections**
 
@@ -23,63 +66,25 @@ Mise à jour de la 1.2.2 : le groupe VTC rejoint Entreprise, et l'Atelier livré
 
 ## Diamond 1.2.2 — 11 décembre 2026 · Catalogue du jeu, nouvel Atelier livrée
 
-Mise à jour de la 1.2.1 : le Catalogue du jeu et la nouvelle présentation de l'Atelier livrée. Suivi détaillé : `TABLEAU-DE-BORD.md`.
+**Nouveautés**
+
+- Catalogue du jeu : DLC, livrées et accessoires.
+- Atelier livrée : nouvelle présentation en panneaux, roue des couleurs et Nuancier.
+
+## Diamond 1.2.1 — 11 décembre 2026 · Première version publiée de la 1.2
 
 **Nouveautés**
 
-- Catalogue du jeu, un nouvel espace (menu des espaces, après Santé de la partie) : les DLC installés et ce que chacun apporte ; pour chaque camion ou remorque du jeu, ses livrées (façon de peindre, couleurs à choisir dans le jeu, prix, DLC d'origine, fichiers qu'un mod remplace) et ses accessoires rangés par emplacement ; « Ouvrir dans l'Atelier livrée » y choisit le même modèle. Lu dans les fichiers du jeu, sans rien y changer, puis gardé jusqu'à la prochaine mise à jour du jeu.
-- Atelier livrée, nouvelle présentation : panneaux en groupes à onglets, ancrés ou flottants (menu ≡), réduits en icônes avec un volet ; barre contextuelle qu'on déplace par sa poignée (souris ou flèches) ou qu'on masque ; aperçu 3D repliable ou masquable (F9) ; options de l'outil en haut, en bas ou masquées ; menu Fenêtre complet et « Rétablir la disposition » (Ctrl + Alt + 0). La disposition est retrouvée à la réouverture.
-- Atelier livrée : panneau Couleur avec une roue (anneau de teinte et carré), curseurs Teinte, Saturation, Luminosité, champs hexadécimal et R V B, fond et contour, « Échanger » et couleurs récentes ; nouveau panneau Nuancier pour garder les couleurs de ta société.
+- Atelier livrée : véhicule en 3D, dessin vectoriel, import de livrée et de logo SVG, création du mod.
+- Plugin du jeu propre à Diamond et groupe VTC.
 
 **Améliorations**
 
-- Atelier livrée : un style propre, plus doux et plus dense, en clair comme en sombre, avec des boutons d'au moins 24 px ; tout se fait au clavier.
-- Atelier livrée : Tab ne change plus l'objet sélectionné ; les messages ne décalent plus le dessin ; « Créer le mod .scs » reste visible dans une petite fenêtre.
-
-**Changements**
-
-- Atelier livrée : la roue chromatique en fenêtre est remplacée par celle du panneau Couleur ; les pastilles Fond et Contour des options ouvrent ce panneau.
-
-## Diamond 1.2.1 — 11 décembre 2026 · Atelier livrée, carte fidèle au jeu, appli plus sûre
-
-Première version publiée de la série 1.2 (la 1.2.0 n'a circulé qu'en essai). Elle sort sur décision de Charles du 11 décembre, avec ce qui est prêt ; le catalogue du jeu, la nouvelle présentation de l'Atelier et la suite arriveront dans les mises à jour suivantes. Suivi détaillé : `TABLEAU-DE-BORD.md`.
-
-**Nouveautés**
-
-- Atelier livrée, un espace à part (menu des espaces) : choisis ton véhicule, prépare ses templates tirés de ton jeu, vois-le en 3D avec ses vraies textures, sa cabine, son châssis et ses accessoires, importe ta livrée (PNG, JPEG, WebP) et vois-la sur le véhicule.
-- Atelier livrée : bloc « Véhicule et accessoires » en tête des Pièces, avec les noms d'emplacements du jeu (calandres, pare-buffles, rampes de toit…) ; change un accessoire et vois-le aussitôt en 3D.
-- Atelier livrée : dessin vectoriel sur la pièce (moteur de VectorCraft) avec la sélection, la sélection directe, la plume, le rectangle, le texte, la main et le zoom ; annuler, couper, copier, coller, grouper, refléter, aligner, unir, soustraire, intersection, masque d'écrêtage, vectoriser le texte. Ton dessin est gardé pièce par pièce.
-- Atelier livrée : roue chromatique pour la couleur du fond et du contour, et import d'un logo ou d'un dessin SVG en formes modifiables.
-- Atelier livrée : « Créer le mod .scs » met ta livrée dans le jeu.
-- Atelier livrée : les outils pas encore reliés restent visibles, avec un message qui le dit.
-- Plugin du jeu propre à Diamond, écrit en Rust, installé depuis Paramètres du jeu → Jeu & plugin.
-- Groupe VTC dans le menu de l’espace du jeu : fiche chauffeur, rapport Discord de la VTC et « Prêt pour le convoi ».
-
-**Améliorations**
-
-- Carte : le fond ne montre plus que les terres du jeu. Plus de grandes zones de terre loin de toute route (à l'est de la Finlande et des pays baltes, au nord de la Norvège, autour des îles britanniques) ; lacs et mers intérieures restent reconnus. La carte se refait toute seule au premier lancement de cette version.
-- Carte : de loin, une autoroute à deux chaussées est dessinée en un seul trait, comme sur la carte du jeu ; les deux chaussées réapparaissent en zoomant. Fini les trous dans les autoroutes vues de loin.
-- Accessibilité : le focus du clavier n'est plus caché sous la barre d'état, le contraste élevé de Windows reste lisible, les annonces sont plus courtes, une bulle d'aide s'ouvre au clavier, la carte est nommée et son zoom est en français, et les alertes du HUD ont un signe en plus de la couleur.
-- Page Mods : l'état est écrit en mots à côté de la pastille, et les couleurs suivent le thème et les modes de vision des couleurs.
-- La fenêtre « Nouveautés » tient compte du numéro complet de la version.
-- Atelier livrée : les messages de confirmation ne remplissent plus l'écran ; ils restent lus par le lecteur d'écran, et les erreurs restent visibles.
-
-**Changements**
-
-- Le HUD n'a plus qu'un seul interrupteur, le même sur la tuile de Modes de jeu et sur la page HUD ; ses réglages restent dans Paramètres → HUD.
-- Le Market est masqué quand « Pages en préparation » est éteint.
-- Les liens vers l'extérieur s'ouvrent par une liste fixe de l'appli.
-- Les notes de la version Electron ne sont plus dans l'appli.
-- La tuile « Atelier livrée » quitte Modes de jeu : l'Atelier s'ouvre depuis le menu des espaces.
+- Carte fidèle au jeu et accessibilité.
 
 **Corrections**
 
-- Fermer la fenêtre arrête bien l'appli et son HUD.
-- « Installer et fermer » plus fiable : refusé pendant une analyse des mods, pas de double lancement ni de message en boucle, et la carte est arrêtée avant l'installation.
-- Tes données sont mieux protégées : un fichier de réglages ou d'historique abîmé est mis de côté au lieu d'être écrasé, les écritures sont forcées sur le disque, et la copie d'origine de `config.cfg` n'est plus jamais écrasée.
-- La télémétrie ne se tait plus après une erreur interne.
-- Des boutons « Retour » et des liens qui menaient au mauvais endroit sont réparés.
-- Depuis l'Atelier livrée, changer d'espace mène directement à l'espace choisi.
+- Données mieux protégées, fermeture et mises à jour plus fiables.
 
 ## Diamond 1.1.4 — 7 décembre 2026 · Diamond a sa propre maison
 
