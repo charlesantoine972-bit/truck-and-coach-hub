@@ -32,7 +32,7 @@ Le plugin fonctionne **sans Diamond**. Les sections 2 à 5 ci-dessous décrivent
 - Le fichier n'est jamais modifié.
 
 **Icônes et dispositions.**
-- Une icône dessinée par nous pour chaque commande ; aucune image du jeu n'est reprise.
+- Pictogrammes d'une banque libre, Material Design Icons (Apache 2.0), dans le langage des voyants de tableau de bord ; trois commandes absentes de la banque sont dessinées dans le même style (demande de Charles, 12 décembre ; remplace nos propres icônes) ; aucune image du jeu n'est reprise.
 - Un profil tout fait par modèle, livré dans le plugin : MK.2 au lot 1 (15 touches), puis XL, +, + XL (molettes : vitesse du régulateur, retarder, rétroviseurs), Neo et Mini.
 
 **État en retour** (voyant allumé ou éteint) : option pour plus tard. Il faut la télémétrie.

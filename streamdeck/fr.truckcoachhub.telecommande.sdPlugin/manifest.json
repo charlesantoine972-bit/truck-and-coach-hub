@@ -2,7 +2,7 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "fr.truckcoachhub.telecommande",
   "Name": "Truck & Coach Hub — Télécommande",
-  "Version": "0.1.0.0",
+  "Version": "0.1.1.0",
   "Author": "Truck & Coach Hub",
   "Description": "Les commandes du jeu de camion sur tes touches, avec les touches de ton propre profil. Gratuit, sans autre logiciel.",
   "URL": "https://github.com/charlesantoine972-bit/truck-and-coach-hub",

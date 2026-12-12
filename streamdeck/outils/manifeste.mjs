@@ -3,8 +3,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ICONES, PAGES, touche } from '../src/dessins.mjs';
-import { iconePlugin, png } from './png.mjs';
+import { ICONES, touche } from '../src/dessins.mjs';
 import { profil } from './profils.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,14 +49,15 @@ export function manifeste() {
 
 export function ecrire() {
   const commandes = lire('commandes.json');
-  for (const d of ['imgs/commandes', 'imgs/touches', 'profils', 'ui']) mkdirSync(join(DOSSIER, d), { recursive: true });
+  for (const d of ['imgs/commandes', 'imgs/touches', 'licences', 'profils', 'ui']) mkdirSync(join(DOSSIER, d), { recursive: true });
   for (const c of commandes) {
     writeFileSync(join(DOSSIER, 'imgs/commandes', `${c.id}.svg`), ICONES[c.id]('#ffffff', 20));
     writeFileSync(join(DOSSIER, 'imgs/touches', `${c.id}.svg`), touche({ icone: c.id, titre: c.titre }));
   }
-  writeFileSync(join(DOSSIER, 'imgs/categorie.svg'), ICONES.camion('#ffffff', 28));
-  writeFileSync(join(DOSSIER, 'imgs/plugin.png'), png(256, iconePlugin));
-  writeFileSync(join(DOSSIER, 'imgs/plugin@2x.png'), png(512, iconePlugin));
+  writeFileSync(join(DOSSIER, 'imgs/categorie.svg'), ICONES.plugin('#ffffff', 28));
+  // Le manifeste exige un PNG (256 et 512 px) : rendu une fois depuis images/plugin.svg, versionné tel quel.
+  for (const f of ['plugin.png', 'plugin@2x.png']) copyFileSync(join(racine, 'images', f), join(DOSSIER, 'imgs', f));
+  for (const f of ['CREDITS.txt', 'Apache-2.0.txt']) copyFileSync(join(racine, 'licences', f), join(DOSSIER, 'licences', f));
   copyFileSync(join(racine, 'ui/secours.html'), join(DOSSIER, 'ui/secours.html'));
   writeFileSync(join(DOSSIER, 'ui/touches.js'), `window.TOUCHES = ${JSON.stringify(lire('touches.json').map(({ touche: t, nom }) => ({ touche: t, nom })))};\n`);
   // Stream Deck 15 touches : modèle « 20GBA9901 » (MK.2), grille de 5 × 3.

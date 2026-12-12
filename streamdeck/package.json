@@ -1,7 +1,7 @@
 {
   "name": "truck-coach-hub-telecommande",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Plugin Stream Deck autonome de Truck & Coach Hub : les commandes d'ETS2 / ATS avec les touches du joueur.",
   "license": "UNLICENSED",
   "type": "module",

@@ -20,11 +20,12 @@ Commandes du lot 1 (une par touche du profil 15 touches) :
 
 ## Ce que dit une touche
 
+Les pictogrammes reprennent les voyants d'un tableau de bord. Leur **couleur sert à reconnaître la commande** (vert clignotants et feux, bleu pleins phares, rouge warnings et frein de parc…) : elle ne dit **pas** si c'est allumé dans le jeu, le plugin ne le sait pas. Un message remplace le nom de la commande en bas de la touche :
+
 | En bas de la touche | Que faire |
 |---|---|
-| rien | prête |
+| le nom de la commande | prête (avec la touche de ton profil, ou ta touche de secours) |
 | « Non réglée » (gris) | ton profil n'a pas de touche clavier pour cette commande (par exemple réglée seulement sur le volant). Règle-en une dans le jeu (Options → Commandes), ou choisis une **touche de secours** : clic sur la touche dans l'application Stream Deck, en bas. |
-| nom d'une touche (« Maj+K ») | la touche de secours sera utilisée |
 | « ! Jeu pas devant » (jaune, 2 s) | l'appui a été refusé : le jeu n'était pas la fenêtre au premier plan |
 | « Jeu en admin » | le jeu tourne en administrateur : Windows bloque les touches. Relance le jeu normalement. |
 | « Profil absent » / « Profil illisible » | aucun profil trouvé dans Documents, ou fichier de commandes illisible ; la touche de secours marche quand même |
@@ -46,3 +47,5 @@ Dans ce dossier : `npm install`, puis
 - `npm run pack` : les trois, puis le fichier d'installation dans `dist/`.
 
 Tests Rust du programme d'aide : `cargo test` dans `aide/`. Aucun code GPL ; aucune image du jeu.
+
+Pictogrammes : Material Design Icons (Pictogrammers), licence Apache 2.0, plus trois dessinés dans le même style ; tracés dans `src/pictos.mjs`, crédits dans `licences/` (copiés dans le plugin). L'icône du plugin (`images/plugin.png`, `plugin@2x.png`) est le rendu de `images/plugin.svg` en 256 et 512 px.

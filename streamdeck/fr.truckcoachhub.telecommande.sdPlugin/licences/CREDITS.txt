@@ -1,0 +1,19 @@
+Truck & Coach Hub — Télécommande : crédits
+
+Pictogrammes des touches, de la catégorie et du plugin
+  Material Design Icons, par Pictogrammers et ses contributeurs
+  https://pictogrammers.com/library/mdi/ (paquet @mdi/svg 7.4.47)
+  Licence Apache 2.0 : voir Apache-2.0.txt
+
+  Pictogrammes utilisés : arrow-left-bold, arrow-right-bold, hazard-lights, car-light-dimmed,
+  car-light-high, key-variant, engine, car-brake-parking, car-cruise-control, wiper, map, bugle, truck.
+  Modifications : mise en couleur et mise à l'échelle ; « engine » est aussi réduit dans le pictogramme
+  « Frein moteur ».
+
+  « Frein moteur », « Essieu » et « Différentiel » n'existent pas dans cette banque : ils sont dessinés
+  par Truck & Coach Hub dans le même style.
+
+Programme
+  SDK Stream Deck d'Elgato (@elgato/streamdeck), licence MIT.
+
+Plugin indépendant, sans lien avec Elgato, SCS Software ou Pictogrammers.

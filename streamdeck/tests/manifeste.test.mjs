@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { DOSSIER, manifeste, PROFIL_MK2, UUID } from '../outils/manifeste.mjs';
 import { crc32, dossierPage, profil } from '../outils/profils.mjs';
-import { ICONES } from '../src/dessins.mjs';
+import { ICONES, touche } from '../src/dessins.mjs';
+import { PICTOS } from '../src/pictos.mjs';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
 const commandes = lire('../commandes.json');
@@ -29,10 +30,25 @@ test('nom du plugin sans marque d’autrui', () => {
   assert.doesNotMatch(manifeste().Name, /stream ?deck|euro truck|american truck|scs/i);
 });
 
-test('libellés courts (2 lignes de 12 caractères au plus)', () => {
-  for (const c of commandes) {
-    const l = c.titre.split('\n');
-    assert.ok(l.length <= 2 && l.every((x) => [...x].length <= 12), c.id);
+test('libellés courts (une ligne de 13 caractères au plus)', () => {
+  for (const c of commandes) assert.ok(!c.titre.includes('\n') && [...c.titre].length <= 13, c.id);
+});
+
+test('un message remplace le nom, sauf sur une touche prête (secours)', () => {
+  assert.match(touche({ icone: 'contact', titre: 'Contact', note: 'Maj+K' }), />Contact</);
+  assert.match(touche({ icone: 'contact', titre: 'Contact', etat: 'indispo', note: 'Non réglée' }), />Non réglée</);
+});
+
+test('pictogrammes crédités, avec leur licence', () => {
+  const credits = readFileSync(`${DOSSIER}/licences/CREDITS.txt`, 'utf8');
+  for (const p of Object.values(PICTOS)) if (p.mdi) assert.ok(credits.includes(p.mdi), p.mdi);
+  assert.match(readFileSync(`${DOSSIER}/licences/Apache-2.0.txt`, 'utf8'), /Apache License\s+Version 2\.0/);
+});
+
+test('icône du plugin en PNG de 256 et 512 px', () => {
+  for (const [f, t] of [['plugin.png', 256], ['plugin@2x.png', 512]]) {
+    const b = readFileSync(`${DOSSIER}/imgs/${f}`);
+    assert.deepEqual([b.toString('latin1', 1, 4), b.readUInt32BE(16), b.readUInt32BE(20)], ['PNG', t, t]);
   }
 });
 
