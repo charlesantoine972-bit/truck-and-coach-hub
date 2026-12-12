@@ -57,12 +57,11 @@ main > section#v-livree{max-width:none;margin:0}
 /* Fenêtre étroite (1000 à 1180 px, dont 1024 ; mesuré : en dessous de 1000 px les listes se chevauchent : retour à la ligne comme avant) : le bandeau reste sur une ligne, « Créer le mod .scs » visible ; les listes Véhicule et Pièce
    rétrécissent (texte coupé par « … ») plutôt que de passer à la ligne. Exception au § 18.2 VALIDÉ accordée par Charles
    le 11 décembre (« Oui, corrige ») ; ordre, éléments et libellés inchangés. Pendant la préparation (barre de progression), retour à la ligne permis. */
-@media (min-width:1000px) and (max-width:1180px){
-  #v-livree .at-controle{flex-wrap:nowrap}
-  #v-livree .at-controle > .at-champ{flex:0 1 auto;min-width:0}
-  #v-livree .at-controle .at-champ select{flex:1 1 auto;min-width:72px}
-  #v-livree .at-controle:has(.at-progres:not([hidden])){flex-wrap:wrap}
-}
+/* Largeur mesurée en tenant compte de la taille du texte choisie dans l'appli (classe posée par espace-atelier.js) */
+#v-livree.at-etroit .at-controle{flex-wrap:nowrap}
+#v-livree.at-etroit .at-controle > .at-champ{flex:0 1 auto;min-width:0}
+#v-livree.at-etroit .at-controle .at-champ select{flex:1 1 auto;min-width:72px}
+#v-livree.at-etroit .at-controle:has(.at-progres:not([hidden])){flex-wrap:wrap}
 #atelierModOuvrir{margin-left:auto}
 .at-controle > :not(.at-champ):not(.at-pousse){flex:none}
 .at-touche{color:var(--muted);font-size:var(--fs-meta)}

@@ -285,6 +285,15 @@ fn nom_libre(dossier: &Path, nom: &str, fichier: bool) -> Result<PathBuf, String
     Err("Trop de fichiers du même nom dans ce dossier.".into())
 }
 
+/// Copie `de` vers `vers` sans jamais écraser un fichier existant (`create_new`).
+fn copier_sans_ecraser(de: &Path, vers: &Path) -> Result<(), String> {
+    let erreur = |_: std::io::Error| "Copie impossible (dossier protégé ou disque plein ?).".to_string();
+    let mut source = std::fs::File::open(de).map_err(erreur)?;
+    let mut cible = std::fs::OpenOptions::new().write(true).create_new(true).open(vers).map_err(erreur)?;
+    std::io::copy(&mut source, &mut cible).map_err(erreur)?;
+    Ok(())
+}
+
 /// Copie récursive des seuls PNG (aucun lien suivi) ; renvoie le nombre de fichiers copiés.
 fn copier_pngs(de: &Path, vers: &Path) -> Result<usize, String> {
     std::fs::create_dir_all(vers).map_err(|_| "Impossible de créer le dossier d’export.".to_string())?;
@@ -294,7 +303,7 @@ fn copier_pngs(de: &Path, vers: &Path) -> Result<usize, String> {
         let p = e.path();
         if t.is_dir() { n += copier_pngs(&p, &vers.join(e.file_name()))?; }
         else if t.is_file() && png(&p) {
-            std::fs::copy(&p, vers.join(e.file_name())).map_err(|_| "Copie impossible (dossier protégé ou disque plein ?).".to_string())?;
+            copier_sans_ecraser(&p, &vers.join(e.file_name()))?;
             n += 1;
         }
     }
@@ -326,7 +335,7 @@ pub fn exporter(racine: &Path, relatif: &str, destination: &Path, interdits: &[P
         Ok(json!({ "chemin": cible.to_string_lossy(), "fichiers": n }))
     } else if png(&src) {
         let cible = nom_libre(destination, &nom, true)?;
-        std::fs::copy(&src, &cible).map_err(|_| "Copie impossible (dossier protégé ou disque plein ?).".to_string())?;
+        copier_sans_ecraser(&src, &cible)?;
         Ok(json!({ "chemin": cible.to_string_lossy(), "fichiers": 1 }))
     } else {
         Err("Fichier refusé.".into())

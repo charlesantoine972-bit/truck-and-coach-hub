@@ -1168,7 +1168,12 @@ function atelierClavier(e){
   new ResizeObserver(() => atelierBarreHauteur()).observe(atEl('atelierBandeauBarre'));
   // Taille réelle de la vue et de la zone de travail : la barre et les groupes flottants y restent entiers
   new ResizeObserver(() => atelierBarrePlacer()).observe(atEl('atelierVuePrincipale'));
-  new ResizeObserver(() => atelierBornerFlottants()).observe(atEl('atelierTravail'));
+  // Bandeau sur une ligne entre 1000 et 1180 px de large, taille du texte de l'appli comprise (comme navigation.js) ;
+  // largeur maximale de la seconde vue recalculée aussi quand la zone change (zoom de l'appli, Atelier affiché)
+  const atelierEtroit = () => { const w = innerWidth / (parseFloat(document.documentElement.style.zoom) || 1); atEl('v-livree').classList.toggle('at-etroit', w >= 1000 && w <= 1180); };
+  window.addEventListener('resize', atelierEtroit);
+  atelierEtroit();
+  new ResizeObserver(() => { atelierEtroit(); atelierBornerFlottants(); atelierSeconde(atelier.seconde); }).observe(atEl('atelierTravail'));
   atEl('livreeImg').addEventListener('load', atelierMaj);
   document.addEventListener('keydown', atelierClavier);
   window.addEventListener('resize', () => { atelierFermerMenu(false); atelierSeconde(atelier.seconde); });

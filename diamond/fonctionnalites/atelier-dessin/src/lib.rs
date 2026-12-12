@@ -128,7 +128,8 @@ impl Dessin {
         // Brouillon présent mais illisible ou d'une autre taille : mis de côté, jamais écrasé
         if !repris && fichier.exists() {
             let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
-            let _ = std::fs::rename(&fichier, fichier.with_extension(format!("ecarte-{ms}.vectorcraft")));
+            std::fs::rename(&fichier, fichier.with_extension(format!("ecarte-{ms}.vectorcraft")))
+                .map_err(|_| "Brouillon impossible à mettre de côté : ferme le programme qui l’utilise.".to_string())?;
         }
         let mut doc = lu.unwrap_or_else(|| Document::new(f64::from(largeur), f64::from(hauteur)));
         let cote = f64::from(largeur.max(hauteur));
@@ -446,7 +447,7 @@ impl AtelierDessin {
     pub fn ouvrir(&self, cle: &str, largeur: u32, hauteur: u32) -> Result<Value, String> {
         let mut g = self.verrou();
         if let Some(d) = g.as_mut() {
-            if d.cle == cle && d.taille() == (largeur, hauteur) { return Ok(json!({"repris": true, "etat": d.etat()})); }
+            if d.cle == cle && d.taille() == (largeur, hauteur) && !d.casse { return Ok(json!({"repris": true, "etat": d.etat()})); }
             d.enregistrer(&self.dossier)?;
         }
         let (d, repris) = rattraper(|| Dessin::ouvrir(&self.dossier, cle, largeur, hauteur))?;

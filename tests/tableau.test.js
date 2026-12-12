@@ -210,5 +210,5 @@ test('tableau : branchements (Diamond seulement, mode développeur, sécurité, 
   assert.match(main, /\.initialization_script\(ECRAN_TABLEAU\.replace\("__TABLEAU_DIAMOND__", TABLEAU_DIAMOND\)\)/);
   assert.match(lire('diamond/fonctionnalites/tableau-de-bord/ecran/tableau-diamond.js'), /window, 'TCH_TABLEAU'/);
   // (La version classique Electron vit sur le dépôt telemetrie-entreprise, plus ici.)
-  assert.match(require('../package.json').scripts.test, /tests\/tableau\.test\.js$/);
+  assert.match(require('../package.json').scripts.test, /tests\/tableau\.test\.js(\s|$)/);
 });

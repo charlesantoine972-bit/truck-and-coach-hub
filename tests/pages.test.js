@@ -121,7 +121,7 @@ test('espaces : liste sous le titre du menu, Santé de la partie toujours là, �
     const tuiles = () => page.evaluate(() => { openSpaces(); const r = [...document.querySelectorAll('#spaceMenu [data-side-btn]')].filter((x) => x.getClientRects().length).map((x) => x.dataset.sideBtn); closeSpaces(); return r; });
     // Réglage éteint (installation) : Santé de la partie visible, Éditeur absent
     await page.evaluate(() => { showLauncher(false); applyAtelier(false); go('accueil'); });
-    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier'], 'réglage éteint : Santé de la partie visible, Éditeur masqué');
+    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'catalogue', 'livree'], 'réglage éteint : Santé de la partie visible, Éditeur masqué');
     // Ouverture au clic : juste sous le titre, espace courant coché, liens du bas
     await page.click('#spaceTitleBtn');
     assert.ok(await ouverte(), 'ouverte au clic');
@@ -132,7 +132,7 @@ test('espaces : liste sous le titre du menu, Santé de la partie toujours là, �
         coche: [...document.querySelectorAll('#spaceMenu [aria-checked="true"]')].map((x) => x.dataset.sideBtn), focus: document.activeElement.dataset.sideBtn,
         textes: [...document.querySelectorAll('#spaceMenu [role^="menuitem"]')].filter((x) => x.getClientRects().length).map((x) => x.textContent.replace('✓', '').trim()) };
     });
-    assert.deepStrictEqual(etat, { expanded: 'true', haspopup: 'menu', sous: true, coche: ['hub'], focus: 'hub', textes: ['Espace ETS2', 'Santé de la partie', 'Changer de jeu', 'Paramètres du jeu'] });
+    assert.deepStrictEqual(etat, { expanded: 'true', haspopup: 'menu', sous: true, coche: ['hub'], focus: 'hub', textes: ['Espace ETS2', 'Santé de la partie', 'Catalogue du jeu', 'Atelier livrée', 'Changer de jeu', 'Paramètres du jeu'] });
     // Clavier : flèche bas puis Entrée → Santé de la partie
     await page.keyboard.press('ArrowDown');
     assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'sideBtnAtelier');
@@ -149,7 +149,7 @@ test('espaces : liste sous le titre du menu, Santé de la partie toujours là, �
     await page.mouse.click(900, 500); assert.ok(!(await ouverte()), 'clic dehors ferme');
     // Réglage allumé : les trois espaces, chaque page dans le bon espace
     await page.evaluate(() => applyAtelier(true));
-    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'editeur'], 'trois espaces');
+    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'catalogue', 'livree', 'editeur'], 'réglage allumé : Éditeur visible');
     for (const [side, vues, titre] of [['atelier', ['at-saves', 'at-mods', 'at-jeu', 'at-profil'], 'SANTÉ DE LA PARTIE'], ['editeur', ['at-carriere', 'at-camion', 'at-remorque', 'at-coach'], 'ÉDITEUR DE PARTIE']]) {
       for (const v of vues) {
         const r = await page.evaluate((x) => { go(x); return { side: state.side, titre: document.getElementById('spaceTitle').textContent, ariane: document.getElementById('pbCrumb').textContent }; }, v);
@@ -161,13 +161,13 @@ test('espaces : liste sous le titre du menu, Santé de la partie toujours là, �
     // Mode réaliste : Éditeur masqué, renvoi vers Santé de la partie → Sauvegardes
     await page.evaluate(() => { go('at-camion'); changerModes({ realiste: true }, 'ets2'); });
     assert.deepStrictEqual(await page.evaluate(() => [state.side, state.view]), ['atelier', 'at-saves'], 'renvoi vers Santé de la partie → Sauvegardes');
-    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier'], 'Éditeur de partie masqué');
+    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'catalogue', 'livree'], 'Éditeur de partie masqué');
     assert.strictEqual(await page.evaluate(() => { go('at-coach'); return state.view; }), 'at-saves');
     await page.evaluate(() => changerModes({ realiste: false }, 'ets2'));
-    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'editeur']);
+    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'catalogue', 'livree', 'editeur']);
     // Réglage éteint dans l'Éditeur : retour à Santé de la partie, qui reste
     await page.evaluate(() => { go('at-carriere'); applyAtelier(false); });
-    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier'], 'réglage éteint : seul l’Éditeur disparaît');
+    assert.deepStrictEqual(await tuiles(), ['hub', 'atelier', 'catalogue', 'livree'], 'réglage éteint : seul l’Éditeur disparaît');
     assert.deepStrictEqual(await page.evaluate(() => [state.side, state.view]), ['atelier', 'at-saves']);
     // Menu réduit : le bouton reste utilisable, la liste s'ouvre à côté
     await page.evaluate(() => applyNavMini(true));

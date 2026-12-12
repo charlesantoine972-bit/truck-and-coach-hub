@@ -85,8 +85,14 @@ jobs:
       # Cohérence des commandes (main.rs, build.rs, capabilities, pont.js) : la coquille ne compile que sous Windows.
       - name: Test de la coquille (cohérence des commandes)
         run: cargo test -p truck-coach-hub-diamond
+      # Ancien installeur restauré par le cache de diamond/target : supprimé, pour que l'installeur pris plus bas
+      # soit toujours celui de ce numéro (sinon une 1.2.2 pouvait partir sous le nom 1.2.3).
       - name: Construction de l'installeur Windows
-        run: npm run build -- --bundles nsis
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force target/release/bundle -ErrorAction SilentlyContinue
+          npm run build -- --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Launcher (petit programme à part, portable) : les trois versions et leur test de vitesse
       - name: Construction du launcher
         shell: pwsh

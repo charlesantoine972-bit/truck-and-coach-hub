@@ -186,7 +186,7 @@ async function catRenderDlc(){
   }
   if (cat.jeu !== g) return;
   const d = cat.dlc[g], lib = d.libelles || {};
-  catEtat('catDlcEtat', `${catPluriel(d.dlc.length, 'DLC installé')} dans ${catNomJeu(g)}.${catIllisibles(d.illisibles)}`);
+  catEtat('catDlcEtat', d.dlc.length ? `${catPluriel(d.dlc.length, 'DLC installé')} dans ${catNomJeu(g)}.${catIllisibles(d.illisibles)}` : catIllisibles(d.illisibles).trim());
   corps.innerHTML = d.dlc.length ? `<label class="field cat-filtre" for="catDlcFiltre">Chercher un DLC<input id="catDlcFiltre" type="search" autocomplete="off"></label><p class="cat-etat" id="catDlcCompte" role="status"></p><div class="fr-tab-wrap"><table class="fr-table cat-table"><caption class="sr-only">DLC installés et ce qu’ils apportent</caption>
     <thead><tr><th scope="col">DLC</th><th scope="col">Apporte</th></tr></thead><tbody id="catDlcLignes">${d.dlc.map(x => `<tr data-fichier="${catEsc(x.fichier)}" data-nom="${catEsc(catNomDlc(x).toLowerCase())} ${catEsc((x.contenus || []).map(c => (lib[c] || c).toLowerCase()).join(' '))}"><th scope="row">${catEsc(catNomDlc(x))}</th><td>${(x.contenus || []).map(c => `<span class="cat-pastille" data-contenu="${catEsc(c)}">${catEsc(lib[c] || c)}</span>`).join(' ') || '<span class="muted">Non précisé</span>'}</td></tr>`).join('')}</tbody></table></div>`
     : '<p class="muted">Aucun DLC installé.</p>';
@@ -253,7 +253,7 @@ async function catRenderFiche(view){
       </div>
       <p class="cat-etat" id="${pre}Compte" role="status"></p>
       <div class="fr-tab-wrap"><table class="fr-table cat-table"><caption class="sr-only">Livrées de ${catEsc(nom)}</caption><thead><tr><th scope="col">Livrée</th><th scope="col">Façon de peindre</th><th scope="col">Couleurs de carrosserie à choisir</th><th scope="col" class="cat-num">Prix</th><th scope="col">Vient de</th></tr></thead>
-      <tbody id="${pre}Livrees">${groupes.map((gr, i) => `<tr data-nom="${catEsc((gr.nom || '').toLowerCase())}" data-libres="${gr.libres}"><th scope="row"><button type="button" class="cat-lien" data-i="${i}" aria-expanded="false">${catEsc(gr.nom)}</button></th><td>${catEsc(catModes(gr.x))}</td><td>${gr.libres || 'Aucune'}</td><td class="cat-prix cat-num">${catPrix(gr.x.prix)}</td><td>${catEsc(CAT_SOURCE(gr.x.source))}</td></tr>`).join('')}</tbody></table></div>
+      <tbody id="${pre}Livrees">${groupes.map((gr, i) => `<tr data-nom="${catEsc((gr.nom || '').toLowerCase())}" data-libres="${gr.libres}"><th scope="row"><button type="button" class="cat-lien" data-i="${i}" aria-expanded="false">${catEsc(gr.nom)}</button></th><td>${catEsc(catModes(gr.x))}</td><td>${gr.libres || 'Aucune'}</td><td class="cat-prix cat-num">${catPrix(gr.x.prix)}</td><td>${catEsc(CAT_SOURCE(gr.x.source))}</td></tr>`).join('')}${groupes.length ? '' : '<tr><td colspan="5" class="muted">Le jeu ne vend aucune livrée pour ce modèle.</td></tr>'}</tbody></table></div>
     </section>
     <section class="panel" aria-labelledby="${pre}AccTitre">
       <h2 id="${pre}AccTitre">Accessoires</h2>
@@ -336,10 +336,10 @@ function catDetailLivree(bouton, gr){
   };
   const carrosserie = (x.couleurs || []).filter(c => CAT_CARROSSERIE.includes(c.role)).map(ligneCouleur).join('');
   const effets = (x.couleurs || []).filter(c => !CAT_CARROSSERIE.includes(c.role)).map(ligneCouleur).join('');
-  const couleurs = (carrosserie ? `<li class="cat-sous-titre">Carrosserie</li>${carrosserie}` : '') + (effets ? `<li class="cat-sous-titre">Effet métallisé</li>${effets}` : '');
+  const couleurs = (carrosserie ? `<li class="cat-sous-titre" role="presentation">Carrosserie</li>${carrosserie}` : '') + (effets ? `<li class="cat-sous-titre" role="presentation">Effet métallisé</li>${effets}` : '');
   const fichiers = [...new Set(gr.variantes.flatMap(v => [(v.remplacableParMod || {}).definition, ...((v.remplacableParMod || {}).textures || [])]).filter(Boolean))];
   const tailles = [...new Set(fichiers.map(f => (f.match(/size_(\d+x\d+)/) || [])[1]).filter(Boolean))];
-  const detailId = 'catDetail' + bouton.dataset.i;   // le focus reste sur le bouton (modèle « disclosure »)
+  const detailId = corps.id + 'Detail' + bouton.dataset.i;   // le focus reste sur le bouton (modèle « disclosure »)
   const ligne = document.createElement('tr');
   ligne.className = 'cat-detail-ligne';
   ligne.innerHTML = `<td colspan="5"><div class="cat-detail" id="${detailId}">
