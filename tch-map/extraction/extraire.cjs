@@ -50894,12 +50894,13 @@ function fondDuJeu(villes, usa) {
 var import_fs7 = __toESM(require("fs"));
 var import_path8 = __toESM(require("path"));
 var PROCHE = 150;
-function ecrireAires(pois, outDir2) {
+function ecrireAires(pois, outDir2, gardes) {
   const groupes = [];
   const cases = /* @__PURE__ */ new Map();
   for (const p of pois) {
     const parking = p.icon === "parking_ico", station = p.icon === "gas_ico";
     if (p.type !== "facility" || p.secret || !(parking || station)) continue;
+    if (p.dlcGuard != null && !gardes.has(p.dlcGuard)) continue;
     const cx = Math.floor(p.x / PROCHE), cz = Math.floor(p.y / PROCHE);
     let g3;
     for (let i2 = -1; i2 <= 1 && !g3; i2++) for (let j = -1; j <= 1 && !g3; j++) {
@@ -51941,7 +51942,7 @@ async function principal() {
     etape("conversion", { version });
     {
       const donnees = r4.mapData;
-      const aires = ecrireAires(donnees.pois, outDir);
+      const aires = ecrireAires(donnees.pois, outDir, gardesVisibles(map, scs));
       r4 = null;
       const source = {
         has: (n2) => n2.startsWith(map + "-") && n2.slice(map.length + 1, -5) in donnees,

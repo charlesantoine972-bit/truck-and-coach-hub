@@ -4,17 +4,17 @@
 .bn-pile > .panel{display:flex;flex-direction:column;gap:var(--sp-12)}
 .bn-pile h2, .bn-pile h3{margin:0}
 .bn-pile p{margin:0;line-height:1.6}
-.bn-barre{display:flex;flex-wrap:wrap;gap:var(--sp-12);align-items:flex-end;justify-content:space-between}
 .bn-etat{min-height:1.5em;color:var(--soft);font-size:var(--fs-second)}
+.bn-etat:empty{min-height:0}
 .bn-etat.bn-erreur{color:var(--danger)}
 .bn-filtre{max-width:320px}
 .bn-table th, .bn-table td{vertical-align:top}
-.bn-lien{background:none;border:0;padding:0;min-height:var(--target-min);font:inherit;font-weight:var(--fw-demi);color:var(--text);text-decoration:underline;cursor:pointer;text-align:left}
-.bn-marque{display:inline-block;border:var(--border) solid var(--ctl);border-radius:var(--radius-pill);padding:0 var(--sp-8);margin-left:var(--sp-8);color:var(--text);font-weight:var(--fw-normal)}
+.bn-lien{background:none;border:0;padding:0;min-height:var(--target-min);font:inherit;font-weight:var(--fw-demi);color:var(--text);text-decoration:underline;cursor:pointer;text-align:left;margin-right:var(--sp-8)}
+.bn-marque{display:inline-block;border:var(--border) solid var(--ctl);border-radius:var(--radius-pill);padding:0 var(--sp-8);color:var(--text);font-weight:var(--fw-normal)}
 .bn-moments{margin:0;padding-left:var(--sp-20);line-height:1.8}
 .bn-moments.bn-seul{list-style:none;padding-left:0}
 .bn-lecture{display:flex;flex-direction:column;gap:var(--sp-8)}
-.bn-lecture input[type="range"]{width:100%;min-height:var(--target-min)}
+.bn-lecture input[type="range"]{width:100%;accent-color:var(--accent);min-height:var(--target-min)}
 .bn-valeurs{display:flex;flex-wrap:wrap;gap:var(--sp-8) var(--sp-24);margin:0}
 .bn-valeurs > div{display:flex;flex-direction:column;min-width:104px}
 .bn-valeurs dt{color:var(--muted);font-size:var(--fs-meta)}
@@ -29,7 +29,7 @@
 .bn-svg{display:block;width:100%;min-width:640px;height:auto}
 .bn-trace .bn-svg{min-width:480px}
 .bn-svg text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
-.bn-svg .bn-texte-moment{fill:var(--text)}
+.bn-svg .bn-texte-moment{fill:var(--text);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
 .bn-grille{stroke:var(--line);stroke-width:1}
 .bn-courbe{fill:none;stroke:var(--empty);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .bn-limite{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 4}

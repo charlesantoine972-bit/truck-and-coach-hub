@@ -285,7 +285,7 @@ impl Etat {
                 }
                 Err(e) => {
                     let e = e.to_string();
-                    if signaler { self.emettre(Evenement::Enregistrement(Err(e.clone()))); }
+                    if signaler { self.emettre(Evenement::Enregistrement(Err(format!("moment pas encore enregistré ({e}), nouvel essai dans 10 s")))); }
                     self.boite.erreur = Some(e);
                     break;
                 }
@@ -295,7 +295,7 @@ impl Etat {
         while self.boite.a_ecrire.len() > EN_MEMOIRE {
             let i = self.boite.a_ecrire.iter().position(|e| e["marque"] != true).unwrap_or(0);
             self.boite.a_ecrire.remove(i);
-            self.emettre(Evenement::Enregistrement(Err("trop d'écritures ratées : un moment a été abandonné".into())));
+            self.emettre(Evenement::Enregistrement(Err("moment abandonné, trop d'écritures ratées".into())));
         }
     }
 

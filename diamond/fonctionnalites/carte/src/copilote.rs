@@ -44,7 +44,8 @@ pub fn destination(sn: &Value, villes: &Value, jeu: &str) -> Option<(f64, f64)> 
 }
 
 /// Aire proposée pour cet instant, ou `None` (rien devant, position inconnue) :
-/// `{genre: 'pause' | 'plein' | 'aire', km, dans}` ; `dans` = minutes avant la pause obligatoire (genre « pause »).
+/// `{genre: 'pause' | 'plein' | 'aire', km, dans, tard}` ; `dans` = minutes avant la pause obligatoire (genre « pause ») ;
+/// `tard` = aucune aire atteignable avant la limite, c'est la plus proche.
 pub fn proposer(live: &Value, aires: &[Aire], destination: Option<(f64, f64)>) -> Option<Value> {
     let f = |k: &str| live[k].as_f64().filter(|v| v.is_finite());
     let (x, z, cap) = (f("x")?, f("z")?, f("heading")? * std::f64::consts::TAU);
@@ -65,20 +66,21 @@ pub fn proposer(live: &Value, aires: &[Aire], destination: Option<(f64, f64)>) -
     }).collect();
     devant.sort_by(|a, b| a.0.total_cmp(&b.0));
     // La dernière aire atteignable avant la limite ; aucune : la plus proche, pour ne pas laisser le joueur sans rien.
+    // Renvoie la distance et si l'aire est plus loin que la limite (« tard »).
     let avant = |max: f64, garde: &dyn Fn(&Aire) -> bool| {
         let l: Vec<f64> = devant.iter().filter(|(_, a)| garde(a)).map(|(km, _)| *km).collect();
-        l.iter().rev().find(|km| **km <= max).or(l.first()).copied()
+        l.iter().rev().find(|km| **km <= max).or(l.first()).map(|km| (*km, *km > max))
     };
     let autonomie = f("fuelRange").filter(|r| *r > 0.0);
     if live["fuelWarning"] == true || autonomie.is_some_and(|r| r < PLEIN_KM) {
-        if let Some(km) = avant(autonomie.unwrap_or(0.0) * MARGE, &|a| a.station) { return Some(json!({ "genre": "plein", "km": km.round() })); }
+        if let Some((km, tard)) = avant(autonomie.unwrap_or(0.0) * MARGE, &|a| a.station) { return Some(json!({ "genre": "plein", "km": km.round(), "tard": tard })); }
     }
-    let pause = f("mandatoryBreak").or(f("restStop"));
+    let pause = f("mandatoryBreak").or(f("restStop").filter(|m| *m > 0.0)); // restStop vaut 0 quand le jeu ne le donne pas
     if let Some(min) = pause.filter(|m| *m <= PAUSE_MIN) {
         let allure = match (f("navDistance"), f("navTime")) { (Some(d), Some(t)) if d > 5_000.0 && t > 60.0 => (d / t * 3.6).clamp(40.0, 100.0), _ => ALLURE };
-        if let Some(km) = avant(min.max(0.0) / 60.0 * allure * MARGE, &|a| a.parking) { return Some(json!({ "genre": "pause", "km": km.round(), "dans": min.round() })); }
+        if let Some((km, tard)) = avant(min.max(0.0) / 60.0 * allure * MARGE, &|a| a.parking) { return Some(json!({ "genre": "pause", "km": km.round(), "dans": min.round(), "tard": tard })); }
     }
-    avant(0.0, &|a| a.parking).map(|km| json!({ "genre": "aire", "km": km.round() }))
+    avant(0.0, &|a| a.parking).map(|(km, _)| json!({ "genre": "aire", "km": km.round() }))
 }
 
 #[cfg(test)]
@@ -108,9 +110,10 @@ mod tests {
     fn pause_la_derniere_aire_avant_la_limite() {
         let aires = [nord(10.0, true, false), nord(45.0, true, false), nord(80.0, true, false)];
         // 60 min × 70 km/h × 0,85 = 59 km : celle à 45 km, pas la première ni celle à 80 km.
-        assert_eq!(proposer(&live(json!({ "mandatoryBreak": 60 })), &aires, None), Some(json!({ "genre": "pause", "km": 45.0, "dans": 60.0 })));
+        assert_eq!(proposer(&live(json!({ "mandatoryBreak": 60 })), &aires, None), Some(json!({ "genre": "pause", "km": 45.0, "dans": 60.0, "tard": false })));
         // Trop tard : la plus proche quand même.
-        assert_eq!(proposer(&live(json!({ "mandatoryBreak": 0 })), &aires, None).unwrap()["km"], 10.0);
+        assert_eq!(proposer(&live(json!({ "mandatoryBreak": 0 })), &aires, None), Some(json!({ "genre": "pause", "km": 10.0, "dans": 0.0, "tard": true })));
+        assert_eq!(proposer(&live(json!({ "mandatoryBreak": null, "restStop": 0 })), &aires, None).unwrap()["genre"], "aire", "canal absent : pas de fausse pause");
         // Ancienne version du jeu : seulement « restStop ».
         assert_eq!(proposer(&live(json!({ "mandatoryBreak": null, "restStop": 60 })), &aires, None).unwrap()["genre"], "pause");
     }
@@ -118,7 +121,7 @@ mod tests {
     #[test]
     fn plein_prime_sur_la_pause() {
         let aires = [nord(20.0, true, false), nord(50.0, false, true), nord(110.0, true, true)];
-        assert_eq!(proposer(&live(json!({ "fuelRange": 100.0, "mandatoryBreak": 30 })), &aires, None), Some(json!({ "genre": "plein", "km": 50.0 })));
+        assert_eq!(proposer(&live(json!({ "fuelRange": 100.0, "mandatoryBreak": 30 })), &aires, None), Some(json!({ "genre": "plein", "km": 50.0, "tard": false })));
         assert_eq!(proposer(&live(json!({ "fuelRange": null, "fuelWarning": true })), &aires, None).unwrap()["km"], 50.0);
     }
 

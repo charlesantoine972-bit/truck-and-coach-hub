@@ -25,7 +25,8 @@ pub fn aire(app: &AppHandle, sn: &Value) -> Value {
     let mut garde = verrou(&MEMOIRE);
     let vite = live["speed"].as_f64().is_some_and(|v| v.abs() >= ALLURE_MIN);
     if let Some(m) = garde.as_ref().filter(|m| m.jeu == jeu) {
-        if m.a.elapsed() < CADENCE || (!vite && !m.proposition.is_null()) { return m.proposition.clone(); }
+        // À l'arrêt, seule « la prochaine aire » reste affichée : un conseil de pause ou de plein peut venir d'être suivi.
+        if m.a.elapsed() < CADENCE || (!vite && m.proposition["genre"] == "aire") { return m.proposition.clone(); }
     }
     // Le fichier des aires n'est relu que si la carte a été refaite.
     let c = app.state::<EtatCarte>();

@@ -18,7 +18,7 @@ const INDISPONIBLE: i64 = 604;
 const ABSENT: &str = "OBS ne répond pas. Vérifie qu’il est ouvert et que son serveur WebSocket est activé (Outils → Paramètres du serveur WebSocket).";
 const MOT_DE_PASSE: &str = "OBS refuse la connexion : vérifie le mot de passe du serveur WebSocket.";
 const TAMPON_ABSENT: &str = "Le tampon de relecture n’est pas activé dans OBS (Paramètres → Sortie → Activer le tampon de relecture).";
-pub const TAMPON_ARRETE: &str = "Le tampon de relecture est arrêté dans OBS.";
+pub const TAMPON_ARRETE: &str = "Le tampon de relecture est arrêté dans OBS : relance-le dans OBS.";
 
 /// Liaison perdue (message pour le joueur), ou requête refusée par OBS (code du protocole).
 enum Erreur { Liaison(String), Refus(i64) }

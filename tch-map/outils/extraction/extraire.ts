@@ -40,7 +40,7 @@ try {
   {
     // Conversion directement en mémoire (sans passer par des fichiers JSON)
     const donnees = r.mapData as Record<string, unknown[]>;
-    const aires = ecrireAires(donnees.pois as any, outDir);   // aires et stations (avant que les données soient libérées)
+    const aires = ecrireAires(donnees.pois as any, outDir, gardesVisibles(map, scs));   // aires et stations (avant que les données soient libérées)
     r = null;
     const source = {
       has: (n: string) => n.startsWith(map + '-') && (n.slice(map.length + 1, -5) in donnees),

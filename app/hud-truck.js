@@ -13,7 +13,7 @@ const TRUCK_HUD_BOXES = [
   ['vehicule', 'Véhicule', 'Dégâts du camion (l’élément le plus abîmé)'],
   ['mode', 'Mode', 'Réel ou course, d’après le seuil de vitesse'],
   ['modes', 'Modes', 'Modes de jeu actifs : réaliste (permis), éco-conduite, confort'],
-  ['aire', 'Prochaine aire', 'Aire de repos devant toi, puis où t’arrêter avant la pause obligatoire ou la réserve (distance estimée)']
+  ['aire', 'Prochaine aire', 'Prochaine aire de repos, puis où t’arrêter avant la pause obligatoire ou la panne sèche (distance estimée). Demande la carte du jeu préparée (page Carte).']
 ];
 // « Modes » et « Prochaine aire » sont éteintes au départ : le bandeau de ceux qui ne les choisissent pas ne change pas.
 const TRUCK_HUD_DEFAULT_BOXES = Object.fromEntries(TRUCK_HUD_BOXES.map(([k]) => [k, k !== 'modes' && k !== 'aire']));
@@ -71,8 +71,8 @@ function hudTruck(root, d) {
         <span data-t="b-cargo"><b data-t="cargo">—</b><em data-t="cargoDmg"></em></span>
         <span data-t="b-carburant" class="coach-fuel">Carburant <b data-t="fuel">—</b><span class="coach-fuel-track"><i data-t="fuelBar"></i></span></span>
         <span data-t="b-pause"><i class="coach-ico">${TRUCK_ICONS.timer}</i>Pause <b data-t="break">—</b></span>
-        <span data-t="b-aire"><span data-t="aireQuoi">Aire</span> <b data-t="aire">—</b></span>
         <span data-t="b-modes">Modes <b data-t="modes">—</b></span>
+        <span data-t="b-aire"><span data-t="aireQuoi">Aire</span> <b data-t="aire">—</b></span>
       </div>`;
     root.append(panel);
   }
@@ -151,8 +151,8 @@ function hudTruck(root, d) {
   q('b-vehicule').classList.toggle('late', worst != null && worst >= 0.3);
   box('vehicule', worst != null);
   // Copilote (coquille/src/copilote.rs) : d.aire = { genre, km, dans } ; « carte » : aires pas encore lues dans le jeu
-  const aire = preview ? { genre: 'pause', km: 42, dans: 55 } : d.aire || null;
-  const quoi = aire && { pause: 'Pause : aire à', plein: 'Plein : station à', aire: 'Aire à', carte: 'Prochaine aire :' }[aire.genre];
+  const aire = preview ? { genre: 'aire', km: 42 } : d.aire || null;
+  const quoi = aire && { tard: aire.genre === 'plein' ? 'Plein au plus vite : station à' : 'Pause au plus vite : aire à', pause: 'Pause : aire à', plein: 'Plein : station à', aire: 'Aire à', carte: 'Prochaine aire :' }[aire.tard ? 'tard' : aire.genre];
   set('aireQuoi', quoi || 'Aire');
   set('aire', !aire ? '—' : aire.genre === 'carte' ? 'carte à préparer' : ok(aire.km) ? '≈ ' + n(U.dist(aire.km)) + ' ' + U.d : '—');
   q('b-aire').classList.toggle('warn', !!aire && (aire.genre === 'pause' || aire.genre === 'plein'));

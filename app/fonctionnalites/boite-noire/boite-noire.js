@@ -82,6 +82,7 @@ async function bnDetail(id){
   if (demande !== bn.lecture || state.view !== 'boite-moments') return;   // autre moment choisi, ou page quittée
   if (!r.ok) { bnEtat('bnEtat', r.error || 'Lecture impossible.', true); return; }
   bnRendreDetail(r.data); bn.ouvert = r.data; bnVue();
+  document.querySelectorAll('#bnDetailCorps .bn-defile').forEach(d => { d.scrollLeft = d.scrollWidth; });   // fenêtre étroite : le moment d'abord
   document.querySelector('main').scrollTop = 0;
   bnEl('bnDetailTitre').focus();
 }
@@ -107,9 +108,9 @@ function bnReperes(positions){
   return l.map(g => ({ x: g.x, y: g.y, texte: positions.length > 1 ? g.n.join(', ') : '' }));
 }
 const BN_L = 640, BN_H = 170, BN_G = 44, BN_D = 8, BN_HAUT = 22, BN_BAS = 24;
-/* Graduations rondes : 3 à 5 traits */
+/* Graduations rondes : 3 à 7 traits */
 function bnGraduations(min, max){
-  const brut = (max - min) / 4 || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut);
+  const brut = (max - min) / 6 || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut);
   const l = []; for (let v = Math.ceil(min / pas) * pas; v <= max + pas / 1e6; v += pas) l.push(Math.round(v * 1e6) / 1e6);
   return l;
 }
@@ -164,15 +165,15 @@ function bnRendreDetail(e){
     <section class="panel" aria-labelledby="bnResumeTitre"><h3 id="bnResumeTitre">Ce qui s’est passé</h3>
       <ol class="bn-moments${e.moments.length > 1 ? '' : ' bn-seul'}">${e.moments.map(m => `<li>${esc(bnPhrase(m, e.jeu))}${m.at !== e.at ? ` <span class="muted">(${bnInstant(m.at - e.at)})</span>` : ''}</li>`).join('')}</ol>${e.moments.length > 1 ? '<p class="muted">Les mêmes numéros sont sur les courbes et le tracé.</p>' : ''}
       <p class="muted">${esc([e.camion, bnTrajet(e), e.mission && e.mission.cargo].filter(Boolean).join(' · '))}</p>
-      <p>${e.marque ? 'Tu as marqué ce moment : il n’est jamais effacé tout seul.' : 'L’appli a gardé ce moment toute seule : il sera effacé quand 100 moments plus récents seront arrivés.'}</p></section>
+      <p>${e.marque ? 'Tu as marqué ce moment : il n’est jamais effacé tout seul.' : 'L’appli a gardé ce moment toute seule. Elle l’effacera quand il ne sera plus parmi les 100 derniers.'}</p></section>
     <section class="panel" aria-labelledby="bnCourbesTitre"><h3 id="bnCourbesTitre">Courbes et tracé</h3>
-      <p class="muted">Le « g » mesure la force que tu ressens : plus il est grand, plus le freinage ou le virage est fort.</p>
+      <p class="muted">Le « g » mesure la force que subit le véhicule : plus il est grand, plus le freinage ou le virage est fort.</p>
       <div class="bn-lecture"><label for="bnInstantR">Instant, en secondes autour du moment</label>
         <input type="range" id="bnInstantR" min="0" max="${n - 1}" step="1" value="${zero}">
         <dl class="bn-valeurs"><div><dt>Instant</dt><dd data-v="t"></dd></div><div><dt>Vitesse</dt><dd data-v="kmh"></dd></div><div><dt>Limitation</dt><dd data-v="limite"></dd></div><div><dt>Accélération</dt><dd data-v="lon"></dd></div><div><dt>Force de côté</dt><dd data-v="lat"></dd></div></dl></div>
       ${graphes.map(g => bnGraphe(g, e)).join('')}${bnTrace(e)}
       <details><summary>Voir les chiffres</summary>${bnChiffres(e)}</details></section>
-    <div><button type="button" class="btn" id="bnEffacer">Effacer ce moment</button></div>`;
+    <div><button type="button" class="btn danger" id="bnEffacer">Effacer ce moment</button></div>`;
   const choisir = i => {
     const t = r.t[i], texte = { t: bnInstant(t, 1), kmh: bnVitesse(r.kmh[i]), limite: r.limite[i] == null ? 'Aucune' : bnVitesse(r.limite[i]), lon: `${bnNombre(r.lon[i], 2)} g`, lat: `${bnNombre(Math.abs(r.lat[i]), 2)} g` };
     Object.entries(texte).forEach(([k, v]) => { bnEl('bnDetailCorps').querySelector(`[data-v="${k}"]`).textContent = v; });
@@ -240,6 +241,7 @@ async function bnObsRegler(patch, formulaire){
 }
 async function bnObsTester(){
   const r = await window.tel.boite.obsEssai().catch(e => ({ ok: false, error: e.message }));
+  if (r.ok) bnEl('bnObsPremiere').classList.add('hidden');   // déjà connecté, même sans mot de passe
   return r.ok ? { ok: true, texte: `Connecté à OBS${r.data.version ? ' ' + r.data.version : ''}. ${r.data.tampon ? 'Le tampon de relecture tourne.' : 'Le tampon de relecture démarrera avec le jeu.'}` } : { ok: false, texte: r.error };
 }
 /* État de la connexion sous l'interrupteur ; abandonné si un autre message ou une autre page l'a remplacé */
