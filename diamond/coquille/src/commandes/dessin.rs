@@ -134,14 +134,15 @@ pub async fn dessin_ranger(a: State<'_, Atelier>, evenement: Value) -> Result<Va
     }).await))
 }
 
-/// `livree.dessinChoisir({id?, ajouter})` → `{ok, data: {zone, reperes, etat, refus?}}` : ligne choisie dans le panneau
-/// Calques (objet : sélection de la toile ; calque : calque actif ; sans `id` : plus rien de choisi).
+/// `livree.dessinChoisir({id?, ajouter, contenu?})` → `{ok, data: {zone, reperes, etat, refus?}}` : ligne choisie dans le panneau
+/// Calques (objet : sélection de la toile ; calque : calque actif, ou tout son contenu choisi si `contenu` ; sans `id` : plus rien de choisi).
 #[tauri::command]
 pub async fn dessin_choisir(a: State<'_, Atelier>, evenement: Value) -> Result<Value, ()> {
     let e = evenement;
     let (id, ajouter) = (identifiant(&e["id"]), oui(&e["ajouter"]));
     if !e["id"].is_null() && id.is_none() { return Ok(ok_data(Err("Ligne inconnue.".into()))); }
-    Ok(ok_data(travail(&a, move |a| a.avec(|d| d.choisir(id, ajouter))).await))
+    let contenu = oui(&e["contenu"]);
+    Ok(ok_data(travail(&a, move |a| a.avec(|d| match id { Some(i) if contenu => d.choisir_contenu(i, ajouter), _ => d.choisir(id, ajouter) })).await))
 }
 
 /// `livree.dessinHistorique(pas)` → `{ok, data: {zone, reperes, etat}}` : `pas` < 0 annule, > 0 rétablit (200 au plus).

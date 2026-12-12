@@ -407,6 +407,21 @@ impl Dessin {
         Ok(self.reponse_ou_refus(r))
     }
 
+    /// `contenu` (rond à droite de la ligne) : pour un calque, tout ce qu'il contient devient la sélection.
+    pub fn choisir_contenu(&mut self, id: u64, ajouter: bool) -> Result<Value, String> {
+        let i = self.noeud(id)?;
+        if !self.est_calque(i) { return self.choisir(Some(id), ajouter); }
+        // Les objets et groupes du calque et de ses sous-calques, sans ceux qui sont masqués ou verrouillés
+        fn dedans(n: &Node, o: &mut Vec<NodeId>) { for c in n.children().into_iter().flatten() { if c.is_layer() { dedans(c, o); } else { o.push(c.id); } } }
+        let mut ids = Vec::new();
+        if let Some(n) = self.doc().and_then(|d| d.node(i)) { dedans(n, &mut ids); }
+        ids.retain(|x| self.libre(*x));
+        if ids.is_empty() { let mut v = self.reponse(1.0); v["refus"] = json!("nothing to select"); return Ok(v); }
+        let ids: Vec<u64> = ids.iter().map(|x| x.0).collect();
+        let r = self.session.execute("layer.setCurrent", &json!({ "id": i.0 })).and_then(|_| self.session.execute(if ajouter { "select.add" } else { "select.set" }, &json!({ "ids": ids })));
+        Ok(self.reponse_ou_refus(r))
+    }
+
     /// Ligne choisie dans le panneau Calques : un objet devient la sélection de la toile (`ajouter` : l'ajoute ou le
     /// retire, Ctrl + clic) ; un calque devient le calque actif (où vont les prochains objets) et plus aucun objet
     /// n'est choisi : les actions du panneau visent la ligne choisie. `None` : plus rien.

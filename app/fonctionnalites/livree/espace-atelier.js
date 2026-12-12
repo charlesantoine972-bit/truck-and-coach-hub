@@ -911,10 +911,10 @@ function atelierOuvrirAide(){
       <li>Exporter le template en PNG (panneau Pièces, menu Fichier, « … » de la barre contextuelle).</li>
       <li>Importer ta livrée (PNG, JPEG, WebP) et la voir sur le véhicule et sur la toile, sous le template.</li>
       <li>Dessiner en vectoriel en mode Dessin (moteur de VectorCraft) : Sélection, Sélection directe, Plume, Formes (rectangle), Texte (polices de ce PC) ; annuler, rétablir, couper, copier, coller, grouper, refléter, aligner sur la pièce, unir, soustraire, intersection (menus Édition, Objet, Sélection).</li>
-      <li>Choisir la couleur du fond et du contour dans le panneau Couleur : roue (anneau de teinte, carré saturation et luminosité), curseurs T, S, L, hexadécimal, R, V, B, couleurs récentes, « Échanger » ; les pastilles Fond et Contour des options de l’outil y mènent.</li>
+      <li>Choisir la couleur du fond et du contour dans le panneau Couleur : vue Palette ou Roue, curseurs R, V, B, code #, couleurs récentes, « Échanger » ; les carrés Fond et Contour sous les outils et les pastilles des options y mènent, un double-clic ouvre le Sélecteur de couleurs.</li>
       <li>« Aucune » retire le fond ou le contour ; la Pipette (I) prend la couleur affichée sur la toile, en mode Dessin. Hors mode Dessin, la couleur choisie reste dans la roue sans être posée : « Nouvelle nuance » peut la garder.</li>
-      <li>Garder ses couleurs dans le Nuancier (groupes « Livrée » et « Couleurs de base », nouvelle nuance, supprimer la nuance), gardé sur ce PC.</li>
-      <li>Panneau Calques : les calques, groupes et objets du dessin ; œil, cadenas, renommer (F2), monter et descendre (boutons, Alt + ↑ ↓, glisser), nouveau calque, dupliquer, grouper, dissocier, supprimer ; opacité et mode de fusion de l’objet choisi. Choisir une ligne choisit l’objet sur la toile.</li>
+      <li>Garder ses couleurs dans le Nuancier : tes palettes (nouvelle, renommer avec F2, supprimer) et celles fournies avec l’appli ; gardé sur ce PC.</li>
+      <li>Panneau Calques : les calques, groupes et objets du dessin ; œil, cadenas, rond à droite (tout sélectionner), recherche et filtre, renommer (F2), monter et descendre (boutons, Alt + ↑ ↓, glisser), nouveau calque, dupliquer, grouper, dissocier, supprimer ; opacité et mode de fusion de l’objet choisi. Choisir une ligne choisit l’objet sur la toile.</li>
       <li>Panneau Fond et contour (fond, contour, épaisseur, opacité de la sélection) ; Propriétés (position, taille, rotation) ; Historique (clic ou Entrée sur une étape pour y revenir).</li>
       <li>Importer un logo ou un dessin SVG en formes modifiables (menu Fichier).</li>
       <li>Zoomer et déplacer la toile à plat (outils Main et Zoom, menu Affichage, Ctrl + molette).</li>
@@ -932,6 +932,8 @@ function atelierOuvrirAide(){
       <dt>Ctrl + Alt + 0</dt><dd>Rétablir la disposition « Livrée » (aussi : Fenêtre, ↺ en bas de la bande d’icônes)</dd>
       <dt>Poignée ⋮⋮</dt><dd>Barre contextuelle ou groupe flottant : glisser, ou flèches au clavier (Maj : grand pas) ; la position est annoncée</dd>
       <dt>Onglets des panneaux</dt><dd>Flèches, Début, Fin ; menu ≡ du groupe : détacher ou ancrer, monter, descendre, replier, fermer un panneau</dd>
+      <dt>Liste des calques</dt><dd>↑ ↓ : d’une ligne à l’autre · ← → : replier, déplier · Ctrl + clic ou Ctrl + Espace : ajouter à la sélection · Alt + ↑ ↓ : déplacer · F2 : renommer</dd>
+      <dt>Nuancier</dt><dd>Flèches : d’une nuance à l’autre · F2 : renommer la palette, ou ouvrir la nuance dans le sélecteur · Suppr : supprimer la nuance ou la palette</dd>
       <dt>Tab</dt><dd>Passe d’une zone à l’autre ; sur la toile, Tab en sort sans changer l’objet choisi</dd>
       <dt>Alt + ←</dt><dd>Revenir à l’espace précédent</dd><dt>F1</dt><dd>Cette aide</dd>
       <dt>Sur la vue 3D</dt><dd>Flèches : tourner · + et - : zoomer · 0 : recentrer</dd>
@@ -1119,7 +1121,7 @@ function atelierGrouperClavier(e){
     e.preventDefault(); e.stopPropagation(); atelierFermerVolet(true);
   }));
   document.addEventListener('pointerdown', e => {
-    if (!atelierVolet || e.target.closest('.at-grp-volet, #atelierBande [data-panneau], .at-menu, #atelierOptions [data-roue]')) return;
+    if (!atelierVolet || e.target.closest('.at-grp-volet, #atelierBande [data-panneau], .at-menu, #atelierOptions [data-roue], #atelierOutilsCouleur, dialog')) return;
     const v = document.querySelector('.at-grp-volet');
     atelierFermerVolet(!!(v && v.contains(document.activeElement)));
   });
@@ -1138,6 +1140,7 @@ function atelierGrouperClavier(e){
     ['#atelierBandeauBarre', 'Flèches : d’une action à l’autre · Maj + Tab : poignée pour déplacer · F6 ou Échap : revenir · × masque (Ctrl + . la réaffiche)'],
     ['[data-grp-poignee]', 'Flèches : déplacer le groupe · Maj + flèches : grand pas'],
     // Hors mode Dessin, la couleur reste dans la roue sans être posée (P5 (b), P10 de ux-researcher, lot C)
+    ['#atelierSpectre', () => `← → teinte · ↑ ↓ plus clair, plus foncé · Maj : grand pas · ${atelierAidePose()}`],
     ['#atelierRoueAnneau', () => `← → teinte · Maj : 15° · ${atelierAidePose()}`],
     ['#atelierRoueCarre', () => `← → saturation · ↑ ↓ luminosité · Maj : 10 % · ${atelierAidePose()}`]];
   const atelierAidePose = () => { const r = typeof dessinRaisonCouleur === 'function' ? dessinRaisonCouleur() : null; return r ? r.court : 'posée après une pause'; };

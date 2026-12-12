@@ -1,4 +1,4 @@
-/* Atelier livrée — panneaux Couleur et Nuancier (lot B de la coquille, décision de Charles du 11 décembre 2026 : « Oui, avec
+/* Atelier livrée — panneau Couleur et couleurs gardées (lot B de la coquille, décision de Charles du 11 décembre 2026 : « Oui, avec
    les correctifs » ; consigne VALIDÉE de la maquette : roue chromatique, nuancier). REFERENTIEL-UI.md § 18.5.
    - Couleur : proxy Fond / Contour (choisir, échanger, « Aucune » : pas de fond ou pas de contour, lot C), roue (anneau de
      teinte autour d'un carré saturation / luminosité, souris et clavier), curseurs T / S / L, hexadécimal, R V B, couleurs
@@ -11,12 +11,21 @@
      nuance » ; ses quatre conditions : 1) les carrés Fond / Contour et la barre du haut gardent la couleur posée, seule la roue
      garde l'aperçu ; 2) le titre de la roue dit « pas posée » ; 3) en passant en mode Dessin, rien n'est posé tout seul ;
      4) si le moteur refuse la couleur, le panneau revient toujours à la couleur posée.
-   - Nuancier : groupes « Livrée » (vide au départ) et « Couleurs de base », grille, « Nouvelle nuance » (couleur affichée du
-     proxy choisi, dans « Livrée »), « Supprimer la nuance » (celle choisie) ; clic sur une nuance = couleur du proxy choisi.
-     Gardé sur ce PC avec les couleurs récentes (store, clé atelierCouleurs). Plus tard : bibliothèques, nuances globales. */
+   - Lot C bis (demande de Charles du 12 décembre, maquette VALIDÉE : « Oui, code-la ») : deux vues au choix, « Palette » (toutes
+     les teintes d'un coup, comme Illustrator et VectorCraft) ou « Roue » ; curseurs R V B ; couleurs rapides (aucune, noir,
+     blanc) ; les carrés Fond / Contour aussi sous la barre d'outils (mêmes boutons data-proxy, même état).
+   - Nuancier (palettes) : nuancier.js ; fenêtre Sélecteur de couleurs : selecteur.js. Palettes, couleurs récentes et vues sont
+     gardées sur ce PC (store, clé atelierCouleurs). */
 
 const COULEUR_NOMS = { fond: 'fond', contour: 'contour' };
 const COULEUR_BASE = ['#FFFFFF', '#C8CCD2', '#8A9099', '#4A4F57', '#000000', '#D7263D', '#F46036', '#F2C14E', '#2E933C', '#1B998B', '#2F6DB5', '#1E3A5F', '#6A4C93'];
+/* Palettes fournies avec l'appli : couleurs pour une livrée, sans marque ; pas modifiables (nuancier.js) */
+const COULEUR_FOURNIES = [
+  { id: 'f-base', nom: 'T&C · Couleurs de base', nuances: COULEUR_BASE, fournie: true },
+  { id: 'f-autocars', nom: 'T&C · Autocars', nuances: ['#F7F8F9', '#0B3C5D', '#1D6FA5', '#6EC1E4', '#A31621', '#E4572E', '#F2B705', '#3C6E47', '#7A7F87'], fournie: true },
+  { id: 'f-transport', nom: 'T&C · Transport', nuances: ['#FFFFFF', '#14213D', '#2B59C3', '#00A6A6', '#FCA311', '#D62828', '#588157', '#343A40'], fournie: true },
+  { id: 'f-retro', nom: 'T&C · Rétro', nuances: ['#F3E9D2', '#C9A227', '#B5541C', '#7B2D26', '#2F4B3C', '#3E5C76', '#8D6B48', '#2B2118'], fournie: true },
+];
 const COULEUR_RECENTES_MAX = 10;
 /* Roue : 168 px ; anneau entre les rayons 66 et 84 ; carré de 88 px au centre */
 const ROUE_COTE = 168, ROUE_R = 84, ROUE_RI = 66, ROUE_CARRE = 88, ROUE_C0 = (ROUE_COTE - ROUE_CARRE) / 2;
@@ -45,10 +54,18 @@ const couleur = { quoi: 'fond', fond: COULEUR_DEPART.fond || '#FFFFFF', contour:
 const couleurDonnees = (function couleurLireDonnees(){
   const d = store.get('atelierCouleurs', {}) || {};
   const nuances = (l) => Array.isArray(l) ? [...new Set(l.filter(roueHexOk).map(x => x.toUpperCase()))] : null;
-  const g = Array.isArray(d.groupes) && d.groupes.length === 2 && d.groupes.every(x => x && typeof x.nom === 'string' && nuances(x.nuances)) ? d.groupes : null;
+  const textes = (l) => Array.isArray(l) ? l.filter(x => typeof x === 'string') : [];
+  // Tes palettes ; avant le lot C bis : deux groupes, « Livrée » et « Couleurs de base » (gardé seulement si tu l'avais changé)
+  let p = Array.isArray(d.palettes) ? d.palettes.filter(x => x && typeof x.id === 'string' && typeof x.nom === 'string' && nuances(x.nuances)).map(x => ({ id: x.id, nom: x.nom.slice(0, 60), nuances: nuances(x.nuances) })) : [];
+  if (!p.length && Array.isArray(d.groupes)) p = d.groupes.filter(x => x && typeof x.nom === 'string' && nuances(x.nuances)).map((x, i) => ({ id: 'p' + i, nom: i ? x.nom : 'Ma livrée', nuances: nuances(x.nuances) })).filter((x, i) => !i || x.nuances.join() !== COULEUR_BASE.join());
+  if (!p.length) p = [{ id: 'p0', nom: 'Ma livrée', nuances: [] }];
   return {
     recentes: (nuances(d.recentes) || []).slice(0, COULEUR_RECENTES_MAX),
-    groupes: g ? g.map(x => ({ nom: x.nom, nuances: nuances(x.nuances) })) : [{ nom: 'Livrée', nuances: [] }, { nom: 'Couleurs de base', nuances: COULEUR_BASE.slice() }],
+    palettes: p,
+    cachees: Array.isArray(d.cachees) ? textes(d.cachees) : ['f-transport', 'f-retro'],
+    repliees: textes(d.repliees),
+    vue: d.vue === 'roue' ? 'roue' : 'palette',
+    nuancierVue: d.nuancierVue === 'liste' ? 'liste' : 'grille',
   };
 })();
 const couleurGarder = () => store.set('atelierCouleurs', couleurDonnees);
@@ -99,11 +116,28 @@ function roueDessiner(){
   reperes.forEach(([px, py, r]) => [['#000', 4], ['#fff', 2]].forEach(([st, w]) => { x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.strokeStyle = st; x.lineWidth = w; x.stroke(); }));
 }
 
+/* Vue « Palette » : toutes les teintes de gauche à droite, du blanc (haut) au noir (bas) en passant par la couleur vive (milieu) */
+const spectreHsv = (x, y) => { const l = 1 - y, v = l + Math.min(l, 1 - l); return [x * 360, v ? 2 * (1 - l / v) : 0, v]; };
+function spectreDessiner(){
+  const c = document.querySelector('#atelierSpectre canvas'); if (!c || !c.clientWidth) return;
+  const k = Math.min(4, Math.max(1, window.devicePixelRatio || 1)), l = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(l * k) || c.height !== Math.round(h * k)) { c.width = Math.round(l * k); c.height = Math.round(h * k); }
+  const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
+  let g = x.createLinearGradient(0, 0, l, 0); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, roueHex(roueVersRvb(i * 60 % 360, 1, 1)));
+  x.fillStyle = g; x.fillRect(0, 0, l, h);
+  g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fff'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+  x.fillStyle = g; x.fillRect(0, 0, l, h);
+  // Repère : à la teinte et à la clarté de la couleur (une couleur peu saturée n'a pas sa place exacte ici)
+  const px = couleur.h / 360 * l, py = (1 - couleur.v * (1 - couleur.s / 2)) * h;
+  [['#000', 4], ['#fff', 2]].forEach(([st, w]) => { x.beginPath(); x.arc(px, py, 5, 0, Math.PI * 2); x.strokeStyle = st; x.lineWidth = w; x.stroke(); });
+}
+
 /* ---------- Affichage ---------- */
 /* Proxy : la couleur posée, ou l'aperçu en cours pour le proxy choisi */
 function couleurProxys(apercu){
-  ['fond', 'contour'].forEach(q => {
-    const b = atEl(q === 'fond' ? 'atelierProxyFond' : 'atelierProxyContour'); if (!b) return;
+  // Deux paires de carrés : panneau Couleur et bas de la barre d'outils
+  document.querySelectorAll('#v-livree [data-proxy]').forEach(b => {
+    const q = b.dataset.proxy;
     // Hors mode Dessin, le carré garde la couleur posée : seule la roue montre l'aperçu (P5 (b), condition 1)
     const apercuIci = q === couleur.quoi && apercu && couleurMoteurPret() && !couleur.nonPosee && apercu !== couleur[q];
     const aucun = !apercuIci && couleur.aucun[q], hex = apercuIci ? apercu : couleur[q];
@@ -124,15 +158,29 @@ function couleurApercu(sauf){
   const h = Math.round(couleur.h) % 360, s = Math.round(couleur.s * 100), v = Math.round(couleur.v * 100);
   const pose = (id, val) => { const i = atEl(id); if (i && i !== sauf) { i.value = val; i.defaultValue = val; } };
   pose('atelierCouleurT', h); pose('atelierCouleurS', s); pose('atelierCouleurL', v);
-  pose('atelierHex', hex); pose('atelierR', rvb[0]); pose('atelierV', rvb[1]); pose('atelierB', rvb[2]);
+  pose('atelierHex', hex);
+  ['R', 'V', 'B'].forEach((x, i) => { pose('atelier' + x, rvb[i]); pose('atelierCur' + x, rvb[i]); });
   [['atelierCouleurT', h, `${h} degré${h > 1 ? 's' : ''}`], ['atelierCouleurS', s, `${s} %`], ['atelierCouleurL', v, `${v} %`]].forEach(([id, n, t]) => {
     atEl(id).setAttribute('aria-valuetext', t); atEl(id + 'Val').textContent = String(n);
   });
   const an = atEl('atelierRoueAnneau'), ca = atEl('atelierRoueCarre');
   an.setAttribute('aria-valuenow', String(h)); an.setAttribute('aria-valuetext', `${h} degré${h > 1 ? 's' : ''}`);
   ca.setAttribute('aria-valuenow', String(s)); ca.setAttribute('aria-valuetext', `saturation ${s} %, luminosité ${v} %`);
+  const l = Math.round(couleur.v * (1 - couleur.s / 2) * 100), sp = atEl('atelierSpectre');
+  sp.setAttribute('aria-valuenow', String(h)); sp.setAttribute('aria-valuetext', `teinte ${h} degré${h > 1 ? 's' : ''}, clarté ${l} %, ${hex}`);
+  // Curseurs R V B : chaque piste montre la couleur que donnerait ce curseur
+  ['R', 'V', 'B'].forEach((x, i) => atEl('atelierCur' + x).style.setProperty('--piste', `linear-gradient(to right, ${[0, 255].map(n => roueHex(rvb.map((c, j) => j === i ? n : c))).join(', ')})`));
   couleurProxys(hex);
-  roueDessiner();
+  if (couleurDonnees.vue === 'roue') roueDessiner(); else spectreDessiner();
+}
+/* Vue « Palette » ou « Roue » du panneau Couleur */
+const couleurCible = () => atEl(couleurDonnees.vue === 'roue' ? 'atelierRoueAnneau' : 'atelierSpectre');
+function couleurVue(vue){
+  if (vue) { couleurDonnees.vue = vue; couleurGarder(); }
+  const roue = couleurDonnees.vue === 'roue';
+  atEl('atelierSpectre').hidden = roue; atEl('atelierVueRoue').hidden = !roue;
+  document.querySelectorAll('#atelierPanCouleur [data-vue]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vue === couleurDonnees.vue)));
+  couleurApercu();
 }
 function couleurAfficher(){
   if (!atEl('atelierRoue')) return;
@@ -166,35 +214,20 @@ function couleurPastilles(liste, nom, choisie){
   return liste.map(hex => `<button type="button" class="at-pastille" data-nuance="${hex}" data-couleur="${hex}" aria-label="${nom} ${hex}" title="${hex}"${choisie !== undefined ? ` aria-pressed="${hex === choisie}"` : ''} tabindex="-1"></button>`).join('');
 }
 function couleurRendreRecentes(){
-  const c = atEl('atelierRecentes'); if (!c) return;
-  const l = couleurDonnees.recentes;
+  couleurRendreRecentesDans(atEl('atelierRecentes'), COULEUR_RECENTES_MAX);
+  couleurRendreRecentesDans(atEl('atelierNuancierRecentes'), 8);   // une seule rangée : les palettes dessous ne bougent pas entre les deux clics d'un double-clic
+}
+function couleurRendreRecentesDans(c, max){
+  if (!c) return;
+  const l = couleurDonnees.recentes.slice(0, max);
   // La pastille qui a le focus le garde après le rendu (elle a pu changer de place)
   const garde = c.contains(document.activeElement) ? document.activeElement.dataset.nuance : null;
-  c.innerHTML = l.length ? couleurPastilles(l, 'Couleur récente') : '<span class="at-legende">Aucune pour l’instant : chaque couleur posée s’ajoute ici.</span>';
+  c.innerHTML = l.length ? couleurPastilles(l, 'Couleur récente') : '<span class="at-legende">Aucune pour l’instant.</span>';
   atelierPastilles(c);   // couleur posée par le script, pas par un attribut style (CSP)
   const b = garde ? c.querySelector(`[data-nuance="${garde}"]`) || c.querySelector('button') : null;
   couleurItinerantMaj(c, b);
   if (b) b.focus();
 }
-function nuancierRendre(focus){
-  const c = atEl('atelierNuancierGroupes'); if (!c) return;
-  const ch = couleur.choisie;
-  c.innerHTML = couleurDonnees.groupes.map((g, i) => `<p class="at-legende at-nuancier-nom" id="atelierNuGrp${i}">${atEsc(g.nom)}</p>`
-    + (g.nuances.length ? `<div class="at-nuances" role="group" aria-labelledby="atelierNuGrp${i}" data-groupe="${i}">${couleurPastilles(g.nuances, 'Nuance', ch && ch.g === i ? ch.hex : null)}</div>`
-      : '<p class="at-legende at-nuancier-vide" title="« Nouvelle nuance » ajoute à ce groupe la couleur affichée dans le panneau Couleur." aria-describedby="atelierNuancierVideAide">Aucune nuance.</p>')).join('');
-  atelierPastilles(c);
-  nuancierMajChoisie();
-  c.querySelectorAll('.at-nuances').forEach(g => couleurItinerantMaj(g));
-  if (focus) { const b = c.querySelector(`[data-groupe="${focus.g}"] [data-nuance="${focus.hex}"]`); if (b) { couleurItinerantMaj(b.parentElement, b); b.focus(); } }
-}
-
-/* Ligne toujours présente sous les groupes : code de la nuance choisie, ou un tiret */
-function nuancierMajChoisie(){
-  const e = atEl('atelierNuanceChoisie'); if (!e) return;
-  const ch = couleur.choisie;
-  e.textContent = `Nuance choisie : ${ch ? ch.hex : '—'}`;
-}
-
 /* Grilles de pastilles (récentes, groupes du nuancier) : un seul arrêt de tabulation, flèches dedans, Début, Fin */
 function couleurItinerantMaj(grille, cible){
   const l = [...grille.querySelectorAll('button')];
@@ -331,30 +364,39 @@ function couleurAmener(quoi){
   couleurChoisirProxy(quoi);
   const g = atelierMontrerPanneau('couleur', true);
   if (atelier.icones && !g.flottant) atelierVolet = { k: 'couleur', id: g.id };
-  atelierRendrePanneaux(atEl('atelierRoueAnneau'));
+  atelierRendrePanneaux(couleurCible());
+  couleurApercu();   // la palette se dessine à la taille du panneau, connue une fois affiché
   if (!couleurMoteurPret()) atelierMessage(dessinMessageCouleur());
-}
-function nuancierAjouter(){
-  const hex = couleurActuelle(), g = couleurDonnees.groupes[0];
-  if (g.nuances.includes(hex)) { couleur.choisie = { g: 0, hex }; nuancierRendre(); atelierMessage(`La nuance ${hex} est déjà dans le groupe « ${g.nom} ».`); return; }
-  g.nuances.push(hex); couleurGarder();
-  couleur.choisie = { g: 0, hex };
-  nuancierRendre();
-  announce(`Nuance ${hex} ajoutée au groupe « ${g.nom} ».`);
-}
-function nuancierSupprimer(){
-  const ch = couleur.choisie, g = ch && couleurDonnees.groupes[ch.g];
-  if (!g || !g.nuances.includes(ch.hex)) { atelierMessage('Choisis d’abord une nuance dans le nuancier, puis « Supprimer la nuance ».'); return; }
-  g.nuances = g.nuances.filter(x => x !== ch.hex); couleurGarder();
-  couleur.choisie = null;
-  nuancierRendre();
-  announce(`Nuance ${ch.hex} supprimée du groupe « ${g.nom} ».`);
 }
 
 /* ---------- Branchement ---------- */
 (function couleurBrancher(){
   const sec = atEl('v-livree'), roue = atEl('atelierRoue'); if (!sec || !roue) return;
-  const anneau = atEl('atelierRoueAnneau'), carre = atEl('atelierRoueCarre');
+  const anneau = atEl('atelierRoueAnneau'), carre = atEl('atelierRoueCarre'), spectre = atEl('atelierSpectre');
+  // Vue « Palette » : glisser ou cliquer ; posée au lâcher, comme la roue
+  const viserSpectre = (e) => {
+    const r = spectre.getBoundingClientRect(), b = (n) => Math.max(0, Math.min(1, n));
+    [couleur.h, couleur.s, couleur.v] = spectreHsv(Math.min(0.999, b((e.clientX - r.left) / r.width)), b((e.clientY - r.top) / r.height));
+    couleurApercu();
+  };
+  spectre.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    if (couleur.minuterie) couleurRevenir();
+    couleur.geste = 'spectre'; spectre.focus({ preventScroll: true }); spectre.setPointerCapture(e.pointerId); viserSpectre(e);
+  });
+  spectre.addEventListener('pointermove', e => { if (couleur.geste === 'spectre') viserSpectre(e); });
+  spectre.addEventListener('pointerup', e => { if (couleur.geste !== 'spectre') return; viserSpectre(e); couleur.geste = null; couleurPoser(false); });
+  spectre.addEventListener('keydown', e => {
+    const p = e.shiftKey ? 15 : 1, l = couleur.v * (1 - couleur.s / 2), q = (e.shiftKey ? 10 : 1) / 100;
+    const f = { ArrowRight: [p, 0], ArrowLeft: [-p, 0], ArrowUp: [0, q], ArrowDown: [0, -q], PageUp: [0, 0.1], PageDown: [0, -0.1], Home: [-Math.round(couleur.h), 0], End: [359 - Math.round(couleur.h), 0] }[e.key];
+    if (!f) return;
+    e.preventDefault();
+    const h = (Math.round(couleur.h + f[0]) % 360 + 360) % 360;
+    [couleur.h, couleur.s, couleur.v] = spectreHsv(h / 360, 1 - Math.max(0, Math.min(1, Math.round((l + f[1]) * 100) / 100)));
+    couleurApercu(); couleurPoserBientot();
+  });
+  new ResizeObserver(() => { if (couleurDonnees.vue !== 'roue') spectreDessiner(); }).observe(spectre);
   // Souris : l'anneau règle la teinte, le carré la saturation et la luminosité ; la couleur est posée au lâcher
   const viser = (e) => {
     const r = roue.getBoundingClientRect(), k = ROUE_COTE / r.width;
@@ -384,8 +426,7 @@ function nuancierSupprimer(){
   roue.addEventListener('pointerup', e => { if (!couleur.geste) return; viser(e); couleur.geste = null; couleurPoser(false); });
   // Geste interrompu (capture perdue, annulation) : rien n'est posé, retour à la couleur posée
   const interrompre = () => { if (!couleur.geste) return; couleur.geste = null; couleurRevenir(); };
-  roue.addEventListener('pointercancel', interrompre);
-  roue.addEventListener('lostpointercapture', interrompre);
+  [roue, spectre].forEach(z => { z.addEventListener('pointercancel', interrompre); z.addEventListener('lostpointercapture', interrompre); });
   // Clavier : anneau (flèches : 1 degré, Maj : 15), carré (gauche / droite : saturation, haut / bas : luminosité ; Maj : 10 %)
   anneau.addEventListener('keydown', e => {
     const p = e.shiftKey ? 15 : 1;
@@ -404,8 +445,9 @@ function nuancierSupprimer(){
     e.preventDefault(); f();
     couleurApercu(); couleurPoserBientot();
   });
-  // Curseurs T / S / L : aperçu pendant le geste ; couleur posée tout de suite au lâcher (souris), après une pause (clavier)
-  const curseurs = { atelierCouleurT: (n) => { couleur.h = n; }, atelierCouleurS: (n) => { couleur.s = n / 100; }, atelierCouleurL: (n) => { couleur.v = n / 100; } };
+  // Curseurs T / S / L et R / V / B : aperçu pendant le geste ; couleur posée tout de suite au lâcher (souris), après une pause (clavier)
+  const curseurRvb = () => couleurCharger(roueHex(['R', 'V', 'B'].map(x => Number(atEl('atelierCur' + x).value))));
+  const curseurs = { atelierCurR: curseurRvb, atelierCurV: curseurRvb, atelierCurB: curseurRvb, atelierCouleurT: (n) => { couleur.h = n; }, atelierCouleurS: (n) => { couleur.s = n / 100; }, atelierCouleurL: (n) => { couleur.v = n / 100; } };
   const pan = atEl('atelierPanCouleur');
   pan.addEventListener('pointerdown', e => { if (curseurs[e.target.id]) couleur.curseurSouris = true; });
   pan.addEventListener('keydown', e => { if (curseurs[e.target.id]) couleur.curseurSouris = false; });
@@ -428,39 +470,35 @@ function nuancierSupprimer(){
   // Proxy, échanger, pipette, couleurs récentes
   pan.addEventListener('click', e => {
     const p = e.target.closest('[data-proxy]'); if (p) { couleurChoisirProxy(p.dataset.proxy); return; }
+    const vue = e.target.closest('[data-vue]'); if (vue) { couleurVue(vue.dataset.vue); return; }
+    const rapide = e.target.closest('[data-rapide]'); if (rapide) { couleurPoserHex(rapide.dataset.rapide); return; }
+    if (e.target.closest('#atelierSelecteurOuvrir')) { selecteurOuvrir(couleurActuelle()); return; }
     if (e.target.closest('#atelierEchanger')) { couleurEchanger(); return; }
     if (e.target.closest('#atelierPipette')) { couleurPipette(); return; }
     if (e.target.closest('#atelierAucune')) { couleurAucune(); return; }
     const n = e.target.closest('#atelierRecentes [data-nuance]'); if (n) { couleurItinerantMaj(n.parentElement, n); couleurPoserHex(n.dataset.nuance); }
   });
-  // Nuancier : clic = choisir la nuance et la poser sur le proxy choisi
-  const nu = atEl('atelierPanNuancier');
-  nu.addEventListener('click', e => {
-    const n = e.target.closest('[data-nuance]');
-    if (n) {
-      couleur.choisie = { g: Number(n.parentElement.dataset.groupe), hex: n.dataset.nuance };
-      nu.querySelectorAll('[data-nuance]').forEach(b => b.setAttribute('aria-pressed', String(b === n)));
-      couleurItinerantMaj(n.parentElement, n);
-      nuancierMajChoisie();
-      couleurPoserHex(n.dataset.nuance);
-      return;
-    }
-    if (e.target.closest('#atelierNuanceAjouter')) nuancierAjouter();
-    if (e.target.closest('#atelierNuanceSupprimer')) nuancierSupprimer();
+  pan.addEventListener('keydown', couleurItinerantTouche);
+  // Double-clic sur un carré Fond ou Contour : la fenêtre Sélecteur
+  sec.addEventListener('dblclick', e => { if (e.target.closest('[data-proxy]')) selecteurOuvrir(couleurActuelle()); });
+  // Bas de la barre d'outils : un clic choisit Fond ou Contour et amène le panneau Couleur ; échanger ; aucune
+  atEl('atelierOutilsCouleur').addEventListener('click', e => {
+    const p = e.target.closest('[data-proxy]'); if (p) { couleurAmener(p.dataset.proxy); return; }
+    if (e.target.closest('[data-outil-couleur="echanger"]')) couleurEchanger();
+    else if (e.target.closest('[data-outil-couleur="aucune"]')) couleurAucune();
   });
-  [pan, nu].forEach(z => z.addEventListener('keydown', couleurItinerantTouche));
   // Le focus quitte la roue ou un curseur : fin du geste au clavier
-  pan.addEventListener('focusout', e => { if (['atelierRoueAnneau', 'atelierRoueCarre', 'atelierCouleurT', 'atelierCouleurS', 'atelierCouleurL'].includes(e.target.id)) couleurFinGeste(); });
+  pan.addEventListener('focusout', e => { if (['atelierSpectre', 'atelierRoueAnneau', 'atelierRoueCarre', 'atelierCouleurT', 'atelierCouleurS', 'atelierCouleurL', 'atelierCurR', 'atelierCurV', 'atelierCurB'].includes(e.target.id)) couleurFinGeste(); });
   // Fond / Contour : un seul arrêt de tabulation, les flèches passent de l'un à l'autre (Entrée ou Espace le choisit)
-  pan.querySelector('.at-proxy').addEventListener('keydown', e => {
+  sec.addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) || !e.target.matches('[data-proxy]')) return;
     e.preventDefault();
-    const autre = atEl(e.target.dataset.proxy === 'fond' ? 'atelierProxyContour' : 'atelierProxyFond');
+    const autre = [...e.target.parentElement.querySelectorAll('[data-proxy]')].find(b => b !== e.target);
     e.target.tabIndex = -1; autre.tabIndex = 0; autre.focus();
   });
   // Pastilles Fond / Contour des options de l'outil
   sec.addEventListener('click', e => { const b = e.target.closest('#atelierOptions [data-roue]'); if (b) couleurAmener(b.dataset.roue); });
   couleurCharger(couleur[couleur.quoi]);
   couleurAfficher();
-  nuancierRendre();
+  couleurVue();
 })();

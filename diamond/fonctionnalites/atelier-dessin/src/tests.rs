@@ -613,3 +613,19 @@ fn aspect_de_plusieurs_objets_et_coller_sur_un_calque_masque() {
     let r = d.commande("annuler").unwrap();
     assert_eq!(r["etat"]["calqueActif"], calque);
 }
+
+/// Rond à droite d'un calque : tout ce qu'il contient est choisi, sauf ce qui est verrouillé ou masqué.
+#[test]
+fn choisir_le_contenu_d_un_calque() {
+    let mut d = deux_formes();
+    let r = d.commande("aucun").unwrap();
+    let l = lignes_arbre(&r);
+    let (calque, haut) = (l[0]["id"].as_u64().unwrap(), l[1]["id"].as_u64().unwrap());
+    assert_eq!(d.choisir_contenu(calque, false).unwrap()["etat"]["selection"], 2);
+    assert_eq!(d.choisir_contenu(haut, false).unwrap()["etat"]["selection"], 1, "un objet : lui seul");
+    d.objet(Some(haut), "verrou", &json!(true)).unwrap();
+    assert_eq!(d.choisir_contenu(calque, false).unwrap()["etat"]["selection"], 1);
+    let nouveau = d.commande("nouveau-calque").unwrap()["etat"]["calqueActif"].as_u64().unwrap();
+    assert!(d.choisir_contenu(nouveau, false).unwrap().get("refus").is_some(), "calque vide");
+    assert!(d.choisir_contenu(999_999, false).is_err());
+}

@@ -48,7 +48,7 @@ fn main() {
             "objet" | "choisir" if !e["id"].is_null() && e["id"].as_u64().is_none() => (None, Err("Ligne inconnue.".into())),
             "objet" => (None, atelier.avec(|d| d.objet(e["id"].as_u64(), &s(&e["champ"]), &e["valeur"]))),
             "ranger" => (None, atelier.avec(|d| d.ranger(e["id"].as_u64().unwrap_or(u64::MAX), e["cible"].as_u64().unwrap_or(u64::MAX), &s(&e["place"])))),
-            "choisir" => (None, atelier.avec(|d| d.choisir(e["id"].as_u64(), e["ajouter"].as_bool().unwrap_or(false)))),
+            "choisir" => (None, atelier.avec(|d| match (e["id"].as_u64(), e["contenu"].as_bool().unwrap_or(false)) { (Some(i), true) => d.choisir_contenu(i, e["ajouter"].as_bool().unwrap_or(false)), (i, _) => d.choisir(i, e["ajouter"].as_bool().unwrap_or(false)) })),
             "historique" => (None, atelier.avec(|d| d.historique(e["pas"].as_i64().unwrap_or(0)))),
             "image" => match atelier.image(&s(&e["cle"]), u(&e["largeur"]), u(&e["hauteur"])) {
                 Ok(p) => (Some(p), Ok(Value::Null)),

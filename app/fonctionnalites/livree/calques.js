@@ -5,6 +5,9 @@
      calques, groupes et objets du moteur ; la livrée importée en bas) ; œil, cadenas, replier ; choisir une ligne = sélection
      de la toile (Ctrl + clic : ajouter) ; renommer (F2, double-clic) ; monter / descendre (boutons, Alt + ↑ ↓, glisser) ;
      nouveau calque, dupliquer, grouper, dissocier, supprimer.
+   - Lot C bis (demande de Charles du 12 décembre, maquette VALIDÉE : « Oui, code-la ») : lignes comme dans VectorCraft : œil,
+     cadenas, barre de la couleur du calque, vignette, nom, rond à droite (sélectionner l'objet, ou tout ce que contient le
+     calque) ; recherche et filtre en haut ; nombre de calques et actions en bas.
    - Fond et contour : fond, contour, épaisseur du contour, opacité de la sélection (sinon : les prochains objets).
    - Propriétés : X, Y, L, H et rotation de la sélection.
    - Historique : les étapes du moteur, de la plus ancienne à la plus récente ; clic ou Entrée pour revenir à une étape.
@@ -20,7 +23,11 @@ const CALQUES_CADENAS_CORPS = 'M6 11h12v9H6z';
 const CALQUES_CADENAS = ['M8 11V8a4 4 0 018 0v3', 'M4 11h12v9H4zM13 11V8a4 4 0 018 0v2'];
 // focus : ligne qui porte les arrêts de tabulation ; ligne : ligne choisie dans le panneau quand rien n'est sélectionné sur la toile
 // (un calque, un objet masqué ou verrouillé). La ligne surlignée est toujours celle que visent Monter, Descendre et Supprimer
-const calques = { replies: new Set(), focus: null, ligne: null, renomme: null, glisse: null, geste: false, attente: false, signature: '', choisis: '', modeleCache: false };
+const calques = { replies: new Set(), focus: null, ligne: null, renomme: null, glisse: null, geste: false, attente: false, signature: '', choisis: '', modeleCache: false, recherche: '', filtre: 'tout' };
+/* Couleur de repère d'un calque (comme dans les logiciels de dessin) : une donnée, pas l'interface ; tirée de son identifiant, elle ne change pas */
+const CALQUES_COULEURS = ['#4F8DFF', '#38B76C', '#F2A33A', '#E0566F', '#A06BE0', '#2BB8C4', '#C9B037', '#B07A4B'];
+const CALQUES_FILTRES = [['tout', 'Tout'], ['Calque', 'Calques'], ['Groupe', 'Groupes'], ['Texte', 'Textes'], ['Image', 'Images'], ['forme', 'Formes'], ['masque', 'Masqués'], ['verrou', 'Verrouillés']];
+const calquesTrie = () => calques.filtre !== 'tout' || !!calques.recherche;
 const calquesPret = () => typeof dessinActif === 'function' && dessinActif();
 const CALQUES_HORS_DESSIN = 'Le dessin se modifie en mode Dessin, sur une pièce affichée : choisis le mode Dessin (touche 1) et une pièce.';
 
@@ -40,6 +47,12 @@ function calquesAppel(appel, arg, nom, puis){
 }
 
 /* ---------- Lignes du panneau Calques ---------- */
+/* Tout ce qui peut être choisi dans la ligne l'est (rond plein) : ni les masqués ni les verrouillés ne comptent */
+function calquesPlein(n){
+  if (n.sorte !== 'Calque') return !!n.choisi;
+  const l = (n.enfants || []).filter(x => x.visible && !x.verrou && (x.sorte !== 'Calque' || (x.enfants || []).length));
+  return l.length > 0 && l.every(calquesPlein);
+}
 function calquesLignes(){
   const t = livreeTemplateChoisi(), e = calquesPret() ? dessin.etat : null;
   if (!t) return null;
@@ -47,15 +60,33 @@ function calquesLignes(){
   l.push({ cle: 'modele', nom: 'Template du jeu', detail: 'toujours au-dessus · jamais exporté', fixe: true, visible: !calques.modeleCache, verrou: true, niveau: 0 });
   if (e && Array.isArray(e.arbre)) {
     if (e.selection || !calquesNoeud(calques.ligne)) calques.ligne = null;
-    const parcourir = (liste, niveau, dans) => liste.forEach(n => {
+    const parcourir = (liste, niveau, dans, repere) => liste.forEach(n => {
+      const couleurRepere = niveau ? repere : CALQUES_COULEURS[n.id % CALQUES_COULEURS.length];
       const enfants = Array.isArray(n.enfants) && n.enfants.length;
-      l.push({ cle: String(n.id), id: n.id, nom: n.nom, sorte: n.sorte, calque: n.sorte === 'Calque', visible: n.visible, verrou: n.verrou, choisi: e.selection ? n.choisi : n.id === calques.ligne, fond: n.fond, contour: n.contour, epaisseur: n.epaisseur, actif: n.sorte === 'Calque' && e.calqueActif === n.id, niveau, enfants: !!enfants, dans });
-      if (enfants && !calques.replies.has(n.id)) parcourir(n.enfants, niveau + 1, n.nom);
+      l.push({ cle: String(n.id), id: n.id, nom: n.nom, sorte: n.sorte, calque: n.sorte === 'Calque', visible: n.visible, verrou: n.verrou, choisi: e.selection ? n.choisi : n.id === calques.ligne, fond: n.fond, contour: n.contour, epaisseur: n.epaisseur, actif: n.sorte === 'Calque' && e.calqueActif === n.id, niveau, enfants: !!enfants, dans, repere: couleurRepere, tout: calquesPlein(n) });
+      if (enfants && (calquesTrie() || !calques.replies.has(n.id))) parcourir(n.enfants, niveau + 1, n.nom, couleurRepere);
     });
     parcourir(e.arbre, 0);
   } else if (typeof dessinDispo === 'function' && dessinDispo()) l.push({ cle: 'info', info: atelier.mode === 'dessin' ? 'Dessin : ouverture de la pièce…' : 'Dessin : ses calques se modifient en mode Dessin (touche 1).' });
   l.push({ cle: 'livree', nom: imp ? 'Ma livrée' : 'Pas encore de livrée', detail: imp ? imp.nom : '« Importer ma livrée… » dans la barre contextuelle ou le menu Fichier.', fixe: true, sans: true, niveau: 0 });
   return l;
+}
+/* Recherche et filtre : les lignes qui répondent, avec le calque et les groupes qui les contiennent (en retrait : « autour ») */
+const calquesSimple = (t) => String(t).toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function calquesFiltrer(lignes){
+  if (!lignes || !calquesTrie() || !lignes.some(l => l.id != null)) return { lignes, trouves: null };   // dessin pas ouvert : son message reste
+  const mot = calquesSimple(calques.recherche), f = calques.filtre;
+  const sorte = (l) => f === 'tout' || (f === 'masque' ? !l.visible : f === 'verrou' ? l.verrou : f === 'forme' ? !!l.fond && l.sorte !== 'Texte' : f === 'Groupe' ? l.sorte.startsWith('Groupe') : l.sorte === f);
+  const garde = new Set(), autour = [];
+  let trouves = 0;
+  lignes.forEach((l, i) => {
+    if (l.id == null) return;
+    autour.length = l.niveau; autour[l.niveau] = i;
+    if (!sorte(l) || !calquesSimple(l.nom + ' ' + l.sorte).includes(mot)) return;
+    trouves++; autour.forEach(j => garde.add(j));
+  });
+  const r = lignes.filter((l, i) => garde.has(i));
+  return { lignes: r.length ? r : [{ cle: 'info', info: 'Aucune ligne ne correspond.' }], trouves };
 }
 /* Ligne qui contient celle-ci (calque ou groupe) ; null : un calque du premier niveau */
 function calquesParent(id){
@@ -80,18 +111,29 @@ function calquesMontrer(liste, el){
   if (b.top < a.top) liste.scrollTop -= a.top - b.top; else if (b.bottom > a.bottom) liste.scrollTop += b.bottom - a.bottom;
 }
 const calquesFocus = (b) => { b.focus({ preventScroll: true }); calquesMontrer(atEl('atelierCalques'), b); };
-/* Pastille d'un objet (maquette v2) : intérieur = fond, anneau = contour ; barrée : pas de fond ; un calque ou un groupe n'en a pas */
+const CALQUES_VIGNETTES = { Calque: 'M3 6h6l2 2h10v11H3z', Groupe: 'M4 4h10v10H4zM10 10h10v10H10z', Image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01', modele: 'M3 7h11v8H3zM14 10h4l3 3v2h-7', livree: 'M12 16V4M7 9l5-5 5 5M4 20h16', Texte: 'M5 6h14M12 6v13M9 19h6' };
+/* Vignette d'une ligne : un objet montre ses couleurs (intérieur = fond, anneau = contour ; barrée : pas de fond) ; un calque, un
+   groupe, un texte, une image : une icône. Les couleurs sont posées par le script (calquesCouleurs), pas par un attribut style (CSP) */
 function calquesPeint(l){
-  if (!l.fond) return '<span class="at-calque-plier" aria-hidden="true"></span>';
+  const ic = l.fixe ? CALQUES_VIGNETTES[l.cle] : CALQUES_VIGNETTES[l.sorte] || (l.fond ? null : CALQUES_VIGNETTES.Groupe);
+  if (ic) return `<span class="at-calque-vignette" aria-hidden="true" data-peint>${calquesSvg(ic)}</span>`;
   const hex = (p) => /^#[0-9a-f]{6}$/i.test(p) ? p : null, c = l.epaisseur > 0 && hex(l.contour);
-  return `<span class="at-calque-peinture${l.fond === 'aucune' ? ' at-aucune' : hex(l.fond) ? '' : ' at-degrade'}" aria-hidden="true" data-peint style="${hex(l.fond) ? `background:${hex(l.fond)};` : ''}${c ? `box-shadow:inset 0 0 0 3px ${c}` : ''}"></span>`;
+  return `<span class="at-calque-peinture${l.fond === 'aucune' ? ' at-aucune' : hex(l.fond) ? '' : ' at-degrade'}" aria-hidden="true" data-peint data-fond="${hex(l.fond) || ''}" data-contour="${c || ''}"></span>`;
+}
+function calquesCouleurs(ul){
+  ul.querySelectorAll('.at-calque-peinture').forEach(p => { p.style.background = p.dataset.fond; p.style.boxShadow = p.dataset.contour ? `inset 0 0 0 3px ${p.dataset.contour}` : ''; });
+  ul.querySelectorAll('[data-repere]').forEach(b => { b.style.background = b.dataset.repere; });
+  ul.querySelectorAll('[data-niveau]').forEach(li => li.style.setProperty('--niveau', li.dataset.niveau));
 }
 
 /* Rendu de tout ce qui dépend de l'état du dessin (appelé par atelierMaj à chaque réponse du moteur) ;
    force : refaire même si rien n'a changé (champ refusé à remettre à sa valeur) */
 function calquesRendre(force){
   if (!atEl('atelierCalques')) return;
-  const lignes = calquesLignes(), e = calquesPret() ? dessin.etat : null;
+  const toutes = calquesLignes(), e = calquesPret() ? dessin.etat : null, { lignes, trouves } = calquesFiltrer(toutes);
+  const n = (toutes || []).filter(l => l.calque).length, nb = atEl('atelierCalquesNombre');
+  const compte = trouves != null ? `${trouves} résultat${trouves > 1 ? 's' : ''}` : n ? `${n} calque${n > 1 ? 's' : ''}` : '';
+  if (nb.textContent !== compte) nb.textContent = compte;   // zone annoncée : réécrite seulement si elle change
   const sig = JSON.stringify([lignes, calques.focus, calques.renomme, e && e.arbreCoupe]);
   // Un geste en cours (clic, glisser, nom en cours de saisie) garde la liste telle quelle : elle est refaite à la fin
   if (calquesOccupee()) calques.attente = true;
@@ -109,28 +151,32 @@ const calquesOccupee = () => calques.geste || calques.glisse != null || (calques
 function calquesFinGeste(){ calques.geste = false; if (calques.attente && !calquesOccupee()) calquesRendre(true); }
 function calquesRendreListe(lignes){
   const ul = atEl('atelierCalques'), dedans = ul.contains(document.activeElement) ? document.activeElement : null;
-  const garde = dedans ? { cle: dedans.closest('[data-ligne]') && dedans.closest('[data-ligne]').dataset.ligne, sorte: ['data-oeil', 'data-cadenas', 'data-nom'].find(a => dedans.hasAttribute(a)) } : null;
+  const garde = dedans ? { cle: dedans.closest('[data-ligne]') && dedans.closest('[data-ligne]').dataset.ligne, sorte: ['data-oeil', 'data-cadenas', 'data-nom', 'data-rond'].find(a => dedans.hasAttribute(a)) } : null;
   if (!lignes) { ul.innerHTML = '<li class="at-calque-info"><span>Aucun calque</span><small>Prépare un véhicule et choisis une pièce.</small></li>'; return; }
   const actives = lignes.filter(l => !l.info);
   // Ligne qui porte les arrêts de tabulation : la dernière choisie au clavier ou à la souris, sinon la première choisie, sinon le template
-  if (!actives.some(l => l.cle === calques.focus)) calques.focus = (actives.find(l => l.choisi && !l.fixe) || actives[0]).cle;
+  if (actives.length && !actives.some(l => l.cle === calques.focus)) calques.focus = (actives.find(l => l.choisi && !l.fixe) || actives[0]).cle;
   ul.innerHTML = lignes.map(l => {
     if (l.info) return `<li class="at-calque-info"><small>${atEsc(l.info)}</small></li>`;
-    const tab = l.cle === calques.focus ? 0 : -1, nom = atEsc(l.nom);
+    const tab = l.cle === calques.focus ? 0 : -1, nom = atEsc(l.nom), plie = !calquesTrie() && calques.replies.has(l.id);   // recherche ou filtre : tout est déplié
     const oeil = l.sans ? '<span class="at-calque-case" aria-hidden="true"></span>'
       : `<button type="button" class="at-calque-b" data-oeil aria-pressed="${l.visible}" aria-label="Visible : ${nom}" title="${l.visible ? 'Masquer' : 'Afficher'}${l.cle === 'modele' ? ' le template à l’écran' : ''}" tabindex="${tab}">${calquesSvg(CALQUES_OEIL[l.visible ? 0 : 1])}</button>`;
     const cadenas = l.sans ? '<span class="at-calque-case" aria-hidden="true"></span>'
       : `<button type="button" class="at-calque-b${l.verrou ? ' at-calque-verrou' : ''}" data-cadenas aria-pressed="${l.verrou}" aria-label="Verrouillé : ${nom}${l.fixe ? ' (toujours)' : ''}"${l.fixe ? ' aria-disabled="true"' : ''} title="${l.fixe ? 'Toujours verrouillé' : l.verrou ? 'Déverrouiller' : 'Verrouiller'}" tabindex="${tab}">${calquesSvg(CALQUES_CADENAS[l.verrou ? 0 : 1], l.verrou && CALQUES_CADENAS_CORPS)}</button>`;
-    const plier = l.enfants ? `<button type="button" class="at-calque-plier" data-plier aria-expanded="${!calques.replies.has(l.id)}" aria-label="Contenu de ${nom}" title="${calques.replies.has(l.id) ? 'Déplier' : 'Replier'}" tabindex="-1"><span aria-hidden="true">${calques.replies.has(l.id) ? '▸' : '▾'}</span></button>` : calquesPeint(l);
+    const plier = l.enfants ? `<button type="button" class="at-calque-plier" data-plier aria-expanded="${!plie}" aria-label="Contenu de ${nom}" title="${plie ? 'Déplier' : 'Replier'}" tabindex="-1"><span aria-hidden="true">${plie ? '▸' : '▾'}</span></button>` : '<span class="at-calque-feuille" aria-hidden="true"></span>';
+    const barre = `<span class="at-calque-barre" aria-hidden="true"${l.repere ? ` data-repere="${l.repere}"` : ''}></span>`;
+    const rond = l.fixe ? ''
+      : `<button type="button" class="at-calque-b at-calque-rond" data-rond aria-pressed="${!!l.tout}" aria-label="${l.calque ? 'Sélectionner tout ce que contient' : 'Sélectionner'} ${nom}" title="${l.calque ? 'Sélectionner tout ce que contient ce calque' : 'Sélectionner sur la toile (Ctrl : ajouter)'}" tabindex="${tab}"><span aria-hidden="true"></span></button>`;
     // Sorte sous le nom, sauf si le nom la répète déjà (« Rectangle »)
     const detail = l.fixe ? l.detail : [l.calque ? (l.actif || l.nom.startsWith(l.sorte) ? '' : l.sorte) : l.nom !== l.sorte ? l.sorte : '', l.actif ? 'calque actif' : ''].filter(Boolean).join(' · ');
     // Dit au lecteur d'écran ce que montrent le retrait, l'œil, le cadenas et la pastille
     const dit = l.fixe ? '' : [l.dans ? `dans « ${l.dans} »` : '', l.visible ? '' : 'masqué', l.verrou ? 'verrouillé' : '', l.fond ? `fond ${calquesPeinture(l.fond)}` : '', l.fond && l.epaisseur > 0 && l.contour !== 'aucune' ? `contour ${calquesPeinture(l.contour)}` : ''].filter(Boolean).map(x => ', ' + x).join('');
     const titre = calques.renomme === l.cle
       ? `<input type="text" class="at-calque-champ" data-renommer value="${nom}" aria-label="Nouveau nom de « ${nom} »" maxlength="120" spellcheck="false" autocomplete="off">`
-      : `<button type="button" class="at-calque-nom" data-nom title="${nom}${detail ? ` — ${atEsc(detail)}` : ''}" aria-pressed="${!!l.choisi}"${l.enfants ? ` aria-expanded="${!calques.replies.has(l.id)}"` : ''} tabindex="${tab}"><span class="at-calque-titre">${nom}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}${dit ? `<span class="sr-only">${atEsc(dit)}</span>` : ''}</button>`;
-    return `<li class="at-calque${l.choisi ? ' on' : ''}${l.visible === false ? ' at-calque-masque' : ''}" data-ligne="${atEsc(l.cle)}"${l.fixe ? '' : ' draggable="true"'} style="--niveau:${l.niveau}">${oeil}${cadenas}${plier}${titre}</li>`;
+      : `<button type="button" class="at-calque-nom" data-nom title="${nom}${detail ? ` — ${atEsc(detail)}` : ''}" aria-pressed="${!!l.choisi}"${l.enfants ? ` aria-expanded="${!plie}"` : ''} tabindex="${tab}"><span class="at-calque-titre">${nom}</span>${detail ? `<small>${atEsc(detail)}</small>` : ''}${dit ? `<span class="sr-only">${atEsc(dit)}</span>` : ''}</button>`;
+    return `<li class="at-calque${l.choisi ? ' on' : ''}${l.visible === false ? ' at-calque-masque' : ''}" data-ligne="${atEsc(l.cle)}"${l.fixe ? '' : ' draggable="true"'} data-niveau="${l.niveau || 0}">${oeil}${cadenas}${barre}${plier}${calquesPeint(l)}${titre}${rond}</li>`;
   }).join('') + (calquesPret() && dessin.etat && dessin.etat.arbreCoupe ? '<li class="at-calque-info"><small>Liste coupée : le dessin a plus de 2000 lignes.</small></li>' : '');
+  calquesCouleurs(ul);
   const champ = ul.querySelector('[data-renommer]');
   if (champ) { calquesFocus(champ); champ.select(); return; }
   if (garde && garde.cle) { const li = ul.querySelector(`[data-ligne="${CSS.escape(garde.cle)}"]`); const b = li && (li.querySelector(`[${garde.sorte}]`) || li.querySelector('[data-nom]')); if (b) calquesFocus(b); else { const n = ul.querySelector('[data-nom][tabindex="0"]'); if (n) calquesFocus(n); } }
@@ -191,6 +237,20 @@ function calquesChoisir(cle, ajouter){
     if (r && r.ok && !r.data.refus && n) announce(n.sorte === 'Calque' ? `« ${n.nom} » : calque actif, les prochains objets y vont.` : `« ${n.nom} » ${!ajouter ? 'choisi' : (calquesNoeud(id) || {}).choisi ? 'ajouté à la sélection' : 'retiré de la sélection'} : ${r.data.etat.selection} objet${r.data.etat.selection > 1 ? 's' : ''} sélectionné${r.data.etat.selection > 1 ? 's' : ''}.`);
   });
 }
+function calquesFiltre(k){
+  const fi = atEl('atelierCalquesFiltre'), f = CALQUES_FILTRES.find(x => x[0] === k);
+  calques.filtre = k; fi.classList.toggle('on', k !== 'tout');
+  fi.setAttribute('aria-label', k === 'tout' ? 'Filtrer les calques' : `Filtrer les calques : ${f[1]}`); fi.title = fi.getAttribute('aria-label');
+}
+function calquesToutMontrer(){ atEl('atelierCalquesRecherche').value = ''; calques.recherche = ''; calquesFiltre('tout'); calquesRendre(true); }
+/* Rond à droite : l'objet, ou tout ce que contient le calque, choisi sur la toile */
+function calquesRond(cle, ajouter){
+  const n = calquesNoeud(Number(cle)); if (!n) return;
+  calques.focus = cle; calques.ligne = ajouter ? null : n.id;
+  calquesAppel('dessinChoisir', { id: n.id, ajouter: !!ajouter, contenu: true }, n.sorte === 'Calque' ? 'contenu' : 'choisir', (r) => {
+    if (r && r.ok && !r.data.refus) { const s = r.data.etat.selection; announce(`« ${n.nom} » : ${s} objet${s > 1 ? 's' : ''} sélectionné${s > 1 ? 's' : ''}.`); }
+  });
+}
 function calquesOeil(cle){
   if (cle === 'modele') {
     calques.modeleCache = !calques.modeleCache;
@@ -213,6 +273,7 @@ function calquesCadenas(cle){
 }
 function calquesPlier(cle){
   const id = Number(cle); if (!Number.isFinite(id)) return;
+  if (calquesTrie()) { atelierMessage('Pendant une recherche ou un filtre, tout est déplié.'); return; }
   if (calques.replies.has(id)) calques.replies.delete(id); else calques.replies.add(id);
   calques.focus = cle;
   calquesRendre(true);
@@ -222,10 +283,11 @@ function calquesPlier(cle){
 function calquesReference(){
   const e = dessin.etat; if (!e || !e.arbre) return null;
   const f = Number(calques.focus), l = (calquesLignes() || []).filter(x => x.choisi && x.id != null);
-  return e.selection && l.length ? (l.find(x => x.id === f) || l[0]).id : calques.ligne;
+  return e.selection && l.length ? (l.find(x => x.id === f) || l[0]).id : calquesTrie() && !calquesFiltrer(calquesLignes()).lignes.some(x => x.id === calques.ligne) ? null : calques.ligne;   // jamais une ligne que la recherche cache
 }
 function calquesMonter(sens, ligne){
   if (!calquesPret()) { atelierMessage(CALQUES_HORS_DESSIN); return; }
+  if (calquesTrie()) { atelierMessage('Efface la recherche ou le filtre pour déplacer une ligne : sa place dépend aussi des lignes cachées.'); return; }
   const id = ligne != null ? ligne : calquesReference();
   if (id == null) { atelierMessage('Choisis d’abord une ligne dans Calques (ou un objet sur la toile), puis recommence.'); return; }
   const f = calquesFreres(id), i = f.findIndex(n => n.id === id), n = f[i], avant = calquesParent(id);
@@ -276,7 +338,7 @@ function calquesAller(li, j){
   const k = j === 'debut' ? 0 : j === 'fin' ? l.length - 1 : l.indexOf(li) + j;
   const c = l[Math.max(0, Math.min(l.length - 1, k))]; if (!c) return;
   calques.focus = c.dataset.ligne;
-  l.forEach(x => x.querySelectorAll('[data-oeil], [data-cadenas], [data-nom]').forEach(b => { b.tabIndex = x === c ? 0 : -1; }));
+  l.forEach(x => x.querySelectorAll('[data-oeil], [data-cadenas], [data-nom], [data-rond]').forEach(b => { b.tabIndex = x === c ? 0 : -1; }));
   calquesFocus(c.querySelector('[data-nom]'));
 }
 
@@ -314,6 +376,7 @@ function histoAller(pas){
     if (e.target.closest('[data-oeil]')) calquesOeil(cle);
     else if (e.target.closest('[data-cadenas]')) calquesCadenas(cle);
     else if (e.target.closest('[data-plier]')) calquesPlier(cle);
+    else if (e.target.closest('[data-rond]')) calquesRond(cle, e.ctrlKey || e.metaKey);
     else if (e.target.closest('[data-nom], [data-peint]')) calquesChoisir(cle, e.ctrlKey || e.metaKey);
   });
   // Geste en cours : du bouton enfoncé à son relâchement (après le clic), ou à la fin du glisser
@@ -363,6 +426,11 @@ function histoAller(pas){
     calquesAppel('dessinRanger', { id, cible: Number(li.dataset.ligne), place }, 'ranger', (rep) => { if (rep && rep.ok && !rep.data.refus && n && c) calquesDirePlace(n, avant, `« ${n.nom} » placé ${place === 'dessus' ? 'au-dessus' : 'au-dessous'} de « ${c.nom} ».`); });
   });
   ul.addEventListener('dragend', () => { nettoyer(); calques.glisse = null; calquesFinGeste(); });
+  // Recherche et filtre
+  const ch = atEl('atelierCalquesRecherche');
+  ch.addEventListener('input', () => { calques.recherche = ch.value.trim(); calquesRendre(); });
+  ch.addEventListener('keydown', e => { if (e.key === 'Escape' && ch.value) { e.preventDefault(); e.stopPropagation(); ch.value = ''; calques.recherche = ''; calquesRendre(); } });
+  atelierBrancherMenu(atEl('atelierCalquesFiltre'), atEl('atelierCalquesFiltreMenu'), () => CALQUES_FILTRES.map(([k, nom]) => ({ nom, radio: true, coche: () => calques.filtre === k, action: () => { calquesFiltre(k); calquesRendre(true); } })), null);
   // Actions des calques (barre d'outils : un seul arrêt de tabulation)
   const barre = atEl('atelierCalquesActions');
   atelierItinerant(barre, false);
@@ -371,6 +439,7 @@ function histoAller(pas){
     const a = b.dataset.calques;
     if (a === 'monter' || a === 'descendre') calquesMonter(a === 'monter' ? -1 : 1);
     else if (a === 'supprimer') calquesSupprimer();
+    else if (a === 'nouveau' && calquesTrie()) { calquesToutMontrer(); dessinCommande('nouveau-calque'); }   // sinon le nouveau calque serait caché
     else dessinCommande({ nouveau: 'nouveau-calque', dupliquer: 'dupliquer', grouper: 'grouper', dissocier: 'dissocier' }[a]);
   });
   // Opacité et fusion (Calques), épaisseur et opacité (Fond et contour) : la sélection

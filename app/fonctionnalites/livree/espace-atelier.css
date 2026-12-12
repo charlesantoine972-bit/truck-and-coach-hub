@@ -121,7 +121,15 @@ main > section#v-livree{max-width:none;margin:0}
 
 /* --- 4. Zone de travail --- */
 .at-travail{position:relative;flex:1;min-height:0;display:flex}
-.at-outils{width:40px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:var(--nav);border-right:var(--border) solid var(--line);overflow-y:auto}
+.at-outils-colonne{width:40px;flex:none;min-height:0;display:flex;flex-direction:column;background:var(--nav);border-right:var(--border) solid var(--line)}
+/* Les carrés viennent juste sous le dernier outil ; fenêtre basse : les outils défilent, les carrés restent */
+.at-outils{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;overflow-y:auto}
+/* Fond et Contour sous les outils */
+.at-outils-couleur{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-top:var(--border) solid var(--line)}
+.at-proxy.at-proxy-outils{width:34px;height:40px;margin-bottom:2px}
+.at-proxy.at-proxy-outils button{width:24px;height:24px}
+.at-proxy-outils .at-proxy-contour{border-width:6px}
+.at-pastille.at-mini{display:block;width:16px;height:16px;cursor:inherit}
 .at-outil{width:32px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:var(--border) solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--soft);cursor:pointer}
 .at-outil:hover{background:var(--hover);color:var(--text)}
 .at-outil[aria-pressed="true"]{background:var(--active);color:var(--text);border-color:var(--line-fort)}
@@ -300,6 +308,21 @@ ol.at-liste{counter-reset:none}
 .at-dialogue h2{margin:0;font-size:var(--fs-sous);color:var(--text)}
 .at-dialogue p{margin:0}
 .at-dialogue .field input{width:100%;box-sizing:border-box}
+/* Fenêtre Sélecteur de couleurs (lot C bis) */
+.at-selecteur{width:min(440px,calc(100vw - 32px))}
+.at-sel-corps{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.at-sel-carre{flex:1 1 200px;min-width:0;height:240px;cursor:crosshair;touch-action:none;border-radius:var(--radius-sm)}
+.at-sel-teinte{flex:none;width:24px;height:240px;cursor:ns-resize;touch-action:none;border-radius:var(--radius-sm)}
+.at-sel-corps canvas{display:block;width:100%;height:100%;border-radius:var(--radius-sm);forced-color-adjust:none}
+.at-sel-carre:focus-visible,.at-sel-teinte:focus-visible{outline-offset:2px}
+.at-sel-cote{flex:none;width:104px;display:flex;flex-direction:column;gap:4px}
+.at-sel-apres,.at-sel-cote .at-sel-avant{display:block;box-sizing:border-box;width:100%;height:28px;border:var(--border) solid var(--line-fort);border-radius:var(--radius-sm);cursor:default;forced-color-adjust:none}
+.at-sel-apres{border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+.at-sel-cote .at-sel-avant{margin-top:-4px;border-top:0;border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+.at-sel-cote input[aria-invalid="true"]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.at-sel-cote .at-champ > span:first-child{width:10px}
+.at-sel-cote .at-champ input{flex:1 1 0;width:100%;min-width:0}
+.at-dialogue .at-sel-erreur{min-height:1.4em;color:var(--text)}
 .at-dialogue-large{width:min(720px,calc(100vw - 32px));max-height:calc(100vh - 64px)}
 .at-dialogue-pied{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .at-aide{overflow-y:auto;display:flex;flex-direction:column;gap:12px}
@@ -329,8 +352,22 @@ ol.at-liste{counter-reset:none}
 .at-proxy-contour{right:0;bottom:0;z-index:1;border:7px solid;background:var(--panel);box-shadow:0 0 0 var(--border) var(--line-fort),inset 0 0 0 var(--border) var(--line-fort)}
 .at-proxy [aria-pressed="true"]{z-index:2}
 .at-proxy button:focus-visible{z-index:3;outline-offset:2px}
-.at-coul-actions{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.at-coul-actions .at-b{padding:0 6px}
+/* Curseurs R V B à côté des carrés ; couleurs rapides ; vues « Palette » et « Roue » (lot C bis) */
+.at-coul-rvb{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) 46px;gap:2px 6px;align-items:center;color:var(--muted)}
+/* Piste en dégradé (posée par roue.js), comme dans Illustrator et VectorCraft */
+.at-coul-rvb input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:24px;margin:0;background:transparent;cursor:pointer}
+.at-coul-rvb input[type="range"]::-webkit-slider-runnable-track{height:8px;border-radius:var(--radius-sm);background:var(--piste);box-shadow:0 0 0 var(--border) var(--line-fort);forced-color-adjust:none}
+.at-coul-rvb input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:18px;margin-top:-5px;border:2px solid var(--panel);border-radius:var(--radius-sm);background:var(--text);box-shadow:0 0 0 1px var(--text);forced-color-adjust:none}
+.at-coul-rvb input[type="number"]{width:46px;height:var(--at-ctl);box-sizing:border-box;padding:0 4px;border-radius:var(--radius-sm);border:var(--border) solid var(--ctl);background:var(--panel);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+.at-coul-rapides{display:flex;gap:4px;align-items:center}
+.at-coul-vues{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.at-coul-vues .at-b{border-color:var(--line)}
+.at-pan .at-b[aria-pressed="true"]{background:var(--active);border-color:var(--line-fort)}
+.at-spectre{height:140px;cursor:crosshair;touch-action:none;border-radius:var(--radius-sm)}
+.at-spectre[hidden],.at-vue-roue[hidden]{display:none}
+.at-spectre canvas{display:block;width:100%;height:100%;border-radius:var(--radius-sm);forced-color-adjust:none}
+.at-spectre:focus-visible{outline-offset:2px}
+.at-vue-roue{display:flex;flex-direction:column;gap:6px}
 /* Mention sous le titre de la roue (« se pose en mode Dessin »…) : ligne réservée, toujours une seule ligne, la roue ne bouge pas */
 .at-roue-etat{height:1.45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .at-coul-roue{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0;min-width:0}
@@ -342,20 +379,38 @@ ol.at-liste{counter-reset:none}
 .at-curseurs{display:grid;grid-template-columns:14px minmax(0,1fr) 28px;gap:0 6px;align-items:center;color:var(--muted)}
 .at-curseurs input[type="range"]{width:100%;height:24px;margin:0;accent-color:var(--text)}
 .at-curseur-val{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
-.at-coul-valeurs{display:flex;gap:4px;align-items:flex-end}
-.at-coul-hex{flex:1.6 1 0;min-width:0}
-.at-coul-rvb{flex:3 1 0;min-width:0;display:flex;gap:4px}
-.at-coul-rvb .at-champ{flex:1 1 0;min-width:0}
-.at-pan .at-coul-valeurs .at-champ input{width:100%;padding:0 4px}
+.at-coul-hex{flex:1 1 0;min-width:0;margin-left:4px}
+.at-pan .at-coul-hex input{flex:1 1 0;width:100%;min-width:0;padding:0 4px}
 /* Pastilles des couleurs récentes et du nuancier : grille, une seule tabulation par grille (flèches dedans) */
 .at-nuances{display:flex;flex-wrap:wrap;gap:3px;min-height:24px;align-items:center}
 .at-nuances .at-pastille[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--text)}
-.at-nuancier-nom{margin-top:2px}
+/* Nuancier (lot C bis) : palettes en dossiers, grille ou liste, actions en bas */
+.at-nuancier-tete{display:flex;align-items:center;justify-content:space-between}
+.at-palettes{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
+.at-palette-tete{display:flex;align-items:center;border-radius:var(--radius-sm)}
+.at-palette-tete.on{background:var(--active);box-shadow:inset 2px 0 0 var(--text)}
+.at-palette-tete.on .at-calque-plier{color:var(--text)}
+.at-palette-nom{flex:1 1 0;min-width:0;height:24px;display:flex;align-items:center;gap:6px;padding:0 6px 0 2px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.at-palette-nom:hover{background:var(--hover)}
+.at-palette-tete.on .at-palette-nom:hover{background:transparent}
+.at-palette-nom svg{flex:none}
+.at-palette-nom > span:not(.sr-only){flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-palette-nom small{color:var(--muted);font-size:var(--fs-meta)}
+.at-palette-tete.on .at-palette-nom small{color:var(--text)}
+.at-palette-champ{flex:1 1 0;min-width:0;height:24px;box-sizing:border-box;padding:0 6px;border-radius:var(--radius-sm);border:var(--border) solid var(--ctl);background:var(--panel);color:var(--text);font:inherit}
+.at-palette .at-nuances{padding:4px 0 4px 4px}
+.at-palette .at-nuances-liste{padding-left:24px}
+.at-nuances[hidden]{display:none}
+.at-nuances-liste{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:1px}
+.at-nuance-ligne{display:flex;align-items:center;gap:8px;min-height:24px;padding:1px 4px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font:inherit;font-variant-numeric:tabular-nums;text-align:left;cursor:pointer}
+.at-nuance-ligne:hover{background:var(--hover)}
+.at-nuance-ligne[aria-pressed="true"]{background:var(--active);box-shadow:inset 2px 0 0 var(--text)}
+.at-nuance-ligne .at-pastille{width:20px;height:20px}
 /* Groupe vide et groupe rempli : même hauteur (les boutons dessous ne bougent pas) ; filet au-dessus des actions */
-#atelierNuancierGroupes .at-nuances{min-height:24px}
-.at-nuancier-vide{height:24px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.at-nuance-choisie{font-variant-numeric:tabular-nums;user-select:text}
-.at-nuancier-actions{border-top:var(--border) solid var(--line);padding-top:4px}
+.at-nuance-choisie{font-variant-numeric:tabular-nums;user-select:text;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-nuancier-actions{display:flex;align-items:center;gap:1px;border-top:var(--border) solid var(--line);padding-top:4px}
+.at-nuancier-actions .at-b{padding:0 6px}
+.at-nuancier-actions .at-b-icone{padding:0}
 @media (forced-colors:active){
   .at-proxy [aria-pressed="true"],.at-nuances .at-pastille[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:2px}
 }
@@ -370,13 +425,29 @@ ol.at-liste{counter-reset:none}
 .at-calques-reglages{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .at-pan .at-calques-reglages .at-champ input{width:64px}
 .at-pan .at-calques-reglages .at-champ select{min-width:0;width:128px}
-.at-calques{margin:0;padding:0;list-style:none;border:var(--border) solid var(--line);border-radius:var(--radius-sm);max-height:320px;overflow:auto}
+/* Recherche et filtre (lot C bis) */
+.at-calques-tete{display:flex;gap:4px;align-items:center}
+.at-recherche{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:26px;box-sizing:border-box;padding:0 8px;border:var(--border) solid var(--ctl);border-radius:var(--radius-sm);color:var(--muted)}
+.at-recherche svg{flex:none}
+.at-recherche input{flex:1 1 0;min-width:0;height:22px;padding:0;border:0;background:transparent;color:var(--text);font:inherit}
+.at-recherche input::placeholder{color:var(--muted);opacity:1}
+.at-recherche input:focus-visible{outline:none}
+.at-recherche:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
+#atelierCalquesFiltre.on{background:var(--active);border-color:var(--line-fort)}
+.at-calques{margin:0;padding:0;list-style:none;border:var(--border) solid var(--line);border-radius:var(--radius-sm);min-height:140px;max-height:360px;overflow:auto}
+.at-calques-pied{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .at-calque{display:flex;align-items:center;gap:1px;min-height:28px;padding:0 4px 0 2px;border-bottom:var(--border) solid var(--line);color:var(--text)}
 .at-calque:last-child{border-bottom:0}
 .at-calque.on{background:var(--active);box-shadow:inset 2px 0 0 var(--text)}
 .at-calque.on .at-calque-b,.at-calque.on .at-calque-plier{color:var(--text)}
-/* Pastille d'un objet : fond (intérieur) et contour (anneau), à la place du ▾ ; un clic dessus choisit la ligne, comme son nom */
-.at-calque-peinture{flex:none;box-sizing:border-box;width:22px;height:16px;margin:0 1px 0 calc(var(--niveau, 0) * 12px + 1px);border:var(--border) solid var(--ctl);border-radius:var(--radius-sm);cursor:pointer;forced-color-adjust:none}
+/* Barre de la couleur du calque, vignette (couleurs d'un objet, ou icône), rond à droite ; un clic sur la vignette choisit la ligne */
+.at-calque-barre{flex:none;width:4px;align-self:stretch;forced-color-adjust:none}
+.at-calque-feuille{flex:none;width:24px;margin-left:calc(var(--niveau, 0) * 12px)}
+.at-calque-vignette{flex:none;width:20px;height:20px;box-sizing:border-box;display:grid;place-items:center;border:var(--border) solid var(--line-fort);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);cursor:pointer}
+.at-calque-rond > span{width:10px;height:10px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%}
+.at-calque-rond[aria-pressed="true"] > span{background:currentColor;box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px currentColor}
+.at-calque.on .at-calque-rond[aria-pressed="true"] > span{box-shadow:0 0 0 2px var(--active),0 0 0 3.5px currentColor}
+.at-calque-peinture{flex:none;box-sizing:border-box;width:20px;height:20px;border:var(--border) solid var(--ctl);border-radius:var(--radius-sm);cursor:pointer;forced-color-adjust:none}
 .at-calque.on .at-calque-peinture{border-color:var(--text)}
 .at-calque-b,.at-calque-plier{flex:none;width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer}
 .at-calque-b:hover,.at-calque-plier:hover{background:var(--hover)}
@@ -412,8 +483,9 @@ span.at-calque-plier:hover{background:transparent}
 .at-aspect-titre{color:var(--text);font-weight:var(--fw-demi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .at-pan .at-ligne .at-champ input[type="number"]{width:60px}
 /* « Aucune » : pastille barrée (fond ou contour absent) */
-.at-pastille.at-aucune,.at-proxy .at-aucune,.at-calque-peinture.at-aucune{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--danger) calc(50% - 1px),var(--danger) calc(50% + 1px),transparent calc(50% + 1px)),var(--panel)}
-.at-proxy-contour.at-aucune{border-color:var(--line-fort)}
+.at-pastille.at-aucune,.at-proxy .at-aucune,.at-calque-peinture.at-aucune{background:linear-gradient(to bottom right,transparent calc(50% - 1px),var(--danger) calc(50% - 1px),var(--danger) calc(50% + 1px),transparent calc(50% + 1px)),var(--panel)}
+/* Pas de contour : carré entier barré, sans cadre épais qui se lirait comme un contour gris */
+.at-proxy-contour.at-aucune{border-width:var(--border);border-color:var(--line-fort);box-shadow:none}
 /* Couleurs différentes selon les objets choisis : « ? » ; dégradé ou motif : dégradé neutre */
 .at-pastille.at-mixte{display:inline-grid;place-items:center;background:var(--panel);color:var(--text);font-weight:var(--fw-demi)}
 .at-pastille.at-mixte::after{content:"?" / ""}
@@ -437,6 +509,8 @@ span.at-calque-plier:hover{background:transparent}
 @media (forced-colors:active){
   .at-calque.on,.at-histo-pas[aria-current="step"]{outline:2px solid Highlight;outline-offset:-2px}
   .at-histo-pas[aria-current="step"]:focus-visible{outline:4px double CanvasText}
+  .at-calque-rond[aria-pressed="true"] > span{background:Highlight}
+  .at-palette-tete.on,.at-nuance-ligne[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
   .at-calque.at-depot-dessus{border-top:2px solid Highlight}
   .at-calque.at-depot-dessous{border-bottom:2px solid Highlight}
   .at-pastille.at-aucune,.at-proxy .at-aucune{forced-color-adjust:auto}

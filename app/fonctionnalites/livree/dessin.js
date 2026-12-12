@@ -122,6 +122,7 @@ const DESSIN_REFUS = { annuler: 'Rien à annuler.', retablir: 'Rien à rétablir
   supprimer: 'Rien à supprimer : choisis d’abord un objet, sur la toile ou dans Calques.', dupliquer: 'Rien à dupliquer : choisis d’abord un objet, sur la toile ou dans Calques.',
   grouper: 'Choisis d’abord au moins deux objets, sur la toile ou dans Calques (Ctrl + clic), puis recommence.', 'nouveau-calque': 'Le nouveau calque n’a pas pu être créé.',
   choisir: 'Cet objet est masqué ou verrouillé, lui ou son calque : il ne se sélectionne pas sur la toile. Son œil ou son cadenas le libère.',
+  contenu: 'Rien à sélectionner dans ce calque : il est vide, ou son contenu est masqué ou verrouillé.',
   ranger: 'Cette ligne ne peut pas aller là : un calque ou un groupe verrouillé ne reçoit rien.',
   objet: 'Ce changement n’a pas pu être fait sur cette ligne.' };
 /* muet : l'appelant annonce lui-même le résultat (une seule annonce) */
