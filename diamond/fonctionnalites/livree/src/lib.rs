@@ -198,7 +198,7 @@ fn vider_sauf_brouillons(racine: &Path) -> Result<(), String> {
 /// Dessine les templates d'un véhicule dans `racine` (vidé avant, sauf les brouillons de l'atelier : seul le dernier
 /// véhicule est gardé).
 /// `progression` reçoit `{etape: 'debut'|'template', fait, prevus, nom?}`.
-/// Résultat : `{id, nom, categorie, dossier, templates: [{sorte: 'cabine'|'accessoire', nom, fichier, modele3d?}], erreurs: [texte]}`
+/// Résultat : `{id, nom, categorie, dossier, templates: [{sorte: 'cabine'|'accessoire', nom, fichier, taille?, modele3d?}], erreurs: [texte]}`
 /// (`modele3d` : son modèle pour la vue 3D, absent si le modèle est vide ou trop lourd ; `mod` : le template peut entrer
 /// dans le mod du jeu, voir `scs::dans_un_mod`). Les unités du jeu des pièces sont rangées dans `tch-pieces.json`.
 pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str, langue: &str, delai: Duration,
@@ -219,8 +219,10 @@ pub fn generer(p: &Programme, dossier_jeu: &Path, racine: &Path, vehicule: &str,
             }
             Some("template") => {
                 let f = m["fichier"].as_str().unwrap_or("");
-                if chemin_sur(racine, f).is_ok_and(|c| png(&c)) {
+                if let Some(c) = chemin_sur(racine, f).ok().filter(|c| png(c)) {
                     let mut t = json!({ "sorte": if m["sorte"] == "accessoire" { "accessoire" } else { "cabine" }, "nom": m["nom"], "fichier": f });
+                    // Taille du template : un dessin gardé d'une autre taille (jeu mis à jour) n'ira pas dans le mod
+                    if let Some((l, h)) = scs::taille_png(&c) { t["taille"] = json!([l, h]); }
                     let m3 = m["modele3d"].as_str().unwrap_or("");
                     if chemin_sur(racine, m3).is_ok_and(|c| tch3d(&c)) { t["modele3d"] = json!(m3); }
                     // Unités du jeu de la pièce, pour le mod (`scs::creer_mod`) : gardées ici, jamais reprises de l'appli.

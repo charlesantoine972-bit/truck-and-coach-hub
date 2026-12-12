@@ -96,6 +96,14 @@ pub async fn dessin_image(a: State<'_, Atelier>, cle: Value, largeur: Value, hau
     travail(&a, move |a| a.image(&c, l, h)).await.map(Response::new)
 }
 
+/// `livree.dessinBrouillons([cle…])` → `{ok, data: [{cle, largeur, hauteur, objets}]}` : parmi ces pièces, celles qui ont déjà un
+/// dessin (pièce ouverte ou brouillon d'un autre jour), pour que le mod et l'aperçu 3D ne les oublient pas.
+#[tauri::command]
+pub async fn dessin_brouillons(a: State<'_, Atelier>, cles: Value) -> Result<Value, ()> {
+    let l: Vec<String> = cles.as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    Ok(ok_data(travail(&a, move |a| Ok(Value::Array(a.brouillons(&l)))).await))
+}
+
 /// `livree.dessinEnregistrer()` → `{ok, data: vrai si le brouillon a été écrit}`.
 #[tauri::command]
 pub async fn dessin_enregistrer(a: State<'_, Atelier>) -> Result<Value, ()> {

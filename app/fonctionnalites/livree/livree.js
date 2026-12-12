@@ -166,26 +166,28 @@ async function livreeListe(voulu){
 async function livreeGenerer(){
   const id = livEl('livreeVehicule').value;
   if (!id || livree.occupe) return;
-  const nom = livEl('livreeVehicule').selectedOptions[0].textContent;
+  const nom = livEl('livreeVehicule').selectedOptions[0].textContent, jeu = livree.jeu;   // jeu de départ : le Catalogue peut en ouvrir un autre pendant la préparation
   livree.occupe = true;
   livreeOublierResultat();
   livreeBoutons();
   livreeProgression({ fait: 0, prevus: 0 });
   livEl('livreeProgres').hidden = false;
   livreeEtat(`Préparation des templates de ${nom}… Un camion complet prend 1 à 2 minutes. Tu peux quitter la page : la préparation continue.`, false, true);
-  const r = await window.tel.livree.generer(livree.jeu, id).catch(e => ({ ok: false, error: e.message }));
+  const r = await window.tel.livree.generer(jeu, id).catch(e => ({ ok: false, error: e.message }));
   livree.occupe = false;
   livEl('livreeProgres').hidden = true;
   if (!r.ok) { livreeBoutons(); livreeEtat(`${r.error} Vérifie le dossier du jeu dans Paramètres → Jeu, ou choisis un autre véhicule.`, true); livEl('livreeGenerer').focus(); return; }
   livree.resultat = r.data;
-  livree.jeuResultat = livree.jeu;   // jeu des templates préparés (images du jeu du panneau Pièces)
+  livree.jeuResultat = jeu;   // jeu des templates préparés (images du jeu du panneau Pièces, brouillons du dessin)
   const ts = r.data.templates;
   await livreeChargerCatalogue();
+  const { retrouvees, ecartees } = typeof dessinRetrouver === 'function' ? await dessinRetrouver(ts) : {};
+  if (livree.resultat !== r.data) return;   // un autre véhicule a été préparé entre-temps
   livreeListeTemplates();
   livreeBoutons();
   livEl('livreeTemplate').focus();
-  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + ' Véhicule, accessoires et export : panneau Pièces, à droite (export aussi dans le menu Fichier).';
-  livreeEtat(fin, false, r.data.erreurs.length > 0);
+  const fin = `${ts.length} template${ts.length > 1 ? 's' : ''} prêt${ts.length > 1 ? 's' : ''} pour ${r.data.nom}.` + (r.data.erreurs.length ? ` ${r.data.erreurs.length} pièce(s) illisible(s) ont été passées.` : '') + (retrouvees ? ` ${retrouvees} pièce${retrouvees > 1 ? 's' : ''} déjà dessinée${retrouvees > 1 ? 's' : ''} : ${retrouvees > 1 ? 'elles iront' : 'elle ira'} dans le mod.` : '') + (ecartees ? ` ${ecartees} dessin${ecartees > 1 ? 's' : ''} d’une autre taille que ${ecartees > 1 ? 'leur' : 'son'} template (jeu mis à jour ?) : pas dans le mod.` : '') + ' Véhicule, accessoires et export : panneau Pièces, à droite (export aussi dans le menu Fichier).';
+  livreeEtat(fin, false, r.data.erreurs.length > 0 || ecartees > 0);
   if (typeof atelierHisto === 'function') atelierHisto(`Templates préparés : ${r.data.nom}`);
   livreeVoir();
 }
@@ -521,29 +523,31 @@ async function livreeCreerMod(){
   livree.occupe = true; livreeBoutons();
   livreeModEtat('Préparation de tes livrées…');
   let e;
+  const illisibles = [];   // dessin qui n'a pas pu être lu : dit à la fin, jamais oublié en silence
   try {
     const pieces = [];
     // Chaque pièce : sa livrée importée, puis son dessin par-dessus, à la taille exacte du template (sans le calque template)
-    const images = new Map();
+    // Une seule image de pièce en mémoire à la fois (64 Mo en 4096 × 4096) : l'icône est faite au passage
+    let icone = null;
     for (const t of r.templates.filter(x => x.mod && livreeHabillee(x))) {
       const l = livree.livrees.get(t.fichier), tl = l ? [l.largeur, l.hauteur] : typeof dessin !== 'undefined' && dessin.tailles.get(t.fichier);
       if (!tl) continue;
-      const image = typeof dessinImagePiece === 'function' ? await dessinImagePiece(t, tl[0], tl[1]) : l.image;
-      if (!image) continue;
-      images.set(t.fichier, image);
+      let image = typeof dessinImagePiece === 'function' ? await dessinImagePiece(t, tl[0], tl[1], true) : l.image;
+      if (!image) { illisibles.push(t.nom); if (!l) continue; image = l.image; }
       pieces.push({ fichier: t.fichier, image: await livreePng(image, tl[0], tl[1]) });
+      if (!icone || t === cabines[0]) icone = await livreePng(image, 256, 64, true);
+      if ((!l || image !== l.image) && image.close) image.close();
     }
-    const icone = await livreePng(images.get(cabines[0].fichier) || [...images.values()][0], 256, 64, true);
-    livreeModEtat('Choisis où enregistrer ton mod (l’appli n’écrit jamais dans le dossier « mod » du jeu), puis patiente quelques secondes : les textures de ta livrée sont préparées.');
-    e = await window.tel.livree.creerMod({ nom, pieces, icone }).catch(x => ({ ok: false, error: x.message }));
+    if (pieces.length) livreeModEtat('Choisis où enregistrer ton mod (l’appli n’écrit jamais dans le dossier « mod » du jeu), puis patiente quelques secondes : les textures de ta livrée sont préparées.');
+    e = !pieces.length ? { ok: false, error: 'Tes dessins n’ont pas pu être lus : aucun mod créé. Rouvre la pièce dans l’Atelier, puis recommence.' } : await window.tel.livree.creerMod({ nom, pieces, icone }).catch(x => ({ ok: false, error: x.message }));
   } catch { e = { ok: false, error: 'Une de tes livrées n’a pas pu être préparée (mémoire pleine ?). Réessaie avec moins de ' + livreePiece(2) + '.' }; }
   livree.occupe = false; livreeBoutons();
   if (livEl('livreeModDialog').open) livEl('livreeCreerMod').focus();
   if (!e.ok) { livreeModEtat(e.error, true); return; }
   if (e.data.annule) { livreeModEtat('Création du mod annulée : aucun fichier écrit.'); return; }
-  const jeu = livree.jeu === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2';
+  const jeu = (livree.jeuResultat || livree.jeu) === 'ats' ? 'American Truck Simulator' : 'Euro Truck Simulator 2';
   if (typeof atelierHisto === 'function') atelierHisto(`Mod créé : ${nom}`);
-  livreeModEtat(`Mod créé : ${e.data.chemin}. Pour jouer avec, copie-le dans Documents\\${jeu}\\mod, puis active-le dans le gestionnaire de mods du jeu.`);
+  livreeModEtat(`Mod créé : ${e.data.chemin}. Pour jouer avec, copie-le dans Documents\\${jeu}\\mod, puis active-le dans le gestionnaire de mods du jeu.${illisibles.length ? ` Attention, sans le dessin de : ${illisibles.join(', ')} (illisible).` : ''}`, illisibles.length > 0);
 }
 
 /* Branchement */

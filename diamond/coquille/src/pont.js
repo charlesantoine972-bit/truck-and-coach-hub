@@ -46,7 +46,7 @@
     'livree.apercu': ['livree_apercu', 'fichier'], 'livree.modele': ['livree_modele', 'fichier'], 'livree.exporter': ['livree_exporter', 'chemin'],
     'livree.creerMod': ['livree_creer_mod', 'demande'],
     // Atelier livrée → dessin vectoriel (moteur VectorCraft) : une pièce désignée par une clé, jamais par un chemin.
-    'livree.dessinOuvrir': ['dessin_ouvrir', 'cle', 'largeur', 'hauteur'], 'livree.dessinOutil': ['dessin_outil', 'outil'], 'livree.dessinPointeur': ['dessin_pointeur', 'evenement'], 'livree.dessinTouche': ['dessin_touche', 'evenement'], 'livree.dessinTexte': ['dessin_texte', 'saisie', 'zoom'], 'livree.dessinCommande': ['dessin_commande', 'nom'], 'livree.dessinCouleur': ['dessin_couleur', 'quoi', 'hex'], 'livree.dessinCadre': ['dessin_cadre', 'champ', 'valeur'], 'livree.dessinRendu': ['dessin_rendu', 'zone'], 'livree.dessinImage': ['dessin_image', 'cle', 'largeur', 'hauteur'], 'livree.dessinEnregistrer': ['dessin_enregistrer'], 'livree.dessinImporterSvg': ['dessin_importer_svg', 'texte'],
+    'livree.dessinOuvrir': ['dessin_ouvrir', 'cle', 'largeur', 'hauteur'], 'livree.dessinOutil': ['dessin_outil', 'outil'], 'livree.dessinPointeur': ['dessin_pointeur', 'evenement'], 'livree.dessinTouche': ['dessin_touche', 'evenement'], 'livree.dessinTexte': ['dessin_texte', 'saisie', 'zoom'], 'livree.dessinCommande': ['dessin_commande', 'nom'], 'livree.dessinCouleur': ['dessin_couleur', 'quoi', 'hex'], 'livree.dessinCadre': ['dessin_cadre', 'champ', 'valeur'], 'livree.dessinRendu': ['dessin_rendu', 'zone'], 'livree.dessinImage': ['dessin_image', 'cle', 'largeur', 'hauteur'], 'livree.dessinBrouillons': ['dessin_brouillons', 'cles'], 'livree.dessinEnregistrer': ['dessin_enregistrer'], 'livree.dessinImporterSvg': ['dessin_importer_svg', 'texte'],
     // Lot C de l'Atelier : panneaux Calques, Fond et contour, Historique (identifiants d'objets vérifiés côté Rust).
     'livree.dessinObjet': ['dessin_objet', 'evenement'], 'livree.dessinRanger': ['dessin_ranger', 'evenement'], 'livree.dessinChoisir': ['dessin_choisir', 'evenement'], 'livree.dessinHistorique': ['dessin_historique', 'pas'],
     // Propres à Diamond : options des Paramètres qui marchent sur ce PC (app/fonctionnalites/parametres/locaux/).
@@ -93,7 +93,7 @@
       'testDiscordPresence', 'systemAccent', 'updateStatus', 'checkUpdate', 'downloadUpdate', 'installUpdate', 'launchGame',
       'openLink', 'testHud', 'gameContent', 'telemetryCapabilities', 'onSettingsChanged', 'onSystemAccent', 'onHud'],
     mods: ['analyser', 'ouvrir', 'onProgression'],
-    livree: ['vehicules', 'generer', 'apercu', 'modele', 'exporter', 'creerMod', 'onProgression', 'dessinOuvrir', 'dessinOutil', 'dessinPointeur', 'dessinTouche', 'dessinTexte', 'dessinCommande', 'dessinCouleur', 'dessinCadre', 'dessinRendu', 'dessinImage', 'dessinEnregistrer', 'dessinImporterSvg',
+    livree: ['vehicules', 'generer', 'apercu', 'modele', 'exporter', 'creerMod', 'onProgression', 'dessinOuvrir', 'dessinOutil', 'dessinPointeur', 'dessinTouche', 'dessinTexte', 'dessinCommande', 'dessinCouleur', 'dessinCadre', 'dessinRendu', 'dessinImage', 'dessinBrouillons', 'dessinEnregistrer', 'dessinImporterSvg',
       'dessinObjet', 'dessinRanger', 'dessinChoisir', 'dessinHistorique'],
     tchMap: ['start', 'visible', 'theme', 'jeuStatut', 'preparer', 'annuler', 'onProgression'],
     acces: ['info', 'session', 'ranks', 'saveRank', 'deleteRank', 'keys', 'createKeys', 'revokeKey', 'redeem', 'previewAs', 'reset', 'vtc'],

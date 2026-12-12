@@ -43,6 +43,7 @@ fn main() {
             "commande" => (None, atelier.avec(|d| d.commande(&s(&e["nom"])))),
             "couleur" => (None, atelier.avec(|d| d.couleur(&s(&e["quoi"]), &s(&e["hex"])))),
             "cadre" => (None, atelier.avec(|d| d.cadre(&s(&e["champ"]), n(&e["valeur"])))),
+            "brouillons" => (None, Ok(Value::Array(atelier.brouillons(&e["cles"].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default())))),
             "enregistrer" => (None, atelier.enregistrer().map(Value::Bool)),
             "importer-svg" => (None, atelier.avec(|d| d.importer_svg(&s(&e["texte"])))),
             "objet" | "choisir" if !e["id"].is_null() && e["id"].as_u64().is_none() => (None, Err("Ligne inconnue.".into())),

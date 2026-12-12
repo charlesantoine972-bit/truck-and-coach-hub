@@ -103,7 +103,9 @@ const dire = m => console.log(JSON.stringify(m));
 dire({ type: 'debut', vehicules: 1 });
 dire({ type: 'vehicule', id: a[3], nom: 'Volvo FH6', prevus: 2, categorie: 'truck' });
 fs.mkdirSync(path.join(sortie, 'Camions/Volvo FH6'), { recursive: true });
-fs.writeFileSync(path.join(sortie, 'Camions/Volvo FH6/cab.png'), 'x');
+// En-tête d'un PNG de 400 × 200 : la taille du template est lue sans le décoder
+const png = Buffer.alloc(24); Buffer.from('89504e470d0a1a0a', 'hex').copy(png); png.write('IHDR', 12, 'latin1'); png.writeUInt32BE(400, 16); png.writeUInt32BE(200, 20);
+fs.writeFileSync(path.join(sortie, 'Camions/Volvo FH6/cab.png'), png);
 fs.writeFileSync(path.join(sortie, 'Camions/Volvo FH6/cab.tch3d'), 'TCH3');
 console.log('ligne qui n est pas du JSON');
 if (!a.includes('--3d')) process.exit(3);
@@ -121,6 +123,7 @@ dire({ type: 'fin', total: 1, erreurs: 0, code: 0 });
     assert_eq!(r["dossier"], "Camions/Volvo FH6");
     let ts = r["templates"].as_array().unwrap();
     assert_eq!(ts.len(), 2);
+    assert_eq!(ts[0]["taille"], json!([400, 200]), "pour écarter du mod un dessin d'une autre taille");
     assert_eq!(ts[0]["modele3d"], "Camions/Volvo FH6/cab.tch3d");
     assert!(ts[1].get("modele3d").is_none(), "modèle 3D hors du dossier ignoré");
     assert_eq!(modele3d(&racine, "Camions/Volvo FH6/cab.tch3d").unwrap(), "VENIMw==");

@@ -100,6 +100,7 @@
     "allow-dessin-cadre",
     "allow-dessin-rendu",
     "allow-dessin-image",
+    "allow-dessin-brouillons",
     "allow-dessin-enregistrer",
     "allow-dessin-importer-svg",
     "allow-dessin-objet",

@@ -14,7 +14,7 @@ const dessin = {
   gl: null, prog: null, tex: null, glOk: false,
   vue: { z: 1, x: 0, y: 0 },
   file: Promise.resolve(), deplacement: null, presse: false, main: null,
-  dessinees: new Map(),   // fichier du template → nombre d'objets dessinés (pièces vues pendant cette session)
+  dessinees: new Map(),   // fichier du template → nombre d'objets dessinés (pièces vues, ou retrouvées par dessinRetrouver)
   tailles: new Map(),     // fichier du template → [largeur, hauteur]
   minuterie3d: 0, minuterieBrouillon: 0,
 };
@@ -23,7 +23,7 @@ const DESSIN_OUTILS = ['selection', 'direct', 'plume', 'formes', 'texte'];
 // Pipette (lot C) : prend la couleur affichée sur la toile, en mode Dessin (ce n'est pas un outil du moteur)
 const dessinOutilRelie = (id, mode) => dessinDispo() && (DESSIN_OUTILS.includes(id) || id === 'pipette' ? mode === 'dessin' : ['main', 'zoom'].includes(id) && ['dessin', 'peinture'].includes(mode));
 const dessinActif = () => dessinDispo() && atelier.mode === 'dessin' && !!dessin.cle;
-const dessinCle = (t) => `${livree.jeu}/${t.fichier}`;
+const dessinCle = (t) => `${livree.jeuResultat || livree.jeu}/${t.fichier}`;   // le jeu des templates préparés, même si l'autre jeu vient d'être choisi
 
 /* ---------- Toile WebGL et calque des repères ---------- */
 function dessinCanvas(){
@@ -160,7 +160,7 @@ function dessinOuvrirPiece(){
     Object.assign(dessin, { cle, fichier: t.fichier, l, h, etat: r.data.etat, reperes: [], vue: { z: 1, x: 0, y: 0 } });
     // Les identifiants du moteur repartent de 1 dans chaque pièce : rien de choisi ni de replié ne passe de l'une à l'autre
     calques.ligne = calques.focus = calques.renomme = null; calques.replies.clear();
-    dessin.dessinees.set(t.fichier, r.data.etat.objets || 0);
+    dessin.dessinees.set(t.fichier, r.data.etat.objets || 0); dessin.tailles.set(t.fichier, [l, h]);
     dessinTexture();
     dessinAppliquerVue();
     if (r.data.repris) atelierHisto(`Brouillon retrouvé : ${t.nom}`);
@@ -169,6 +169,25 @@ function dessinOuvrirPiece(){
     dessinMajInterface();
     if (r.data.etat.objets) dessinPlus3d();
   });
+}
+/* Templates préparés : les pièces de ce véhicule déjà dessinées un autre jour vont aussi dans le mod et l'aperçu 3D, sans être
+   rouvertes une par une. Un dessin d'une autre taille que son template (jeu mis à jour depuis) ferait refuser tout le mod : il est
+   laissé de côté. Rend { retrouvees, ecartees } */
+async function dessinRetrouver(templates){
+  const n = { retrouvees: 0, ecartees: 0 };
+  if (!dessinDispo() || !window.tel.livree.dessinBrouillons) return n;
+  await dessin.file;   // les gestes déjà envoyés sont faits
+  const parCle = new Map(templates.map(t => [dessinCle(t), t]));
+  const r = await window.tel.livree.dessinBrouillons([...parCle.keys()]).catch(e => ({ ok: false, error: e.message }));
+  if (!r.ok) { console.warn('Brouillons introuvables :', r.error); return n; }
+  dessin.dessinees.clear(); dessin.tailles.clear();   // véhicule ou jeu d'avant ; la pièce ouverte est dans la réponse
+  r.data.forEach(b => {
+    const t = parCle.get(b.cle); if (!t) return;
+    if (t.taille && (t.taille[0] !== b.largeur || t.taille[1] !== b.hauteur)) { if (t.mod) n.ecartees++; return; }
+    if (t.mod) n.retrouvees++;   // seulement ce qui ira dans le mod (pas le châssis d'un camion)
+    dessin.dessinees.set(t.fichier, b.objets); dessin.tailles.set(t.fichier, [b.largeur, b.hauteur]);
+  });
+  return n;
 }
 function dessinFermer(){
   dessin.cle = null; dessin.etat = null; dessin.reperes = [];
@@ -423,15 +442,17 @@ function dessinProprietes(){
    Le document de la pièce est ouvert le temps du rendu si ce n'est pas la pièce affichée. */
 /* Couleur de base du camion sous le dessin quand aucune livrée n'est importée : donnée de la texture, pas de l'interface */
 const DESSIN_BLANC_DE_BASE = '#ffffff';
-async function dessinImagePiece(t, largeur, hauteur){
+/* entier (mod .scs) : rend null si le dessin de la pièce n'a pas pu être lu, au lieu de la livrée importée seule */
+async function dessinImagePiece(t, largeur, hauteur, entier){
   const imp = livree.livrees.get(t.fichier);
   let pixels = null;
-  if (dessinDispo() && (dessin.dessinees.get(t.fichier) || 0) > 0) {
+  const dessinee = dessinDispo() && (dessin.dessinees.get(t.fichier) || 0) > 0;
+  if (dessinee) {
     await dessin.file;   // les gestes déjà envoyés sont faits
     const o = await window.tel.livree.dessinImage(dessinCle(t), largeur, hauteur).catch(() => null);
     if (o instanceof ArrayBuffer && o.byteLength === largeur * hauteur * 4) pixels = new ImageData(new Uint8ClampedArray(o), largeur, hauteur);
   }
-  if (!pixels) return imp ? imp.image : null;
+  if (!pixels) return imp && !(entier && dessinee) ? imp.image : null;
   const c = new OffscreenCanvas(largeur, hauteur), x = c.getContext('2d');
   if (imp) x.drawImage(imp.image, 0, 0, largeur, hauteur);
   else { x.fillStyle = DESSIN_BLANC_DE_BASE; x.fillRect(0, 0, largeur, hauteur); }

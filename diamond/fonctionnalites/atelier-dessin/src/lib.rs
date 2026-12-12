@@ -36,6 +36,9 @@ const PIXELS_MAX: u64 = COTE_MAX as u64 * COTE_MAX as u64;
 /// Taille maximale d'un brouillon relu (au-delà, il est ignoré plutôt que de remplir la mémoire).
 const BROUILLON_MAX: u64 = 64 * 1024 * 1024;
 
+/// Pièces regardées au plus par [`AtelierDessin::brouillons`] (un véhicule complet en a une cinquantaine).
+const PIECES_MAX: usize = 1000;
+
 /// Taille maximale d'un fichier SVG importé.
 pub const SVG_MAX: usize = 16 * 1024 * 1024;
 
@@ -803,6 +806,23 @@ impl AtelierDessin {
             let opts = RenderOptions { artboards: false, background: None, ..RenderOptions::default() };
             Ok(Renderer::new().render(&doc, largeur, hauteur, Affine::IDENTITY, &opts).to_straight())
         })
+    }
+
+    /// Parmi ces pièces, celles qui ont un dessin (pièce ouverte ou brouillon), avec sa taille et son nombre d'objets :
+    /// `[{cle, largeur, hauteur, objets}]`. Une pièce dessinée un autre jour va ainsi dans le mod sans être rouverte.
+    pub fn brouillons(&self, cles: &[String]) -> Vec<Value> {
+        let decrire = |cle: &str, d: &Document| {
+            let objets: usize = d.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum();
+            let a = d.artboards.first().filter(|_| objets > 0)?;
+            let (l, h) = (a.rect.width().round(), a.rect.height().round());
+            (l >= 1.0 && h >= 1.0 && l <= f64::from(COTE_MAX) && h <= f64::from(COTE_MAX)).then(|| json!({ "cle": cle, "largeur": l as u32, "hauteur": h as u32, "objets": objets }))
+        };
+        // La pièce ouverte d'abord, puis les fichiers sans garder le verrou : le dessin en cours n'attend pas leur lecture
+        let ouverte = self.verrou().as_ref().map(|d| (d.cle.clone(), d.doc().and_then(|x| decrire(&d.cle, x))));
+        cles.iter().take(PIECES_MAX).filter_map(|cle| match &ouverte {
+            Some((c, v)) if c == cle => v.clone(),
+            _ => rattraper(|| Ok(lire_brouillon(&self.dossier, cle).and_then(|x| decrire(cle, &x)))).ok().flatten(),
+        }).collect()
     }
 
     /// Enregistre le brouillon de la pièce ouverte s'il a changé. → vrai si un fichier a été écrit.

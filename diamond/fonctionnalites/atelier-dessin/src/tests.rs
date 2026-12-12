@@ -629,3 +629,27 @@ fn choisir_le_contenu_d_un_calque() {
     assert!(d.choisir_contenu(nouveau, false).unwrap().get("refus").is_some(), "calque vide");
     assert!(d.choisir_contenu(999_999, false).is_err());
 }
+
+/// Pièces déjà dessinées retrouvées après un redémarrage (elles manquaient dans le mod), sans ouvrir leur document.
+#[test]
+fn brouillons_retrouves_apres_un_redemarrage() {
+    let d = dossier("retrouver");
+    let a = AtelierDessin::new(d.clone());
+    let tracer = |a: &AtelierDessin, cle: &str| {
+        a.ouvrir(cle, 400, 200).unwrap();
+        a.avec(|x| { x.outil("formes")?; glisser(x, (10.0, 10.0), (100.0, 100.0)); Ok(()) }).unwrap();
+        a.enregistrer().unwrap();
+    };
+    tracer(&a, "ets2/Camions/cabine.png");
+    a.ouvrir("ets2/Camions/vide.png", 400, 200).unwrap();
+    let cles: Vec<String> = ["ets2/Camions/cabine.png", "ets2/Camions/vide.png", "ets2/Camions/jamais.png", ""].map(String::from).to_vec();
+    // Nouvelle session : rien n'est ouvert
+    let b = AtelierDessin::new(d);
+    let r = b.brouillons(&cles);
+    assert_eq!(r, vec![json!({ "cle": "ets2/Camions/cabine.png", "largeur": 400, "hauteur": 200, "objets": 1 })]);
+    assert_eq!(b.image("ets2/Camions/cabine.png", 400, 200).unwrap().len(), 400 * 200 * 4);
+    // Pièce ouverte : son état actuel, même pas encore enregistré
+    b.ouvrir("ets2/Camions/cabine.png", 400, 200).unwrap();
+    b.avec(|x| { x.commande("tout")?; x.commande("supprimer") }).unwrap();
+    assert!(b.brouillons(&cles).is_empty());
+}

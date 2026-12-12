@@ -131,7 +131,7 @@ pub(crate) fn decoder_png(octets: &[u8], attendu: (u32, u32), refus_taille: &str
 }
 
 /// Largeur et hauteur d'un PNG (en-tête IHDR) sans le décoder.
-fn taille_png(f: &Path) -> Option<(u32, u32)> {
+pub(crate) fn taille_png(f: &Path) -> Option<(u32, u32)> {
     let mut t = [0u8; 24];
     std::io::Read::read_exact(&mut std::fs::File::open(f).ok()?, &mut t).ok()?;
     (t.starts_with(b"\x89PNG\r\n\x1a\n") && &t[12..16] == b"IHDR")
