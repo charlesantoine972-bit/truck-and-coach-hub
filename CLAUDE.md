@@ -12,6 +12,7 @@ Avant toute action dans ce dépôt :
 | Agent | Rôle | Quand |
 |---|---|---|
 | `ui-designer` | Composants, tokens, cohérence visuelle selon `REFERENTIEL-UI.md` | Conception ou correction d'écran demandée |
+| `brand-guardian` | Identité de marque : nom, logo, charte, ton de l'appli | Travail sur l'identité demandé ; ses idées sont des PROPOSITIONS |
 | `ux-researcher` | Parcours, navigation, heuristiques | Analyse avant une refonte ; ses idées sont des PROPOSITIONS |
 | `designer-parcours` | Teste l'appli en vrai utilisateur (nouveau joueur, patron d'entreprise virtuelle, membre de l'équipe, designer de livrée) sans voir le code, puis cherche les causes dans le code et propose correctifs et améliorations à `ux-researcher` et `ui-designer`, puis (étape 3) challenge leurs avis et cherche ce qu'ils ont raté | Quand un parcours change, pour savoir si l'appli est logique pour ses utilisateurs, ou pour contester les avis de `ux-researcher` et `ui-designer` sur un travail d'interface (étape 3) ; ses idées sont des PROPOSITIONS |
 | `desktop-app-engineer` | Tauri 2, pont interface ↔ Rust, packaging Windows | Coquille, launcher, mises à jour, plugin |
