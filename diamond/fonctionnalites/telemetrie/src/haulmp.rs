@@ -3,7 +3,9 @@
 //! (`hmp_truckdrop_*.txt`). Diamond LIT ce fichier, sans jamais l'écrire ni parler au client ou au serveur HaulMP.
 //!
 //! Depuis sa version 926, HaulMP tient aussi un carnet (`hmp_truckbook_*.txt`) qui contient la même tournée : le
-//! plus récent des deux fichiers est lu.
+//! plus récent des deux fichiers est lu. Le carnet gagne une page au fil des livraisons ; la dernière est à jour.
+//! Tournée finie : ligne « over » en tête, dernière livraison restée non cochée ; le compteur de la dernière ligne
+//! « step » (livraisons faites + 1) dit si tout est livré.
 //!
 //! Formats non documentés, relevés sur une vraie tournée le 31 décembre 2026 (versions 7 et 10). Une autre version, ou une
 //! ligne inattendue, et la tournée est ignorée : l'appli compte alors comme avant. Les nombres dont le sens n'est
@@ -54,24 +56,38 @@ pub(crate) fn lisible(id: &str) -> String {
 
 /// Tournée décrite par le fichier ; `None` si le format n'est pas exactement celui qu'on connaît.
 pub(crate) fn lire(texte: &str) -> Option<Tournee> {
-    let mut lignes = texte.lines().map(str::trim).filter(|l| !l.is_empty());
+    let mut lignes = texte.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().into_iter();
     let mut entete = lignes.next()?;
     let carnet = entete == CARNET;
+    // Carnet d'une tournée finie : son numéro, et le compteur de la dernière page.
+    let mut fini: Option<(&str, Option<usize>)> = None;
     if carnet {
         // Le carnet finit par « end » : sans lui, il est en cours d'écriture.
         if !texte.lines().rfind(|l| !l.trim().is_empty())?.starts_with("end ") { return None; }
-        entete = lignes.find(|l| l.starts_with("hmp_truckdrop "))?;
+        let pages: Vec<&str> = lignes.collect();
+        let derniere = pages.iter().rposition(|l| l.starts_with("hmp_truckdrop "))?;
+        entete = pages[derniere];
+        if pages.iter().any(|l| l.starts_with("over ")) {
+            let compteur = pages[derniere..].iter().rfind(|l| l.starts_with("step ")).and_then(|l| l.split_whitespace().nth(4)?.parse().ok());
+            fini = Some((pages.iter().find_map(|l| l.strip_prefix("key "))?.split_whitespace().next()?, compteur));
+        }
+        lignes = pages[derniere + 1..].to_vec().into_iter();
     }
     let colonnes = VERSIONS.iter().find(|(v, _)| *v == entete)?.1;
     let run: Vec<&str> = lignes.next()?.split_whitespace().collect();
     let ["run", id, societe, ville, ..] = run[..] else { return None };
-    let arrets = lignes.filter(|l| !(carnet && (l.starts_with("step ") || l.starts_with("end ")))).map(|l| {
+    let mut arrets = lignes.filter(|l| !(carnet && (l.starts_with("step ") || l.starts_with("end ")))).map(|l| {
         let c: Vec<&str> = l.split_whitespace().collect();
         let ["drop", societe, ville, marchandise, _, _, km, _, livre @ ("0" | "1"), ..] = c[..] else { return None };
         if c.len() != colonnes { return None; }
         Some(Arret { societe: societe.into(), ville: ville.into(), marchandise: marchandise.into(), km: km.parse().ok()?, livre: livre == "1" })
     }).collect::<Option<Vec<_>>>()?;
     if arrets.is_empty() { return None; }
+    // « over » d'une autre tournée : celle de la dernière page est en cours.
+    if let Some((_, compteur)) = fini.filter(|(cle, _)| *cle == id) {
+        if compteur != Some(arrets.len() + 1) { return None; } // finie sans tout livrer
+        for a in &mut arrets { a.livre = true; }
+    }
     Some(Tournee { profil: String::new(), id: id.into(), societe: societe.into(), ville: ville.into(), arrets })
 }
 
@@ -155,11 +171,13 @@ pub(crate) struct Lecteur {
     /// Dernier fichier lu, pour savoir si HaulMP l'a effacé ou si le joueur est passé à une autre partie.
     vu: Option<PathBuf>,
     absences: u8,
+    /// Date du dernier carnet lu : un fichier de tournée plus récent est celui d'une nouvelle tournée.
+    carnet_lu: Option<SystemTime>,
 }
 
 impl Lecteur {
     pub fn nouveau(dossier: PathBuf) -> Self {
-        Lecteur { dossier, prochaine: None, connecte: false, journal: Journal::default(), derniere: None, vu: None, absences: 0 }
+        Lecteur { dossier, prochaine: None, connecte: false, journal: Journal::default(), derniere: None, vu: None, absences: 0, carnet_lu: None }
     }
 
     /// Même partie HaulMP, même profil, et le fichier n'existe plus.
@@ -178,7 +196,7 @@ impl Lecteur {
         let date = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
         match (date(&carnet), date(&tournee)) {
             (Some(c), Some(t)) if t > c => tournee,
-            (None, _) if self.vu.as_ref() != Some(&carnet) => tournee,
+            (None, t) if self.vu.as_ref() != Some(&carnet) || t > self.carnet_lu => tournee,
             _ => carnet,
         }
     }
@@ -196,6 +214,7 @@ impl Lecteur {
         let lue = self.journal.profil().and_then(|p| {
             let chemin = self.chemin(&p);
             let lue = Tournee { profil: p, ..lire_fichier(&chemin)? };
+            if chemin == self.chemins(&lue.profil)[0] { self.carnet_lu = std::fs::metadata(&chemin).and_then(|m| m.modified()).ok(); }
             self.vu = Some(chemin);
             Some(lue)
         });
@@ -260,6 +279,26 @@ pub(crate) mod tests {
         assert_eq!(lire(&carnet().replace("truckdrop 10", "truckdrop 11")), None);
     }
 
+    /// Relevé après deux livraisons de plus : l'ancienne page reste en tête, la nouvelle suit.
+    #[test]
+    fn carnet_a_plusieurs_pages_la_derniere_compte() {
+        let page = |c: String| c.split_once("line ").unwrap().1.split_once("end ").unwrap().0.to_string();
+        let livre = carnet().replace(" 220 10 0 ", " 220 10 1 ");
+        let texte = format!("hmp_truckbook 2\nkey 1234 1 2\nline {}line {}step 50400 1 2 3 0\nend 900\n",
+            page(carnet()), page(livre).replacen("\n0\n", "\n3 50100 1 50101 2 50102 3\n", 1));
+        assert_eq!(lire(&texte).unwrap().livrees(), 2);
+    }
+
+    /// Relevé à la fin de la tournée : la dernière livraison n'est pas cochée.
+    #[test]
+    fn carnet_termine() {
+        let fini = |n: u8| carnet().replace("hmp_truckbook 2\n", "hmp_truckbook 2\nover 50900\n").replace("step 50010 1 2 3 0", &format!("step 50010 1 2 3 0\nstep 50900 1 2 {n} 0"));
+        assert!(lire(&fini(4)).unwrap().finie(), "trois livraisons sur trois");
+        assert_eq!(lire(&fini(3)), None, "finie sans tout livrer : pas annoncée livrée");
+        // Nouvelle tournée écrite à la suite d'une tournée finie.
+        assert!(!lire(&fini(4).replace("key 1234 ", "key 99 ")).unwrap().finie());
+    }
+
     #[test]
     fn le_fichier_le_plus_recent_est_lu() {
         let d = crate::historique::tests::dossier("haulmp-carnet");
@@ -282,6 +321,8 @@ pub(crate) mod tests {
         lire2(&mut l);
         std::fs::remove_file(d.join("hmp_truckbook_4C6561.txt")).unwrap();
         assert_eq!((lire2(&mut l), l.efface()), (None, true), "carnet effacé : pas de retour à l'ancien fichier");
+        ecrire("hmp_truckdrop", TOURNEE.into(), 5);
+        assert_eq!(lire2(&mut l), Some(1), "nouvelle tournée, sans carnet");
         let _ = std::fs::remove_dir_all(d);
     }
 

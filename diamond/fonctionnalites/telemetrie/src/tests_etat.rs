@@ -403,6 +403,21 @@ fn tournee_haulmp_disparue() {
 }
 
 #[test]
+fn tournee_haulmp_finie_puis_une_nouvelle() {
+    let mut t = telemetrie();
+    t.definir_tournee(tournee(&[PARIS_LIVRE]), true, Instant::now());
+    rouler_haulmp(&mut t, 1.0, Value::Null);
+    for _ in 0..2 {
+        t.definir_tournee(tournee(&[PARIS_LIVRE, BERNE_LIVRE]), false, Instant::now());
+        rouler_haulmp(&mut t, 1.25, Value::Null);
+    }
+    assert_eq!((t.donnees["jobs"].as_array().unwrap().len(), &mission0(&t)["status"]), (1, &json!("livrée")));
+    t.definir_tournee(tournee(&[("run 1234", "run 99")]), false, Instant::now());
+    rouler_haulmp(&mut t, 1.5, Value::Null);
+    assert!(t.en_tournee(), "nouvelle tournée suivie");
+}
+
+#[test]
 fn une_mission_du_jeu_passe_avant_la_tournee_haulmp() {
     let mut t = telemetrie();
     let job = json!({ "source.city": "Paris", "destination.city": "Lyon", "cargo": "Colis", "income": 1000 });
