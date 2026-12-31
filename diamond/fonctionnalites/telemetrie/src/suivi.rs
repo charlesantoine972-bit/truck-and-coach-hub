@@ -30,13 +30,15 @@ impl Etat {
         let data = e.get("data");
         let attr = |k: &str| if vrai(data) { lire(data, k) } else { None };
         match e.get("id").and_then(Value::as_str).unwrap_or("") {
+            // Une tournée HaulMP n'est pas une mission du jeu : un évènement de mission ne la clôt pas.
+            "job.delivered" | "car_job.delivered" | "bus_job.completed" if self.en_tournee() => {}
             "job.delivered" | "car_job.delivered" | "bus_job.completed" => {
                 self.moment(Genre::Livraison, t, json!({})); // avant `finir`, qui vide la mission (contexte)
                 self.finir("livrée", data, false, t);
             }
             "job.cancelled" | "car_job.cancelled" | "bus_job.cancelled" => {
                 self.depense("annulation", attr("cancel.penalty"), &[]);
-                self.finir("annulée", data, false, t);
+                if !self.en_tournee() { self.finir("annulée", data, false, t); }
             }
             "player.fined" => {
                 let montant = attr("fine.amount");
@@ -116,6 +118,9 @@ impl Etat {
     pub(crate) fn finir(&mut self, statut: &str, info: Option<&Value>, silencieux: bool, t: Instant) {
         if self.courante.is_none() { return; }
         let abandon = statut == "annulée" || statut == "interrompue";
+        let haulmp = self.en_tournee();
+        // Tournée arrêtée avec plusieurs livraisons à faire : « 5 livraisons » n'est pas une ville.
+        if let Some(c) = self.courante.as_mut().filter(|c| haulmp && !vrai(c.get("toId"))) { c.insert("to".into(), Value::Null); }
         let c = self.courante.as_ref().unwrap();
         let (to, to_company) = (c.get("to").cloned(), c.get("toCompany").cloned());
         if !abandon { self.marquer_arret("arrivée", to.as_ref(), to_company.as_ref()); }
@@ -154,7 +159,7 @@ impl Etat {
         j.insert("distance".into(), nombre(dist));
         j.insert("overPct".into(), nombre(over_pct));
         j.insert("mode".into(), json!(if course { "course" } else { "réel" }));
-        let revenu = champ("revenue").cloned().unwrap_or_else(|| if statut == "livrée" { j.get("income").cloned().unwrap_or(Value::Null) } else { json!(0) });
+        let revenu = champ("revenue").cloned().unwrap_or_else(|| if statut == "livrée" || haulmp { j.get("income").cloned().unwrap_or(Value::Null) } else { json!(0) });
         // `undefined` en JavaScript : la clé n'est pas écrite.
         let absent = statut == "livrée" && champ("revenue").is_none() && !j.contains_key("income");
         if absent { j.shift_remove("revenue"); } else { j.insert("revenue".into(), revenu); }
@@ -239,7 +244,7 @@ impl Etat {
         if vrai(s.get("paused")) { return; }
         let g = cle_jeu(s.get("game"));
         if self.jeu_trace != Some(g) { self.trace.clear(); self.jeu_trace = Some(g); }
-        let charge = if (vrai(s.get("job")) && vrai(s.get("trailerConnected"))) || vrai(s.get("busJob")) { 1.0 } else { 0.0 };
+        let charge = if (vrai(s.get("job")) && vrai(s.get("trailerConnected"))) || vrai(s.get("busJob")) || self.en_tournee() { 1.0 } else { 0.0 };
         let ajout = |liste: &mut Vec<Option<Point>>, pas: f64| {
             let p = [arrondi(x), arrondi(z), charge];
             let Some(Some(fin)) = liste.last().copied() else { liste.push(Some(p)); return }; // vide, ou juste après une coupure

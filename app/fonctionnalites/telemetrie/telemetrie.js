@@ -214,7 +214,7 @@ function renderLive(sn){
   const tj = m && m.tracked ? sn.job : null; // compteurs de l’appli, seulement pour cette même mission
   document.getElementById('jNone').classList.toggle('hidden', !!m);
   document.getElementById('jBox').classList.toggle('hidden', !m);
-  setText('jNone', sn.connected ? 'Aucune livraison en cours dans le jeu.' : 'En attente du jeu.');
+  setText('jNone', sn.connected && sn.job && sn.job.missionType === 'haulmp' ? `Tournée HaulMP en cours : ${sn.job.stageCurrent} livraison${sn.job.stageCurrent > 1 ? 's faites' : ' faite'} sur ${sn.job.stageCount}. Détails dans la Feuille de route.` : sn.connected ? 'Aucune livraison en cours dans le jeu.' : 'En attente du jeu.');
   const modeEl = document.getElementById('lMode');
   const race = !!(tj && tj.mode === 'course');
   modeEl.className = 'mode ' + (race ? 'race' : 'real'); setText('lMode', race ? 'COURSE' : 'RÉEL');

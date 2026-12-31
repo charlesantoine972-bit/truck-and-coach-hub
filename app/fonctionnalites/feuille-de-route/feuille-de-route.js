@@ -14,6 +14,18 @@ function renderHistory(sn){
   box.style.gridTemplateColumns = 'repeat(auto-fill,minmax(170px,1fr))';
   document.getElementById('totals').innerHTML = cards.map(([l,v,c]) => `<div class="stat"><span class="muted">${l}</span><b style="color:${c||'inherit'}">${v}</b></div>`).join('');
 }
+// Tournée HaulMP : km prévus des étapes livrées, plus ceux roulés depuis la dernière livraison (trajets coupés
+// par une fermeture de l'appli compris). Le compteur seul ne suffit pas : il peut avoir démarré en cours de route.
+function kmTournee(sn){
+  const j = sn.job;
+  const depuis = e => {
+    const arret = (e.stops || []).filter(p => p.kind === 'arrêt').pop();
+    return Math.max(0, (e.distance || 0) - (arret ? arret.km || 0 : 0));
+  };
+  const memeEtape = e => e.missionType === 'haulmp' && e.status === 'interrompue' && Date.now() - e.ended < 3 * 864e5
+    && ['from', 'cargo', 'stageCurrent', 'remaining'].every(k => JSON.stringify(e[k]) === JSON.stringify(j[k]));
+  return j.tourKm + depuis(j) + (sn.jobs || []).filter(memeEtape).reduce((t, e) => t + depuis(e), 0);
+}
 function renderRoadmap(sn){
   const j = sn.job, live = sn.live || {}, totals = sn.totals;
   const routeConnection = document.getElementById('routeConnection');
@@ -33,7 +45,10 @@ function renderRoadmap(sn){
     <div class="kv">
       <div class="k"><span>Véhicule</span><span>${escM(j.truck || '—')}</span></div>
       ${j.missionType === 'bus' ? `<div class="k"><span>Prochain arrêt${j.stageCount ? ` · étape ${j.stageCurrent + 1}/${j.stageCount}` : ''}</span><span>${escM(j.nextStop || '—')}</span></div>` : ''}
-      <div class="k"><span>Distance parcourue</span><span>${km(j.distance)}</span></div>
+      ${j.missionType === 'haulmp' ? `<div class="k"><span>Livraisons HaulMP faites</span><span>${j.stageCurrent} sur ${j.stageCount}${(j.delivered || []).length ? ' · ' + escM(j.delivered.join(', ')) : ''}</span></div>
+      <div class="k"><span>Reste à livrer</span><span>${escM((j.remaining || []).join(', ') || '—')}</span></div>
+      <div class="k"><span>Kilomètres de la tournée (environ)</span><span>${km(kmTournee(sn))} sur ${km(j.tourPlanned)} prévus</span></div>` : ''}
+      <div class="k"><span>${j.missionType === 'haulmp' ? 'Distance depuis le début du suivi' : 'Distance parcourue'}</span><span>${km(j.distance)}</span></div>
       <div class="k"><span>${j.missionType === 'bus' ? 'Prochain arrêt (GPS)' : 'Distance restante (GPS)'}</span><span>${Number.isFinite(live.navDistance) && live.navDistance >= 0 ? km(live.navDistance/1000) : '—'}</span></div>
       <div class="k"><span>Revenu prévu</span><span>${money(j.income)}</span></div>
     </div>` : `<div><h2 style="margin:0 0 6px">Aucune mission en cours</h2><span class="soft">${sn.connected ? 'Les détails de ta prochaine mission apparaîtront ici dès que le jeu la transmettra.' : 'Lance ETS2 ou ATS avec le plugin pour suivre ta prochaine mission en direct.'}</span></div>`;
@@ -65,7 +80,7 @@ const routeOpen = new Set();
 function routeStatus(entry){
   const st = entry.status || '';
   if (st === 'annulée' || (entry.abandoned && st !== 'interrompue')) return { label: 'Abandonné', color: 'var(--race)', cut: true };
-  if (st === 'interrompue') return { label: 'Interrompu', color: 'var(--warn)', cut: true, note: 'Une autre mission a été prise avant la fin.' };
+  if (st === 'interrompue') return { label: 'Interrompu', color: 'var(--warn)', cut: true, note: entry.missionType === 'haulmp' ? 'Suivi de la tournée HaulMP arrêté avant la dernière livraison.' : 'Une autre mission a été prise avant la fin.' };
   if (st === 'livrée') return { label: entry.missionType === 'bus' ? 'Terminé' : 'Livré', color: 'var(--ok)', cut: false };
   return { label: 'Terminé', color: 'var(--ok)', cut: false };
 }
@@ -84,7 +99,7 @@ function routeTimeline(entry, stat){
     const legTxt = leg != null ? `<div class="seg-km">+ ${km(leg)}${p.at && prev.at ? ' · ' + dur((p.at - prev.at) / 60000) : ''} depuis ${i === 1 ? 'le départ' : 'l’arrêt précédent'}</div>` : '';
     const where = `${escM(p.name || '—')}${p.company ? ` <span class="muted">· ${escM(p.company)}</span>` : ''}`;
     if (p.kind === 'départ') items.push(`<li><span class="pt"></span><b>${where}</b><div class="muted" style="font-size:12px">Départ ${hm(p.at)}</div></li>`);
-    else if (p.kind === 'arrêt') items.push(`<li><span class="pt"></span><b>${where}</b><div class="muted" style="font-size:12px">Arrêt desservi ${hm(p.at)} · ${km(p.km)} au compteur de la mission</div>${legTxt}</li>`);
+    else if (p.kind === 'arrêt') items.push(`<li><span class="pt"></span><b>${where}</b><div class="muted" style="font-size:12px">${entry.missionType === 'haulmp' ? 'Livré' : 'Arrêt desservi'} ${hm(p.at)} · ${km(p.km)} au compteur de la mission</div>${legTxt}</li>`);
     else if (p.kind === 'arrivée') items.push(`<li class="end"><span class="pt"></span><b>${where}</b><div style="font-size:12px;color:var(--ok);font-weight:600">${isBus ? 'Terminus atteint' : 'Livré'} ${hm(p.at)} · ${km(p.km)} parcourus</div>${legTxt}</li>`);
     else if (p.kind === 'abandon') {
       const planned = !isBus && entry.planned ? ` sur ${km(entry.planned)} prévus` : '';
@@ -94,6 +109,8 @@ function routeTimeline(entry, stat){
         if (p.name && p.name !== entry.to) items.push(`<li class="todo"><span class="pt"></span>${escM(p.name)}<div style="font-size:12px">Arrêt non desservi</div></li>`);
         if (left > 2) items.push(`<li class="todo"><span class="pt"></span><span style="font-size:12px">+ ${left - 2} autre${left - 2 > 1 ? 's' : ''} arrêt${left - 2 > 1 ? 's' : ''} non desservi${left - 2 > 1 ? 's' : ''}</span></li>`);
         if (entry.to) items.push(`<li class="todo"><span class="pt"></span>${escM(entry.to)}<div style="font-size:12px">Terminus non atteint</div></li>`);
+      } else if (entry.missionType === 'haulmp') {
+        for (const v of entry.remaining || []) items.push(`<li class="todo"><span class="pt"></span>${escM(v)}<div style="font-size:12px">Non livré</div></li>`);
       } else if (entry.to) items.push(`<li class="todo"><span class="pt"></span>${escM(entry.to)}${entry.toCompany ? ` · ${escM(entry.toCompany)}` : ''}<div style="font-size:12px">Non livré</div></li>`);
     }
   });
@@ -122,7 +139,7 @@ function routeItemHtml(entry, open){
     const money = v => Number.isFinite(v) ? fmt(Math.round(v)) + ' ' + unit : '—';
     const stat = routeStatus(entry);
     const expenses = Number.isFinite(entry.expenses) ? entry.expenses : null;
-    const revenue = Number.isFinite(entry.revenue) ? entry.revenue : (stat.cut ? 0 : null);
+    const revenue = Number.isFinite(entry.revenue) ? entry.revenue : (stat.cut && entry.missionType !== 'haulmp' ? 0 : null);
     const balance = expenses !== null && revenue !== null ? revenue - expenses : null;
     const bus = isBus(entry);
     const title = bus && entry.lineNumber ? `<span class="muted">Ligne ${escM(entry.lineNumber)} · </span>` : '';
@@ -137,7 +154,7 @@ function routeItemHtml(entry, open){
     return `<details class="rt-item" data-key="${key}"${open ? ' open' : ''}>
       <summary><span class="rt-arrow" aria-hidden="true">▸</span><div class="rt-row">
         <span class="muted">${dateTime(entry.ended)}</span>
-        <span style="min-width:0"><b>${title}${escM(entry.from || '—')} → ${escM(entry.to || '—')}</b><div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escM(sub)}</div></span>
+        <span style="min-width:0"><b>${title}${escM(entry.from || '—')} → ${escM(entry.to || (entry.missionType === 'haulmp' ? 'tournée HaulMP' : '—'))}</b><div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escM(sub)}</div></span>
         <span class="rt-num">${km(entry.distance)}</span>
         <span class="rt-badge" style="color:${stat.color}"><span class="d" style="background:${stat.color}"></span>${stat.label}</span>
         <span class="rt-num">${money(expenses)}</span>

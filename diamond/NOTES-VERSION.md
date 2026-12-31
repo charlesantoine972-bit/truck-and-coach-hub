@@ -4,6 +4,16 @@ Diamond est une appli séparée, en préparation. Ses notes sont ici, jamais dan
 
 Numérotation : un numéro = une vraie étape ; les retouches prennent un troisième chiffre (1.0.1, 1.0.2…).
 
+## Diamond 1.2.5 — 31 décembre 2026 · Tournées HaulMP
+
+**Nouveautés**
+
+- Feuille de route : une tournée HaulMP à plusieurs livraisons (ETS2) est suivie comme une mission, avec les livraisons faites, celles qui restent et les kilomètres de toute la tournée (environ). Le Suivi de flotte l'annonce aussi. La partie doit être lancée par HaulMP ; le revenu de la tournée n'est pas connu.
+
+**Corrections**
+
+- Télémétrie : les kilomètres d'une tournée HaulMP comptent comme chargés jusqu'à la dernière livraison, plus à vide. Les kilomètres déjà enregistrés ne changent pas.
+
 ## Diamond 1.2.4 — 12 décembre 2026 · Toute la 1.2 : Atelier livrée, Boîte noire, Catalogue du jeu, carte
 
 Cette page réunit toute la série 1.2, rangée par thème (demande de Charles, 12 décembre). En tête de chaque rubrique : ce qui arrive avec la 1.2.4. Le détail par version est juste en dessous, et le suivi dans `TABLEAU-DE-BORD.md`.

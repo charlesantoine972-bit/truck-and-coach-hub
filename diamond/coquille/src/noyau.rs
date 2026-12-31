@@ -51,6 +51,7 @@ impl Noyau {
         tch_telemetrie::reprendre_historique(&dossier, &tch_telemetrie::dossiers_classiques(&dossier));
         let telemetrie = tch_telemetrie::Telemetrie::demarrer_avec(dossier.clone());
         telemetrie.definir_reglages(reglages.valeurs());
+        telemetrie.suivre_haulmp(documents.join("Euro Truck Simulator 2"));
         let discord = tch_discord::DiscordPresence::new();
         discord.set_client_id(reglages.valeurs()["discordClientId"].as_str().unwrap_or(""));
         Ok(Noyau {

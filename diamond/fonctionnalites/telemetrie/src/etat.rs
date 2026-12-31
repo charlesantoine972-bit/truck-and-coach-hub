@@ -73,6 +73,8 @@ pub struct Etat {
     pub(crate) fin_en_attente: Option<Instant>,
     pub(crate) configs: Map<String, Value>,
     pub(crate) car_job: Option<Value>,
+    /// Tournée HaulMP en cours (voir `haulmp.rs`), lue à côté du jeu.
+    tournee: Option<crate::haulmp::Tournee>,
     pub(crate) erreur_socket: Option<String>,
     pub(crate) reglages: Value,
     evenements: VecDeque<Evenement>,
@@ -106,7 +108,7 @@ impl Etat {
             dernier_camion: None, dernier_jeu_carburant: None, courante: None, chemin: Vec::new(), session: [0.0; 2],
             session_debut: maintenant, dernier_evenement: None, sale: false, trace: Vec::new(), jeu_trace: None,
             minute_horloge: None, horloge_a: None, id_vehicule: None, odo_montee: None, cle_terminee: None, fin_en_attente: None,
-            configs: Map::new(), car_job: None, erreur_socket: None, reglages: json!({}), evenements: VecDeque::new(),
+            configs: Map::new(), car_job: None, tournee: None, erreur_socket: None, reglages: json!({}), evenements: VecDeque::new(),
             dossier, historique: historique.clone(), ecriture_permise, derniere_sauvegarde: None, erreur_sauvegarde: None,
             arrete: false, horloge: heure_systeme, date_locale: historique::date_locale, boite: Default::default(),
         };
@@ -184,7 +186,8 @@ impl Etat {
 
         // bus_job fournit les étapes d'autocar ; job fournit les livraisons camion.
         let active = mission_bus(s.get("busJob"))
-            .or_else(|| if vrai(s.get("job")) { Some(mission_camion(s.get("job"))) } else { mission_car_job(self.car_job.as_ref()) });
+            .or_else(|| if vrai(s.get("job")) { Some(mission_camion(s.get("job"))) } else { mission_car_job(self.car_job.as_ref()) })
+            .or_else(|| self.mission_haulmp(&s));
         let cle = active.as_ref().and_then(|m| m.get("key")).and_then(Value::as_str).map(String::from);
         if cle.is_none() { self.cle_terminee = None; }
         let cle_courante = self.courante.as_ref().and_then(|c| c.get("key")).and_then(Value::as_str).map(String::from);
@@ -243,10 +246,54 @@ impl Etat {
         self.carburant(&s, kmh, now);
     }
 
+    /// Tournée HaulMP à suivre : seulement si le jeu n'annonce aucune mission, et jamais avant la fin (différée) de
+    /// la mission du jeu précédente, dont l'évènement de livraison peut encore arriver.
+    fn mission_haulmp(&self, s: &Value) -> Option<Map<String, Value>> {
+        if cle_jeu(s.get("game")) != "ets2" || (self.courante.is_some() && !self.en_tournee()) { return None; }
+        self.tournee.as_ref()?.mission()
+    }
+
+    /// La mission suivie est une tournée HaulMP : il reste des livraisons à bord, les km comptent comme chargés.
+    pub(crate) fn en_tournee(&self) -> bool {
+        self.courante.as_ref().and_then(|c| c.get("missionType")).and_then(Value::as_str) == Some("haulmp")
+    }
+
+    /// Nouvelle lecture du fichier HaulMP : arrêts livrés notés dans la feuille de route, fin de tournée.
+    /// `effacee` : HaulMP a retiré le fichier pendant la partie.
+    pub(crate) fn definir_tournee(&mut self, lue: Option<crate::haulmp::Tournee>, effacee: bool, t: Instant) {
+        use crate::haulmp::lisible;
+        let avant = std::mem::replace(&mut self.tournee, lue);
+        if self.tournee == avant || !self.en_tournee() { return; }
+        let Some(avant) = avant else { return };
+        let Some(lue) = self.tournee.clone().filter(|x| x.id == avant.id) else {
+            // Fichier effacé, ou autre tournée du même profil, alors qu'il ne restait qu'une livraison : elle vient sans doute d'être faite.
+            // Autre profil, ou partie relancée sans HaulMP : on n'en sait rien.
+            let dernier = self.tournee.as_ref().map_or(effacee, |x| x.profil == avant.profil) && avant.arrets.iter().filter(|a| !a.livre).count() == 1;
+            self.finir(if dernier { "terminée" } else { "interrompue" }, None, false, t);
+            self.cle_terminee = None; // si le fichier revient, la tournée reprend
+            return;
+        };
+        // Livraisons faites depuis la dernière lecture (la liste peut avoir changé : comparées une à une, pas par place).
+        let mut connues: Vec<_> = avant.arrets.iter().filter(|a| a.livre).collect();
+        let faits: Vec<_> = lue.arrets.iter().filter(|a| a.livre).filter(|a| match connues.iter().position(|c| c == a) {
+            Some(i) => { connues.remove(i); false }
+            None => true,
+        }).collect();
+        if let Some(c) = self.courante.as_mut() { for (k, v) in lue.avancement() { c.insert(k.into(), v); } }
+        self.sale = true;
+        for (i, a) in faits.iter().enumerate() {
+            let (ville, societe) = (json!(lisible(&a.ville)), json!(lisible(&a.societe)));
+            if lue.finie() && i + 1 == faits.len() {
+                if let Some(c) = self.courante.as_mut() { c.insert("to".into(), ville); c.insert("toCompany".into(), societe); c.insert("toId".into(), json!(a.ville)); }
+                self.finir("livrée", None, false, t);
+            } else { self.marquer_arret("arrêt", Some(&ville), Some(&societe)); }
+        }
+    }
+
     fn compter_km(&mut self, s: &Value, d: f64, kmh: f64, t: Instant) {
         // Car : les km en service (passagers à bord) comptent comme « chargés ».
         let en_car = self.courante.as_ref().and_then(|c| c.get("missionType")) == Some(&json!("bus")) && vrai(s.get("busJob"));
-        let k = if (vrai(s.get("job")) && vrai(s.get("trailerConnected"))) || en_car { "loaded" } else { "empty" };
+        let k = if (vrai(s.get("job")) && vrai(s.get("trailerConnected"))) || en_car || self.en_tournee() { "loaded" } else { "empty" };
         if let Some(Value::Object(tot)) = self.donnees.get_mut("totals") { ajouter(tot, k, d); }
         self.session[usize::from(k == "empty")] += d;
         let jour = self.aujourdhui();

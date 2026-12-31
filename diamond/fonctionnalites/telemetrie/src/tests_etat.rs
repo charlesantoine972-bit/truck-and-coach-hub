@@ -332,3 +332,121 @@ fn historique_restaure_enregistre_au_demarrage() {
     assert_eq!(lu["jobs"][0]["from"], "Paris", "la copie de secours reprise est enregistrée");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// Tournée HaulMP : le jeu n'annonce aucune mission (`job` null), la tournée vient du fichier de HaulMP.
+fn tournee(remplacements: &[(&str, &str)]) -> Option<crate::haulmp::Tournee> {
+    let mut texte = crate::haulmp::tests::TOURNEE.to_string();
+    for (a, b) in remplacements { assert!(texte.contains(a)); texte = texte.replace(a, b); }
+    crate::haulmp::lire(&texte)
+}
+const PARIS_LIVRE: (&str, &str) = (" 10 0 0 0 ", " 10 1 73500 0 ");
+const BERNE_LIVRE: (&str, &str) = (" 8 0 0 0 ", " 8 1 73900 0 ");
+fn rouler_haulmp(t: &mut Etat, odo: f64, job: Value) {
+    etat(t, json!({ "speed": 20, "paused": false, "odometer": odo, "x": odo * 1000.0, "z": 0, "job": job, "trailerConnected": true, "fuel": 50, "game": "ets2" }));
+}
+
+#[test]
+fn tournee_haulmp_comptee_chargee_jusqu_a_la_derniere_livraison() {
+    let mut t = telemetrie();
+    rouler_haulmp(&mut t, 10.0, Value::Null);
+    rouler_haulmp(&mut t, 10.25, Value::Null);
+    assert_eq!(t.donnees["totals"]["empty"], 0.25, "sans tournée : à vide, comme avant");
+    t.definir_tournee(tournee(&[]), true, Instant::now());
+    rouler_haulmp(&mut t, 10.5, Value::Null);
+    assert_eq!((&t.donnees["totals"]["loaded"], &t.donnees["totals"]["empty"]), (&json!(0.25), &json!(0.25)));
+    assert_eq!(t.trace.last().unwrap().unwrap()[2], 1.0, "tracé de la carte : chargé");
+    t.definir_tournee(tournee(&[PARIS_LIVRE]), true, Instant::now());
+    let c = t.courante.as_ref().unwrap();
+    assert_eq!((&c["stageCurrent"], &c["remaining"]), (&json!(2), &json!(["Bern"])));
+    assert_eq!((&c["tourKm"], &c["tourPlanned"]), (&json!(222), &json!(792)));
+    assert_eq!((&c["stops"][1]["kind"], &c["stops"][1]["name"], &c["stops"][1]["company"]), (&json!("arrêt"), &json!("Paris"), &json!("Batisse hs")));
+    rouler_haulmp(&mut t, 10.75, Value::Null);
+    t.definir_tournee(tournee(&[PARIS_LIVRE, BERNE_LIVRE]), true, Instant::now());
+    assert!(t.courante.is_none());
+    let m = mission0(&t);
+    assert_eq!((&m["status"], &m["to"], &m["distance"], &m["empty"]), (&json!("livrée"), &json!("Bern"), &json!(0.5), &json!(0)));
+    assert!(m["revenue"].is_null(), "revenu inconnu : pas inventé");
+    assert_eq!(m["stops"].as_array().unwrap().len(), 3);
+    assert_eq!(t.donnees["totals"]["deliveries"], 1);
+    rouler_haulmp(&mut t, 11.0, Value::Null);
+    assert!(t.courante.is_none(), "tournée finie : pas rouverte");
+    assert_eq!(t.donnees["totals"]["empty"], 0.5);
+}
+
+#[test]
+fn tournee_haulmp_livree_dans_un_autre_ordre() {
+    let mut t = telemetrie();
+    t.definir_tournee(tournee(&[]), true, Instant::now());
+    rouler_haulmp(&mut t, 1.0, Value::Null);
+    t.definir_tournee(tournee(&[BERNE_LIVRE]), true, Instant::now());
+    t.definir_tournee(tournee(&[BERNE_LIVRE, PARIS_LIVRE]), true, Instant::now());
+    assert_eq!((&mission0(&t)["to"], &mission0(&t)["toCompany"]), (&json!("Paris"), &json!("Batisse hs")));
+}
+
+#[test]
+fn tournee_haulmp_disparue() {
+    for (avant, effacee, statut) in [(tournee(&[]), true, "interrompue"), (tournee(&[PARIS_LIVRE]), true, "terminée"), (tournee(&[PARIS_LIVRE]), false, "interrompue")] {
+        let mut t = telemetrie();
+        t.definir_tournee(avant, true, Instant::now());
+        rouler_haulmp(&mut t, 1.0, Value::Null);
+        t.definir_tournee(None, effacee, Instant::now());
+        assert!(t.courante.is_none());
+        assert_eq!(mission0(&t)["status"], statut);
+        assert_ne!(mission0(&t)["to"], "2 livraisons", "pas une ville");
+        assert_eq!(mission0(&t)["stops"][1]["kind"], if statut == "terminée" { "arrivée" } else { "abandon" });
+        assert!(mission0(&t)["revenue"].is_null(), "revenu inconnu, pas zéro");
+        assert_eq!(t.donnees["totals"]["deliveries"], 0);
+        t.definir_tournee(tournee(&[]), true, Instant::now());
+        rouler_haulmp(&mut t, 1.25, Value::Null);
+        assert!(t.en_tournee(), "le fichier revient : la tournée reprend");
+    }
+}
+
+#[test]
+fn une_mission_du_jeu_passe_avant_la_tournee_haulmp() {
+    let mut t = telemetrie();
+    let job = json!({ "source.city": "Paris", "destination.city": "Lyon", "cargo": "Colis", "income": 1000 });
+    rouler_haulmp(&mut t, 1.0, job.clone());
+    t.definir_tournee(tournee(&[]), true, Instant::now());
+    rouler_haulmp(&mut t, 1.25, job);
+    assert_eq!(t.courante.as_ref().unwrap()["missionType"], "truck");
+    // Mission retirée par le jeu : son évènement de livraison peut encore arriver, la tournée attend.
+    rouler_haulmp(&mut t, 1.25, Value::Null);
+    assert_eq!(t.courante.as_ref().unwrap()["missionType"], "truck");
+    evenement(&mut t, "job.delivered", json!({ "revenue": 1000 }));
+    assert_eq!((&mission0(&t)["status"], &mission0(&t)["revenue"]), (&json!("livrée"), &json!(1000)));
+    rouler_haulmp(&mut t, 1.25, Value::Null);
+    assert_eq!(t.courante.as_ref().unwrap()["missionType"], "haulmp");
+}
+
+#[test]
+fn tournee_haulmp_d_un_autre_profil_la_derniere_livraison_n_est_pas_faite() {
+    for (profil, statut) in [("", "terminée"), ("4C6561", "interrompue")] {
+        let mut t = telemetrie();
+        t.definir_tournee(tournee(&[PARIS_LIVRE]), true, Instant::now());
+        rouler_haulmp(&mut t, 1.0, Value::Null);
+        let mut autre = tournee(&[]).unwrap();
+        (autre.id, autre.profil) = ("99".into(), profil.into());
+        t.definir_tournee(Some(autre), false, Instant::now());
+        assert_eq!(mission0(&t)["status"], statut);
+    }
+}
+
+#[test]
+fn tournee_haulmp_modifiee_ou_evenement_du_jeu_elle_continue() {
+    let mut t = telemetrie();
+    t.definir_tournee(tournee(&[]), true, Instant::now());
+    rouler_haulmp(&mut t, 1.0, Value::Null);
+    let mut plus = tournee(&[]).unwrap();
+    let mut lyon = plus.arrets[2].clone();
+    lyon.ville = "lyon".into();
+    plus.arrets.insert(1, lyon);
+    t.definir_tournee(Some(plus), true, Instant::now());
+    evenement(&mut t, "job.delivered", json!({ "revenue": 9000 }));
+    evenement(&mut t, "job.cancelled", json!({ "cancel.penalty": 100 }));
+    rouler_haulmp(&mut t, 1.25, Value::Null);
+    let c = t.courante.as_ref().unwrap();
+    assert_eq!((&c["stageCount"], &c["remaining"]), (&json!(4), &json!(["Lyon", "Paris", "Bern"])));
+    assert_eq!(c["stops"].as_array().unwrap().len(), 1, "aucune livraison inventée");
+    assert_eq!((&t.donnees["jobs"], &t.donnees["totals"]["revenue"], &t.donnees["totals"]["loaded"]), (&json!([]), &json!(0), &json!(0.25)));
+}

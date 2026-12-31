@@ -4,6 +4,7 @@
 mod boite_noire;
 mod coach;
 mod etat;
+mod haulmp;
 mod historique;
 mod js;
 mod mission;
@@ -39,6 +40,8 @@ struct Interne {
     fil: Mutex<Option<JoinHandle<()>>>,
     /// Boîte noire : résumés des enregistrements déjà lus (identifiant → résumé).
     resumes: Mutex<HashMap<String, Value>>,
+    /// Tournées HaulMP (voir `suivre_haulmp`).
+    haulmp: Mutex<Option<haulmp::Lecteur>>,
 }
 
 impl Drop for Interne {
@@ -76,6 +79,11 @@ fn ecouter(sock: UdpSocket, faible: Weak<Interne>) {
         if i.arret.load(Ordering::SeqCst) { break; }
         let t = Instant::now();
         let mut pause = false;
+        // Fichier de tournée HaulMP : lu avant de prendre le verrou de l'état, l'interface n'attend pas le disque.
+        let tournee = {
+            let connecte = i.etat.lock().unwrap_or_else(|p| p.into_inner()).connecte(t);
+            i.haulmp.lock().unwrap_or_else(|p| p.into_inner()).as_mut().and_then(|l| l.tic(connecte, t).map(|x| (x, l.efface())))
+        };
         {
             // Verrou « empoisonné » (panique dans un autre fil) : on continue avec l'état tel quel.
             let mut e = i.etat.lock().unwrap_or_else(|p| p.into_inner());
@@ -88,6 +96,7 @@ fn ecouter(sock: UdpSocket, faible: Weak<Interne>) {
                     _ => { e.erreur_socket = Some(err.to_string()); pause = true; }
                 },
             }
+            if let Some((x, effacee)) = tournee { e.definir_tournee(x, effacee, t); }
             e.tic(t);
         }
         drop(i);
@@ -97,7 +106,7 @@ fn ecouter(sock: UdpSocket, faible: Weak<Interne>) {
 
 impl Telemetrie {
     fn avec_etat(etat: Etat) -> Self {
-        Telemetrie { interne: Arc::new(Interne { etat: Mutex::new(etat), arret: AtomicBool::new(false), fil: Mutex::new(None), resumes: Mutex::new(HashMap::new()) }) }
+        Telemetrie { interne: Arc::new(Interne { etat: Mutex::new(etat), arret: AtomicBool::new(false), fil: Mutex::new(None), resumes: Mutex::new(HashMap::new()), haulmp: Mutex::new(None) }) }
     }
 
     /// Écoute le port du plugin, sans historique sur disque.
@@ -134,6 +143,11 @@ impl Telemetrie {
     /// Réglages utilisés entre deux appels (limites de vitesse, cars connus…) par le fil de réception.
     /// `snapshot` et `capacites` les mettent aussi à jour.
     pub fn definir_reglages(&self, reglages: &Value) { self.avec(|e| e.reglages = reglages.clone()); }
+
+    /// Suit aussi les tournées HaulMP à plusieurs livraisons, lues (jamais écrites) dans le dossier Documents d'ETS2.
+    pub fn suivre_haulmp(&self, dossier_ets2: PathBuf) {
+        *self.interne.haulmp.lock().unwrap_or_else(|p| p.into_inner()) = Some(haulmp::Lecteur::nouveau(dossier_ets2));
+    }
 
     /// `snapshot()` du contrat.
     pub fn snapshot(&self, reglages: &Value) -> Value {
